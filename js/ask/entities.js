@@ -1,0 +1,144 @@
+// Finds players and teams in a normalized question, with typo tolerance.
+import { TEAM_WORDS, NICKNAMES, STOPWORDS } from './lexicon.js';
+import { SCHOOLS } from '../data/schools.js';
+
+export function normalize(text) {
+  return text.toLowerCase()
+    .replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/%/g, ' percentage ')
+    .replace(/\bfirst\b/g, '1st').replace(/\bsecond\b/g, '2nd').replace(/\bthird\b/g, '3rd').replace(/\bfourth\b/g, '4th')
+    .replace(/\*|×/g, ' times ').replace(/(?<=[a-z]{3}) ?\/ ?(?=[a-z]{3})/g, ' per ')
+    .replace(/\.(?!\d)/g, ' ').replace(/[^a-z0-9#+. ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const nameKey = (s) => normalize(String(s || '').replace(/\./g, '').replace(/\s+(jr|sr|ii|iii|iv|v)$/i, ''));
+
+// Edit distance with transpositions.
+export function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// College school names come with the data; nicknames come from the school list.
+function schoolWords(names) {
+  const out = {};
+  for (const [code, name] of Object.entries(names)) if (normalize(name)) out[code] = normalize(name);
+  for (const s of SCHOOLS) {
+    const words = [normalize(s.city), ...s.words.split('|')].filter(Boolean).join('|');
+    out[s.abbr] = words;
+  }
+  return out;
+}
+
+export function makeEntities(players, collegeNames = null) {
+  // College school names come with the data and take priority over NFL words.
+  const teamWords = collegeNames ? schoolWords(collegeNames) : TEAM_WORDS;
+  // Longest words first, so “michigan state” is never read as “michigan”.
+  const teamList = Object.entries(teamWords).flatMap(([code, words]) => words.split('|').map((word) => ({ code, word })))
+    .sort((x, y) => y.word.length - x.word.length);
+  const maps = { full: new Map(), last: new Map(), first: new Map() };
+  const push = (map, key, p) => { if (key) (map.get(key) || map.set(key, []).get(key)).push(p); };
+  for (const p of players) {
+    push(maps.full, nameKey(p.name), p);
+    push(maps.last, nameKey(p.lname), p);
+    push(maps.first, nameKey(p.first), p);
+  }
+
+  // ctx: { followed: 'DET', season, liveIds: Set }
+  function rank(list, ctx) {
+    const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 500 : 0)
+      + (p.last >= ctx.season ? 300 : p.last >= ctx.season - 1 ? 150 : 0) + Math.min(p.vol || 0, 2000) / 10;
+    return list.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || b.p.last - a.p.last);
+  }
+
+  function find(text, ctx) {
+    let rest = ` ${text} `;
+    const found = { players: [], teams: [] };
+    const take = (phrase) => { rest = rest.replace(` ${phrase} `, ' | '); };
+    const add = (list, phrase, typo = false) => {
+      const ranked = rank(list, ctx);
+      const [top, second] = ranked;
+      found.players.push({
+        player: top.p, phrase, typo, at: text.indexOf(phrase),
+        alternatives: ranked.slice(1, 4).map((r) => r.p),
+        ambiguous: !!second && top.s - second.s < 25,
+      });
+      take(phrase);
+    };
+
+    // "#87 on the packers"
+    const jersey = rest.match(/#(\d{1,2})\b/);
+    if (jersey) {
+      const teamHit = teamList.find((x) => new RegExp(`\\b${x.word}\\b`).test(rest));
+      const team = teamHit ? teamHit.code : ctx.followed;
+      const list = players.filter((p) => p.team === team && p.jersey === Number(jersey[1]) && p.last >= ctx.season);
+      if (list.length) add(list, `#${jersey[1]}`);
+      if (teamHit) for (const w of teamWords[team].split('|')) rest = rest.replace(` ${w} `, ' | ');
+    }
+
+    for (const [nick, full] of Object.entries(NICKNAMES)) {
+      if (rest.includes(` ${nick} `) && maps.full.has(nameKey(full))) add(maps.full.get(nameKey(full)), nick);
+    }
+    const scan = (size, map) => {
+      for (;;) {
+        const words = rest.trim().split(' ');
+        let hit = null;
+        for (let i = 0; i + size <= words.length && !hit; i++) {
+          const gram = words.slice(i, i + size);
+          if (gram.includes('|') || (size === 1 && (STOPWORDS.has(gram[0]) || gram[0].length < 3))) continue;
+          const phrase = gram.join(' ');
+          if (map.has(phrase)) hit = phrase;
+        }
+        if (!hit) return;
+        add(map.get(hit), hit);
+      }
+    };
+    scan(3, maps.full);
+    scan(2, maps.full);
+    scan(3, maps.last);
+    scan(2, maps.last);
+
+    // Two-word first names ("Amon-Ra") are distinctive enough to use alone.
+    scan(2, maps.first);
+
+    // Teams come after full names so "Washington" in a player's name is not taken as a team.
+    for (const { code, word } of teamList) {
+      if (found.teams.some((x) => x.code === code) || !rest.includes(` ${word} `)) continue;
+      found.teams.push({ code, at: text.indexOf(word) });
+      take(word);
+    }
+    scan(1, maps.last);
+
+    // First names only when they clearly point at someone current.
+    for (const w of rest.trim().split(' ')) {
+      if (w === '|' || STOPWORDS.has(w) || w.length < 4 || !maps.first.has(w) || found.players.length) continue;
+      const list = maps.first.get(w).filter((p) => p.team === ctx.followed && p.last >= ctx.season);
+      if (list.length) add(list, w);
+    }
+
+    // Typos.
+    if (!found.players.length) {
+      for (const w of rest.trim().split(' ')) {
+        if (w === '|' || STOPWORDS.has(w) || w.length < 4 || /\d/.test(w)) continue;
+        const max = w.length >= 7 ? 2 : 1;
+        const close = [];
+        for (const [last, list] of maps.last) {
+          if (Math.abs(last.length - w.length) <= max && distance(w, last) <= max) close.push(...list.filter((p) => p.last >= ctx.season - 1));
+        }
+        if (close.length) { add(close, w, true); break; }
+      }
+    }
+    found.players.sort((a, b) => a.at - b.at);
+    found.teams.sort((a, b) => a.at - b.at);
+    return found;
+  }
+
+  return { find, byId: new Map(players.map((p) => [p.id, p])) };
+}

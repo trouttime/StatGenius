@@ -1,0 +1,77 @@
+// Words for filters, scopes and numbers.
+import { SCHOOLS } from '../data/schools.js';
+import { TEAM_NAMES } from './lexicon.js';
+import { fmt } from '../engine/metrics.js';
+
+// College abbreviations can collide with NFL ones, so their names are swapped in while answering a college question.
+let collegeNames = null;
+export const useTeamNames = (names) => {
+  // The school list's short names read better than the source's ("Ole Miss", "NC State").
+  collegeNames = names && { ...names, ...Object.fromEntries(SCHOOLS.map((s) => [s.abbr, s.city])) };
+};
+// "Indiana has", not "The Indiana have".
+export function schoolGrammar(text) {
+  let out = text;
+  for (const name of Object.values(collegeNames || {})) {
+    if (!out.includes(name)) continue;
+    for (const [a, b] of [[`The ${name}`, name], [`the ${name}`, name], [`${name} have`, `${name} has`], [`${name} are`, `${name} is`],
+      [`${name} average`, `${name} averages`], [`${name} allow `, `${name} allows `], [`${name} play `, `${name} plays `],
+      [`${name} beat`, `${name} beat`], [`${name} lead `, `${name} leads `]]) out = out.split(a).join(b);
+  }
+  return out;
+}
+export const teamName = (code) => collegeNames?.[code] || TEAM_NAMES[code] || code;
+export const theTeam = (code, start = true) => (teamName(code) === code ? code : `${start ? 'The' : 'the'} ${teamName(code)}`);
+const ORD = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: 'overtime' };
+const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+export function filterLabel(k, v) {
+  return {
+    playType: v === 'run' ? 'on runs' : 'on passes', runLocation: v === 'middle' ? 'up the middle' : `to the ${v}`,
+    runGap: `at ${v}`, passLength: `on ${v} passes`, passLocation: v === 'middle' ? 'over the middle' : `to the ${v}`,
+    down: `on ${ORD[v]} down`, toGoMin: `with ${v}+ to go`, toGoMax: `with ${v} or fewer to go`,
+    quarter: v === 5 ? 'in overtime' : `in the ${ORD[v]} quarter`, half: `in the ${ORD[v]} half`, redZone: 'in the red zone',
+    goalLine: 'at the goal line', goalToGo: 'in goal-to-go', twoMinute: 'in the two-minute drill',
+    scoreState: v === 'tied' ? 'when tied' : `when ${v}`, shotgun: v ? 'from shotgun' : 'from under center', noHuddle: 'in no-huddle',
+    home: v ? 'at home' : 'on the road', roof: v === 'indoor' ? 'indoors' : 'outdoors', surface: `on ${v}`,
+    tempMax: `at ${v}° or colder`, tempMin: `at ${v}° or warmer`, windMin: `in ${v}+ mph wind`, opponent: `vs the ${teamName(v)}`,
+    division: 'in division games', primetime: 'in primetime', month: `in ${MONTHS[v]}`, afterBye: 'after a bye', playoffs: 'in the playoffs',
+    week: `in Week ${v}`, holiday: `on ${{ thanksgiving: 'Thanksgiving', christmas: 'Christmas', newyear: 'New Year’s' }[v]}`, stadium: `at ${String(v).replace(/\b\w/g, (c) => c.toUpperCase())}`,
+    yardsMin: `gaining ${v}+ yards`, yardsMax: v === 0 ? 'for no gain or a loss' : v === -1 ? 'for a loss' : `gaining ${v} or fewer`,
+    explosive: 'for explosive gains', team: `with the ${teamName(v)}`,
+  }[k] || k;
+}
+
+export const filtersPhrase = (filters) => Object.entries(filters)
+  .filter(([k]) => !(k === 'runLocation' && filters.runGap) && k !== 'playType')
+  .map(([k, v]) => (k === 'runGap' ? `${filters.runLocation ? `${filters.runLocation} ` : 'outside, at '}${v}` : filterLabel(k, v)))
+  .join(' ');
+
+export function scopePhrase(scope, ctx = {}) {
+  if (scope.kind === 'game') return ctx.gameLabel || 'this game';
+  if (scope.kind === 'season') return scope.season === ctx.season ? 'this season' : `in ${scope.season}`;
+  if (scope.kind === 'seasons') return `since ${scope.from}`;
+  if (scope.kind === 'lastN') return scope.n === 1 ? 'in the last game' : `over the last ${scope.n} games`;
+  return `since ${ctx.firstSeason}`;
+}
+
+export const pct = (v) => (v == null ? '—' : `${fmt(v)}%`);
+export const plural = (n, word, words) => `${n} ${n === 1 ? word : words || `${word}s`}`;
+export const signed = (v, d = 2) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(d)}`);
+
+export const METRIC_NAMES = {
+  catchRate: 'catch rate',
+  rating: 'passer rating', compPct: 'completion percentage', ypa: 'yards per attempt', avg: 'average', success: 'success rate',
+  epaPerPlay: 'EPA per play', epa: 'total EPA', cpoe: 'completion percentage over expected', adot: 'average depth of target',
+  yac: 'yards after catch per completion', convRate: 'conversion rate', rzTdRate: 'red zone TD rate', long: 'longest gain',
+  targetShare: 'target share',
+};
+
+export function metricValue(line, metric) {
+  if (['yards', 'tds', 'targets', 'rec', 'ints', 'sacks', 'firstDowns'].includes(metric)) return String(line[metric]);
+  if (['catchRate', 'compPct', 'success', 'convRate', 'targetShare', 'rzTdRate'].includes(metric)) return pct(line[metric]);
+  if (metric === 'epaPerPlay' || metric === 'epa') return signed(line[metric]);
+  if (metric === 'long') return line.long == null ? '—' : String(line.long);
+  if (metric === 'cpoe') return line.cpoe == null ? '—' : signed(line.cpoe, 1);
+  return fmt(line[metric]);
+}

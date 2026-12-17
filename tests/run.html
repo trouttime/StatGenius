@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film Room tests</title>
+<pre id="out" style="white-space:pre-wrap;font:14px monospace">Running…</pre>
+<script type="module">
+  import { runSuite } from './suite.js';
+  import { runAskSuite } from './ask-suite.js';
+import { runCustomSuite } from './custom-suite.js';
+  const load = (f) => fetch(f).then((r) => r.json());
+  let text = '';
+  for (const [name, run] of [['Plays and stats', runSuite], ['Questions', runAskSuite], ['Made-up stats', runCustomSuite]]) {
+    const { count, failures } = await run(load);
+    text += `${name}: ${count - failures.length}/${count} passed\n\n${failures.join('\n\n')}\n`;
+    document.querySelector('#out').textContent = text;
+  }
+</script>

@@ -1,0 +1,250 @@
+// Question text → query object. No AI: entities, a football lexicon and a few rules.
+import { normalize } from './entities.js';
+import { parseFilters, parseSplits } from './filters.js';
+import { detectFact } from './facts/detect.js';
+import { parseExpression } from './custom/parse.js';
+import { detectTeam } from './team/detect.js';
+import { conferenceNamed } from './league.js';
+
+const BIO = [
+  ['college', /\b(school|college|alma mater)\b/], ['age', /\b(how old|age|born|birthday)\b/],
+  ['draft', /\b(what round|drafted|draft pick|draft|who drafted)\b/], ['height', /\b(how tall|height|how big)\b/],
+  ['weight', /\b(weigh|weight)\b/], ['hometown', /\b(hometown|grew up|where is .* from|where .* from)\b/],
+  ['experience', /\b(years in|years of|experience|how long .*(league|nfl))\b/], ['teams', /\b(what teams|played for|previous teams|other teams)\b/],
+  ['about', /\b(tell me about|who is|who is #|whos #|what number|jersey)\b/],
+];
+
+const METRICS = [
+  ['catchRate', /\bcatch (rate|percentage)\b/],
+  ['rzTdRate', /\bred ?zone (td|touchdown|scoring) (rate|percentage|efficiency)\b/],
+  ['convRate', /\b(conversion (rate|percentage)|convert(ed|s|ing)?|conversions?)\b/],
+  ['targetShare', /\btarget share\b/], ['rating', /\b(passer rating|rating|qb rating)\b/], ['compPct', /\b(completion (percentage|rate|pct)|completion|comp percentage)\b/],
+  ['ypa', /\b(yards per (attempt|pass)|ypa)\b/], ['avg', /\b(yards per (carry|rush|play)|ypc|average|avg)\b/],
+  ['success', /\bsuccess( rate)?\b/], ['epaPerPlay', /\bepa (per|a) (play|carry|rush|dropback)\b/], ['epa', /\bepa\b/],
+  ['cpoe', /\bcpoe\b/], ['adot', /\b(adot|depth of target|air yards)\b/], ['yac', /\b(yac|after (the )?catch)\b/],
+ 
+  ['long', /\blongest\b/], ['firstDowns', /\bhow many 1st downs\b/], ['sacks', /\bsack(s|ed)?\b/], ['ints', /\b(interceptions?|picks?|picked off)\b/],
+  ['tackles', /\btackles?\b(?! for)/], ['targets', /\b(targets?|targeted)\b/], ['rec', /\b(catches|receptions)\b/],
+  ['tds', /\b(touchdowns?|tds?)\b/], ['yards', /\b(yards|yardage)\b/], ['count', /\b(how many times|how often|number of times)\b/],
+];
+
+const roleWords = (t) => {
+  if (/\b(catch(es)?|caught|targets?|targeted|receiv\w*|receptions?)\b/.test(t)) return 'receiver';
+  if (/\b(rush\w*|carry|carries|carried|run|runs|ran|running|yards per carry|ypc|stuffed)\b/.test(t)) return 'rusher';
+  if (/\b(pass(es|ing|er)?|throw\w*|thrown|completions?|rating|cpoe|qb|quarterback)\b/.test(t)) return 'passer';
+  return null;
+};
+
+const posRole = (pos) => (pos === 'QB' ? 'passer' : ['WR', 'TE'].includes(pos) ? 'receiver' : ['RB', 'FB'].includes(pos) ? 'rusher'
+  : ['T', 'G', 'C', 'OL', 'OT', 'OG', 'K', 'P', 'LS'].includes(pos) ? 'other' : 'defender');
+
+export const playerSubject = (p) => ({ kind: 'player', id: p.id, name: p.name, pos: p.position || p.pos, team: p.team });
+export const teamSubject = (code) => ({ kind: 'team', id: code, name: code });
+
+// ctx: { entities, followed, season, liveIds, hasLive }
+export function parseQuestion(question, ctx) {
+  const text = normalize(question);
+  const found = ctx.entities.find(text, ctx);
+  // Names must not be read as football words ("Field", "Short"), so take them out first.
+  let t = ` ${text} `;
+  for (const p of found.players) t = t.replace(` ${p.phrase} `, ' ');
+  t = t.trim();
+
+  const followUp = /^(ok |okay )?(and|what about|how about|what if|now|same|compare that|compare it|also)\b/.test(text);
+  const [first, second] = found.players;
+  const ours = /\b(us|our|we|the team)\b/.test(t) || /\bon the team\b/.test(t);
+  const runContext = roleWords(t) === 'rusher' || (!!first && ['RB', 'FB'].includes(first.player.pos) && !/\b(stadium|dome|indoors?|outdoors?|roof|weather|play(s|ing)? better)\b/.test(t));
+
+  const q = {
+    intent: 'stat', said: text, subject: null, role: null, filters: {}, scope: null, metric: null, compare: null,
+    confidence: 1, alternatives: [], followUp, words: {},
+  };
+
+  // Subject and opponent.
+  const teams = [...found.teams];
+  if (first) {
+    q.subject = playerSubject(first.player);
+    q.alternatives = first.alternatives.map(playerSubject);
+    if (first.ambiguous) q.confidence = 0.5;
+    if (first.typo) q.confidence = Math.min(q.confidence, 0.7);
+    if (second) q.compare = { by: 'subject', subject: playerSubject(second.player) };
+    if (teams.length) q.filters.opponent = teams[0].code;
+  } else if (teams.length) {
+    const against = text.match(/\b(vs|versus|against|at)\b/);
+    if (teams.length > 1) {
+      // The team named after "vs" or "against" is the opponent, wherever it falls in the sentence.
+      const afterVs = (x) => /\b(vs|versus|against|at)( the)? $/.test(text.slice(0, x.at));
+      const other = teams.find(afterVs) || teams[1];
+      q.subject = teamSubject(teams.find((x) => x !== other).code);
+      q.filters.opponent = other.code;
+    }
+    else if (against && against.index < teams[0].at && (ours || followUp)) { q.filters.opponent = teams[0].code; q.subject = ours ? teamSubject(ctx.followed) : null; }
+    else q.subject = teamSubject(teams[0].code);
+  } else if (ours) q.subject = teamSubject(ctx.followed);
+
+  // Whole-team numbers: conversions, red zone, ranks, stat sheets and side-by-sides.
+  const team = detectTeam(t, { players: !!first, teams: teams.length, season: ctx.season });
+  if (team) return teamQuery(q, team, t, { ctx, teams, ours });
+
+  // A stat put together from other stats ("touchdowns per touch") comes before the ready-made ones.
+  const spec = parseExpression(t);
+  if (spec && !isBuiltIn(spec, q, t)) return custom(q, spec, t, { ctx, first, teams, ours });
+
+  // Biography questions need no filters.
+  const fact = detectFact(t, { subject: q.subject, role: first ? posRole(first.player.pos) : null });
+  const bio = BIO.find(([, re]) => re.test(t));
+  // A question like “where did Hutch go to school” is about the person, even though he’s a defender.
+  const personal = !fact || fact.stat === 'defense' || (fact.topic === 'rank' && !fact.stat);
+  if (bio && first && personal && !/\b(yards|catches|carries|touchdowns|rating)\b/.test(t)) {
+    return { ...q, intent: 'bio', bioField: bio[0], compare: null, filters: {} };
+  }
+
+  if (fact) {
+    const f = parseFilters(t, { season: ctx.season, runContext: false });
+    Object.assign(q.filters, f.filters);
+    Object.assign(q, fact, { intent: 'fact', scope: f.scope, words: { role: roleWords(t), defense: false } });
+    q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);
+    q.role = q.subject ? inferRole(q) : null;
+    q.hasStatWords = true;
+    return q;
+  }
+
+  const split = parseSplits(t, runContext);
+  const f = parseFilters(t, { season: ctx.season, runContext });
+  Object.assign(q.filters, f.filters);
+  q.scope = f.scope;
+  q.dir = f.dir;
+  q.gap = f.gap;
+  if (split) {
+    q.compare = split;
+    for (const v of split.values) for (const k of Object.keys(v.filters)) delete q.filters[k];
+    if (split.name === 'side') q.dir = null;
+    if (split.name === 'gap') { q.dir = null; q.gap = null; }
+  } else if (f.baseline) q.compare = { by: 'baseline', scope: f.baseline };
+
+  const metric = METRICS.find(([, re]) => re.test(t));
+  q.metric = metric?.[0] || null;
+  q.words.role = roleWords(t);
+  q.perGame = /\b(per|a|each) game\b/.test(t);
+  q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giving up|given up)\b/.test(t);
+
+  // Leader questions.
+  if (/\b(who|whos|which (player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t)) {
+    q.intent = 'leader';
+    if (!first) q.subject ||= teamSubject(ctx.followed);
+    q.leaderStat = q.filters.explosive || /explosive|big plays|chunk/.test(t) ? 'explosive' : /target/.test(t) ? 'targets'
+      : /carr(y|ies)/.test(t) ? 'carries' : /touchdown|tds?\b|scor/.test(t) ? 'tds' : /catch|reception/.test(t) ? 'catches'
+        : /yards|best (receiver|rusher|running back|back)\b/.test(t) ? 'yards' : /1st down/.test(t) ? 'firstDowns' : 'touches';
+    q.leaderWho = q.leaderStat === 'carries' || q.words.role === 'rusher' ? 'rusher'
+      : ['targets', 'catches'].includes(q.leaderStat) || q.words.role === 'receiver' ? 'receiver' : null;
+    if (q.leaderStat === 'explosive') delete q.filters.explosive;
+    q.compare = null;
+    if (/\bbest receiver\b/.test(t)) q.leaderWho = 'receiver';
+    if (/\bbest (rusher|running back|back)\b/.test(t)) q.leaderWho = 'rusher';
+  }
+
+  // "When was the last time Gibbs had 100 yards rushing?"
+  const last = text.match(/\blast time\b.*?(\d+)\+? (yards|yard|touchdowns?|tds?|catches|receptions|carries|targets)/);
+  if (last && first) {
+    q.intent = 'lastTime';
+    q.threshold = { stat: /yard/.test(last[2]) ? 'yards' : /t(ou|d)/.test(last[2]) ? 'tds' : /catch|recep/.test(last[2]) ? 'rec' : /carr/.test(last[2]) ? 'carries' : 'targets', min: Number(last[1]) };
+    q.filters = {}; q.compare = null; q.scope = { kind: 'career' };
+  }
+
+  q.role = inferRole(q);
+  q.hasStatWords = !!(q.metric || q.words.role || Object.keys(q.filters).length || q.dir || q.gap || q.compare || /\b(how|doing|stats?|numbers)\b/.test(t));
+  return q;
+}
+
+function teamQuery(q, team, t, { ctx, teams, ours }) {
+  const f = parseFilters(t.replace(/\b(1st|2nd|3rd|4th) (quarter|half|downs?)\b|\bred ?zone\b|\brecord (when|if).*$/g, ' '), { season: ctx.season, runContext: false });
+  Object.assign(q.filters, f.filters);
+  delete q.filters.playType;
+  if (team.versus) {
+    if (teams.length < 2) team.versus = null;
+    else {
+      team.versus = q.filters.opponent || teams[1].code;
+      delete q.filters.opponent;
+    }
+  }
+  q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);
+  Object.assign(q, { intent: 'team', team, scope: f.scope, words: { role: null, defense: team.side === 'defense' }, hasStatWords: true, compare: null });
+  return q;
+}
+
+// Things the ready-made answers already do better, with their play lists and baselines.
+function isBuiltIn(spec, q, t) {
+  if (spec.error) return false;
+  if (/\bred ?zone (td|touchdown|scoring) (rate|percentage|efficiency)\b|\bepa (per|a) /.test(t)) return true;
+  if (spec.then || spec.num.some((x) => x.k !== 1 || x.mul?.length) || spec.share || spec.pct || spec.pace || spec.by || spec.num.length > 1 || !spec.den || spec.den.length > 1) return false;
+  const [n, d] = [spec.num[0].id, spec.den[0].id];
+  if (n === 'yards' && ['car', 'att', 'plays'].includes(d)) return true;
+  return d === 'games' && n === 'points' && q.subject?.kind !== 'player';
+}
+
+function custom(q, spec, t, { ctx, first, teams, ours }) {
+  const f = parseFilters(spec.rest || '', { season: ctx.season, runContext: roleWords(t) === 'rusher' });
+  Object.assign(q.filters, f.filters);
+  const leaders = /\b(who|whos|which|what (player|team|back|receiver|qb)|leaders?|leads?|rank\w*|top \d+)\b/.test(t);
+  Object.assign(q, { intent: 'custom', spec, scope: f.scope, saidScope: !!f.scope, dir: f.dir, gap: f.gap, mode: leaders ? 'leaders' : 'value',
+    league: /\b(nfl|league|which team|what team)\b/.test(t) || !!conferenceNamed(t), words: { role: roleWords(t), defense: false }, hasStatWords: true });
+  q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);
+  q.role = q.subject ? inferRole(q) : null;
+  q.side = q.subject?.kind !== 'player' && /\b(allow\w*|give\w* up|given up|defense|defensive|opponents)\b/.test(t) ? 'defense' : 'offense';
+  if (first && q.compare?.by === 'subject') q.compare.subject.role = posRole(q.compare.subject.pos);
+  return q;
+}
+
+export function inferRole(q) {
+  if (!q.subject) return q.words.role;
+  // "Sacks the Lions have given up" is about their offense; plain "Lions sacks" is about their defense.
+  if (q.subject.kind === 'team' && q.metric === 'sacks') return /given|allowed/.test(q.said || '') ? 'offense' : 'defense';
+  if (q.subject.kind === 'team') return q.words.defense ? 'defense' : 'offense';
+  const byPos = posRole(q.subject.pos);
+  if (byPos === 'defender') return 'defender';
+  // "Goff sacks" and "Gibbs yards" keep the position's role unless the words say otherwise.
+  return q.words.role || byPos;
+}
+
+// Turns leftover direction words into the filter that fits the role, then fills in default scope and metric.
+export function finalize(q, ctx) {
+  if (q.intent === 'custom') {
+    if (q.dir) q.filters[q.role === 'passer' || q.role === 'receiver' ? 'passLocation' : 'runLocation'] = q.dir;
+    if (q.gap) q.filters.runGap = q.gap;
+    q.dir = null; q.gap = null;
+    const career = q.filters.opponent || q.filters.stadium || q.filters.holiday;
+    q.scope ||= career ? { kind: 'career' } : ctx.hasLive && q.mode === 'value' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
+    return q;
+  }
+  if (q.intent === 'fact') {
+    const career = q.filters.opponent || q.filters.stadium || q.filters.holiday;
+    q.scope ||= ctx.hasLive && q.topic === 'log' ? { kind: 'game' } : q.topic === 'result' || !career ? { kind: 'season', season: ctx.season } : { kind: 'career' };
+    return q;
+  }
+  const passing = q.role === 'passer' || q.role === 'receiver';
+  const place = (filters, dir, gap) => {
+    if (dir) filters[passing ? 'passLocation' : 'runLocation'] = dir;
+    if (gap && !passing) filters.runGap = gap;
+    return filters;
+  };
+  place(q.filters, q.dir, q.gap);
+  if (q.compare?.by === 'split') {
+    q.compare.values = q.compare.values.map((v) => {
+      const { dir, ...rest } = v.filters;
+      return { label: v.label, filters: place(rest, dir, null) };
+    });
+  }
+  if (q.role === 'offense' || q.role === 'defense') {
+    // For a team, "run left" or "deep left" also says which kind of play.
+    if (q.words.role === 'rusher' && !q.filters.playType) q.filters.playType = 'run';
+    if (['passer', 'receiver'].includes(q.words.role) && !q.filters.playType) q.filters.playType = 'pass';
+  }
+  if (q.metric === 'rzTdRate') delete q.filters.redZone;
+  if (!q.scope) {
+    const conditional = q.compare?.by === 'split' && q.compare.name !== 'half' && q.compare.name !== 'score' && q.compare.name !== 'side'
+      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye'].some((k) => k in q.filters);
+    q.scope = conditional ? { kind: 'career' } : ctx.hasLive && q.intent === 'stat' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
+  }
+  q.metric ||= q.compare?.by === 'split' ? { passer: 'rating', rusher: 'avg', receiver: 'ypa' }[q.role] || 'avg' : null;
+  return q;
+}

@@ -1,0 +1,137 @@
+// Runs a query object (spec 6a) against plays. No text handling here.
+import { STADIUMS } from '../ask/filters.js';
+import { statLine, redZoneDrives, isRushPlay, isExplosive, sum } from './metrics.js';
+
+const SCRIMMAGE = new Set(['run', 'pass', 'sack', 'scramble', 'kneel', 'spike']);
+
+export function rolePlays(plays, subject, role) {
+  if (!subject) return plays.filter((p) => SCRIMMAGE.has(p.playType));
+  if (subject.kind === 'team') {
+    const side = role === 'defense' ? 'defense' : 'offense';
+    return plays.filter((p) => p[side] === subject.id && SCRIMMAGE.has(p.playType));
+  }
+  const id = subject.id;
+  if (role === 'passer') return plays.filter((p) => p.passer?.id === id && ['pass', 'sack', 'spike'].includes(p.playType));
+  if (role === 'receiver') return plays.filter((p) => p.receiver?.id === id && p.playType === 'pass');
+  return plays.filter((p) => p.rusher?.id === id && isRushPlay(p));
+}
+
+const inSet = (v, want) => (Array.isArray(want) ? want.includes(v) : v === want);
+export function isHoliday(date, name) {
+  if (!date) return false;
+  const [y, m, d] = date.split('-').map(Number);
+  if (name === 'christmas') return m === 12 && (d === 25 || d === 24);
+  if (name === 'newyear') return (m === 1 && d === 1) || (m === 12 && d === 31);
+  return m === 11 && d >= 22 && d <= 28 && new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 4;
+}
+
+export function atStadium(stadium, said) {
+  const names = STADIUMS.find(([s]) => s === said)?.[1] || [said];
+  return !!stadium && names.some((n) => stadium.toLowerCase().includes(n));
+}
+
+const TESTS = {
+  week: (p, v) => p.week === v,
+  holiday: (p, v) => isHoliday(p.date, v),
+  stadium: (p, v) => atStadium(p.stadium, v),
+  team: (p, v) => p.offense === v,
+  playType: (p, v) => (v === 'run' ? isRushPlay(p) : ['pass', 'sack', 'spike'].includes(p.playType)),
+  runLocation: (p, v) => p.playType === 'run' && inSet(p.runLocation, v),
+  runGap: (p, v) => p.playType === 'run' && inSet(p.runGap, v),
+  passLength: (p, v) => p.passLength === v,
+  passLocation: (p, v) => p.passLocation === v,
+  down: (p, v) => inSet(p.down, v),
+  toGoMin: (p, v) => p.toGo >= v,
+  toGoMax: (p, v) => p.toGo <= v,
+  quarter: (p, v) => inSet(p.quarter, v),
+  half: (p, v) => (v === 1 ? p.quarter <= 2 : p.quarter === 3 || p.quarter === 4),
+  redZone: (p) => p.yardline100 <= 20,
+  goalLine: (p) => p.yardline100 <= 5,
+  goalToGo: (p) => p.toGo >= p.yardline100,
+  twoMinute: (p) => (p.quarter === 2 || p.quarter === 4) && p.clockSec <= 120,
+  scoreState: (p, v) => (v === 'leading' ? p.scoreDiff > 0 : v === 'trailing' ? p.scoreDiff < 0 : p.scoreDiff === 0),
+  shotgun: (p, v) => p.shotgun === v,
+  noHuddle: (p, v) => p.noHuddle === v,
+  home: (p, v, side) => (side === 'defense' ? !p.isHome : p.isHome) === v,
+  roof: (p, v) => (v === 'indoor' ? ['dome', 'closed'] : ['outdoors', 'open']).includes(p.roof),
+  surface: (p, v) => !!p.surface && (v === 'grass' ? /grass/.test(p.surface) : !/grass/.test(p.surface)),
+  tempMax: (p, v) => p.tempF != null && p.tempF <= v,
+  tempMin: (p, v) => p.tempF != null && p.tempF >= v,
+  windMin: (p, v) => p.windMph != null && p.windMph >= v,
+  opponent: (p, v, side) => (side === 'defense' ? p.offense : p.defense) === v,
+  division: (p) => p.division,
+  primetime: (p) => p.primetime === true,
+  month: (p, v) => p.month === v,
+  afterBye: (p, v, side) => (p.restDays?.[side === 'defense' ? p.defense : p.offense] ?? 0) >= 13,
+  playoffs: (p) => p.seasonType !== 'REG',
+  yardsMin: (p, v) => (p.playType !== 'pass' || p.complete) && p.yards >= v,
+  yardsMax: (p, v) => p.yards <= v,
+  explosive: (p) => isExplosive(p),
+};
+
+export function applyFilters(plays, filters, role) {
+  return Object.entries(filters).reduce((list, [k, v]) => list.filter((p) => TESTS[k](p, v, role)), plays);
+}
+
+export function gameList(plays) {
+  const seen = new Map();
+  for (const p of plays) if (!seen.has(p.gameId)) seen.set(p.gameId, `${p.season}-${String(p.week).padStart(2, '0')}`);
+  return [...seen].sort((a, b) => a[1].localeCompare(b[1])).map(([id]) => id);
+}
+
+// Narrow role plays to the scope. ctx: { season, live }.
+export function applyScope(plays, scope, ctx) {
+  if (scope.kind === 'season') return plays.filter((p) => p.season === (scope.season || ctx.season));
+  if (scope.kind === 'seasons') return plays.filter((p) => p.season >= scope.from && p.season <= (scope.to || ctx.season));
+  if (scope.kind === 'lastN') {
+    const keep = new Set(gameList(plays).slice(-scope.n));
+    return plays.filter((p) => keep.has(p.gameId));
+  }
+  if (scope.kind === 'game') return plays.filter((p) => p.gameId === scope.gameId);
+  return plays;
+}
+
+// Receivers' share of their team's attempts in the same games.
+export function targetShare(targets, teamPlays) {
+  const games = new Set(targets.map((p) => p.gameId));
+  const att = teamPlays.filter((p) => games.has(p.gameId) && p.playType === 'pass').length;
+  return att ? (100 * targets.length) / att : null;
+}
+
+export const LEADER_STATS = {
+  touches: (l) => l.length, carries: (l) => l.length, targets: (l) => l.length,
+  yards: (l) => sum(l.filter((p) => p.playType !== 'pass' || p.complete), (p) => p.yards),
+  tds: (l) => l.filter((p) => p.touchdown).length,
+  explosive: (l) => l.filter(isExplosive).length,
+  firstDowns: (l) => l.filter((p) => p.firstDown).length,
+  catches: (l) => l.filter((p) => p.complete).length,
+};
+
+// Who on a team has the most of something. `who` limits it to ball carriers or receivers.
+export function leaders(plays, stat, who) {
+  const map = new Map();
+  const add = (player, p) => {
+    if (!player) return;
+    const row = map.get(player.id) || map.set(player.id, { id: player.id, name: player.name, plays: [] }).get(player.id);
+    row.plays.push(p);
+  };
+  for (const p of plays) {
+    if (who !== 'receiver' && isRushPlay(p) && p.playType !== 'kneel') add(p.rusher, p);
+    if (who !== 'rusher' && p.playType === 'pass') add(p.receiver, p);
+  }
+  return [...map.values()].map((r) => ({ ...r, value: LEADER_STATS[stat](r.plays) }))
+    .sort((a, b) => b.value - a.value || b.plays.length - a.plays.length);
+}
+
+export function runQuery(plays, q, ctx) {
+  const scoped = applyScope(rolePlays(plays, q.subject, q.role), q.scope, ctx);
+  const list = applyFilters(scoped, q.filters, q.role);
+  const line = statLine(list, q.role);
+  return {
+    plays: list, line, sample: line.n + (q.role === 'passer' ? line.sacks : 0), lowSample: line.n < 10,
+    games: gameList(list).length, redZone: q.subject?.kind === 'team' ? redZoneDrives(scoped) : null,
+    // Plays that cannot be judged because the condition was never recorded.
+    unknown: (q.filters.tempMax != null || q.filters.tempMin != null || q.filters.windMin != null)
+      ? gameList(scoped.filter((p) => p.tempF == null && !['dome', 'closed'].includes(p.roof))).length : 0,
+  };
+}

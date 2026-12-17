@@ -1,0 +1,79 @@
+# Progress
+
+## Phase 1 (2026-12-17): done
+Live tab: team picker (32 NFL + 68 college), 10 s refresh with pause/backoff/pull-to-refresh, run direction
+map, target share, drive chart, leaders, win probability, no-game screen, sample mode, service worker.
+
+## Phase 2 (2026-12-17): built
+Done: `tools/build_data.py` (nflverse 2010–2026), GitHub Actions build and Pages deploy, loader, expected-points table,
+query engine, Ask tab (parser, follow-ups, interpretation chips, did-you-mean, receipts, miss log with export in
+settings), bio answers, college and no-stats fallback to the current game, offline caching.
+
+Tests: `npm test` or `tests/run.html`. 148 play/stat checks, 103 question checks and 25 made-up-stat checks pass.
+Verified against the raw nflverse files, outside the app: Goff passer rating 101.3 indoors / 92.2 outdoors
+(2010–2026), Gibbs 5.3 yards per carry outside / 5.7 inside.
+The question checks were written alongside the parser, so they show nothing regressed, not how well it handles new
+phrasing. Use the exported miss log to add real ones.
+
+## More stats (2026-12-17)
+Records, scores, standings, schedule, weeks, holidays, stadiums, points, fumbles, penalties, kicking, punting,
+returns, takeaways, snaps, defender game logs, league ranks and leaders, contracts, injuries, college history.
+New: `tools/build_extra.py`, `tools/build_cfb.py`, `js/ask/facts/`. The build now runs daily.
+Checked against the raw files: Lions 10-3, 90 penalties, Bates 22/25, Fox 47.1, Goff 3,573 yards, Gibbs 114 points.
+Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score apart from the sack convention.
+
+## All Power 4 + Notre Dame, and made-up stats (2026-12-17)
+- College: 68 schools (`js/data/schools.js`), 2021 on, with defense, kicking, punting, penalties and conference standings.
+  Indiana vs Purdue 2026 defense, field goals and punts were spot-checked against ESPN's box score; IU penalties
+  match, Purdue shows 6 against ESPN's 7. Most other schools were not checked against a box score.
+- Made-up stats (`js/ask/custom/`): ratios, sums, differences, shares of team, rates, per-game, pace, by season/game,
+  head to head, leaderboards, and saved definitions ("define grind score as ..."). Pattern matching, not AI: it only
+  builds from the quantities listed in `catalog.js`, with + - × and one division, plus number weights
+  ("6 times touchdowns plus 0.1 times yards"). × applies before + and -. No brackets. Saved names stay on that phone.
+- Checked against raw files: Gibbs 1,879 scrimmage yards, 315 touches, 260 of 357 carries, 24 first downs on
+  63 red zone carries; Hoover 25 TD passes.
+
+## Changes from the spec
+- Data is built and deployed by the Action, not committed (about 715 MB, too big to commit. GitHub Pages allows 1 GB. Past 950 MB the build drops college history by itself: ACC, then Big 12, then SEC. The Big Ten and Notre Dame always stay (`fit_space` in `tools/build_data.py`)).
+- Data is cached by the service worker (versioned URLs), not IndexedDB.
+
+## Not yet verified
+- Any real live game, in either tab. Live paths were tested with faked and replayed responses only.
+- iPhone: Add to Home Screen, pull-to-refresh, dictation. Tested only in desktop Chromium at phone size.
+- The GitHub workflow itself. Its steps were rehearsed here from a clean copy, but not run on GitHub.
+- Live tests: Indiana at BYU, Fri Dec 18, 6:00 PM Mountain; Lions at Vikings, Sun Dec 20, 6:20 PM Mountain.
+
+## Limits
+- College: Power 4 and Notre Dame only, 2021 on. Run/pass direction is recorded from 2025 (about half of 2025),
+  gaps never. No college injuries, salaries or snap counts. Sacks are not counted as college carries (NFL convention),
+  so official college rushing totals differ. Upcoming college games are only on the Live tab.
+- Made-up stat leaderboards cover a season, not a single game. Across all of college, situation filters (3rd down,
+  red zone) need a conference or team.
+- Injuries are NFL only, read live from ESPN. Contracts come from OverTheCap via nflverse and can lag.
+- Totals from weekly files don't include a game in progress.
+- Standings ties use division record then point difference, not the full NFL tiebreakers.
+- Fantasy and betting questions are declined (spec).
+- Live plays have no air yards, so no aDOT; live EPA is estimated and labelled so.
+- Defenders: totals and game logs, no down/distance splits.
+- Weather is missing for most 2026 outdoor games (answers say how many games were left out).
+- NFL play data starts in 2010.
+
+## Next
+- Phase 3: "Track this live" pins (optional family sharing).
+- No-game screen could now show season stats from the built data.
+
+## ESPN notes
+- Work from the browser: summary, team roster, team schedule, athlete bio (hometown). `site.api.../teams` does not.
+- College schedule needs `season=` and `seasontype=`.
+- Reviewed plays keep both rulings in `text`: NFL final ruling follows "play was REVERSED"; college old ruling is in "(Original Play: ...)".
+- ESPN can repeat a dead-ball penalty as its own entry (counted once for yards).
+- Athlete `displayDOB` can be day/month/year; ages come from nflverse birth dates.
+
+## Session: team stats and full retest (Dec 17)
+- Team layer: js/ask/team/{metrics,detect,answer}.js answers team questions (quarter/half points, 3rd/4th down, red zone, points per drive, time of possession, turnover margin, takeaways, sacks, penalties, pass rate, explosive plays, EPA, success rate, yards per play/carry, rushing/passing/total yards, first downs, points). Offense, defense, rankings, comparisons, records, stat sheets, game-level filters.
+- NFL-only: points per drive, time of possession, quarter points, two-point rate, punting average. College has no source for these.
+- tools/build_team.py computes NFL team-game numbers from play-by-play; official yardage comes from nflverse team stats (laterals).
+- Verified: 2,496 team values (32 teams, 2024-2026) match an independent pandas calculation; NFL matches ESPN box scores on 3rd/4th down, yards, rushing, penalties, turnovers, possession, red zone (8/8 team-games). First downs differ by 1 in 3/8 and one drive count by 1 (ESPN counts a few extra).
+- College fixes (errors that predated this session): turnovers now come from the source's int_turnover/pos_fumble_lost columns; yardage from yds_rushed/yds_receiving/yds_sacked; college sacks count as rushing (NCAA rule, matches ESPN); penalty yards recorded (yds_penalty). Verified against 8 ESPN college box scores: yards, rushing, turnovers, penalties, 4th downs all match; first downs and 3rd downs are off by 1 in 2 of 8 games.
+- Tests: 148/148 plays and stats, 116/116 questions, 25/25 made-up stats; UI, offline and probe runs clean.
+- Not verified: a real live game, a real iPhone, GitHub workflow on GitHub.

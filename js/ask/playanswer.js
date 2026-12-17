@@ -1,0 +1,84 @@
+// Gathers the plays a question needs (saved history plus any current game) and computes the answer.
+import { buildAnswer } from './answer.js';
+import { teamName } from './describe.js';
+
+async function seasonsFor(q, season, meta) {
+  const all = meta.manifest.seasons;
+  const s = q.scope;
+  const wanted = s.kind === 'career' ? all : s.kind === 'seasons' ? all.filter((y) => y >= s.from)
+    : s.kind === 'lastN' ? [season - 1, season] : [s.season || season, season, (s.season || season) - 1];
+  const extra = q.compare?.by === 'baseline' ? [q.compare.scope.season] : [];
+  return [...new Set([...wanted, ...extra])].filter((y) => all.includes(y));
+}
+
+async function playsFor(store, subject, q, season, meta) {
+  if (meta.noData) return [];
+  if (subject.kind === 'player') return store.shard(`players/${subject.id}`);
+  const years = await seasonsFor(q, season, meta);
+  return (await Promise.all(years.map((y) => store.shard(`teams/${subject.id}_${y}`)))).flat();
+}
+
+const teamOf = (subject, plays) => {
+  if (subject.kind === 'team') return subject.id;
+  return subject.team || plays.at(-1)?.offense;
+};
+
+export async function playAnswer(q, { store, meta, season, firstSeason, live, failed, player, college }) {
+  const needed = q.scope.kind === 'game' ? { ...q, scope: { kind: 'season', season } } : q;
+  let plays = await playsFor(store, q.subject, needed, season, meta);
+  const notes = [];
+  if (failed) notes.push('Couldn’t reach the live feed, so this uses saved stats only.');
+  if (college && (q.filters.runLocation || q.filters.passLocation || q.filters.runGap || q.dir)) {
+    notes.push('College direction (left, middle, right) is recorded from 2025 on, and only for part of 2025. Gaps aren’t recorded.');
+  }
+  if (college && q.role === 'rusher') notes.push('Sacks aren’t counted as carries here, so official college rushing totals can differ.');
+  const ctx = { season, firstSeason };
+
+  // Add the game in progress (or just finished) when the weekly data does not have it yet.
+  const team = teamOf(q.subject, plays);
+  const hasLive = live && live.teams.includes(team);
+  // While a game is on (or being replayed), the live feed is the only source for it.
+  const fresh = hasLive && live.state === 'in';
+  if (fresh) plays = plays.filter((p) => p.gameId !== live.gameId);
+  if (hasLive && !plays.some((p) => p.gameId === live.gameId)) {
+    const mine = q.subject.kind !== 'player' ? live.plays
+      : live.plays.filter((p) => [p.rusher?.id, p.passer?.id, p.receiver?.id].includes(q.subject.id));
+    plays = [...plays, ...mine];
+  }
+
+  const scope = { ...q.scope };
+  if (scope.kind === 'game') {
+    if (hasLive) {
+      scope.gameId = live.gameId;
+      ctx.gameLabel = live.state === 'in' ? 'today' : `in ${live.label}`;
+      if (live.state !== 'in') notes.push(`No ${teamName(team)} game is on right now, so this is the last one.`);
+    } else {
+      // The team's last game, even if this player sat it out.
+      const teamPlays = meta.noData ? [] : await store.shard(`teams/${team}_${season}`);
+      const latest = (teamPlays.length ? teamPlays : [...plays]).sort((a, b) => a.season - b.season || a.week - b.week).at(-1);
+      scope.gameId = latest?.gameId;
+      if (latest) {
+        ctx.gameLabel = `in Week ${latest.week} (${latest.away} at ${latest.home})`;
+        notes.push(`No ${teamName(team)} game is on right now, so this is the last one.`);
+      }
+    }
+  } else if (hasLive && live.state === 'in') notes.push('Includes the game in progress.');
+  if (plays.some((p) => p.epaEstimated)) notes.push('EPA for the live game is estimated.');
+  if (scope.kind === 'career' && player && player.rookie < firstSeason) notes.push(`Play data starts in ${firstSeason}.`);
+
+  const data = { plays, ctx, notes };
+  if (q.compare?.by === 'subject') {
+    const other = q.compare.subject;
+    data.playsFor = { [q.subject.id]: plays, [other.id]: await playsFor(store, other, needed, season, meta) };
+    if (hasLive) data.playsFor[other.id] = [...data.playsFor[other.id].filter((p) => !(fresh && p.gameId === live.gameId)),
+      ...(fresh || !data.playsFor[other.id].some((p) => p.gameId === live.gameId) ? live.plays : [])];
+  }
+  if (q.metric === 'targetShare' && player) {
+    const years = await seasonsFor(needed, season, meta);
+    const codes = [...new Set(plays.map((p) => p.offense))];
+    const lists = await Promise.all(years.flatMap((y) => codes.map((c) => store.shard(`teams/${c}_${y}`))));
+    data.teamPlays = lists.flat().filter((p) => codes.includes(p.offense));
+    if (hasLive) data.teamPlays.push(...live.plays.filter((p) => p.offense === team));
+  }
+  return buildAnswer({ ...q, scope }, data);
+}

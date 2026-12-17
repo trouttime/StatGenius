@@ -1,0 +1,18 @@
+export const CONFIG = {
+  APP_NAME: 'Film Room',
+  HOME_TEAM: 'nfl:8',          // Detroit Lions (verified 2026-12-17)
+  REFRESH_LIVE_MS: 10_000,
+  REFRESH_GAMEDAY_MS: 300_000,
+  MAX_BACKOFF_MS: 120_000,
+  USE_PROXY: false,            // browser can reach ESPN directly; flip only if that changes
+  PROXY_URL: '',               // e.g. https://film-room-proxy.<you>.workers.dev
+  SAMPLE_FIXTURE: 'tests/fixtures/summary_401873117.json',
+};
+
+const SPORT = { nfl: 'nfl', cfb: 'college-football' };
+const site = (league) => `https://site.api.espn.com/apis/site/v2/sports/football/${SPORT[league]}`;
+export const ENDPOINTS = {
+  summary: (league, id) => `${site(league)}/summary?event=${id}`,
+  roster: (league, teamId) => `${site(league)}/teams/${teamId}/roster`,
+  schedule: (league, teamId, query = '') => `${site(league)}/teams/${teamId}/schedule${query}`,
+};

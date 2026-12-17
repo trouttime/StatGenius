@@ -1,0 +1,179 @@
+// Live tab controller: which team, which game, and when to refresh.
+import { CONFIG } from '../config.js';
+import { getSchedule, getSummary, getRoster } from '../data/espn.js';
+import { normalizeGame } from '../data/schema.js';
+import { TEAMS, COLLEGE_TEAMS } from '../data/teams.js';
+import { el } from './dom.js';
+import { gameView } from './gameview.js';
+import { noGameView, isDone } from './nogame.js';
+import { makePoller, pullToRefresh } from './poller.js';
+import { sliceSummary, sampleRosters, sampleLength } from './sample.js';
+import { settingsPanel } from './settings.js';
+
+const store = {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+const state = {
+  team: store.get('team', CONFIG.HOME_TEAM), sample: new URLSearchParams(location.search).has('sample'),
+  openId: null, events: null, eventsAt: 0, summary: null, updated: 0, error: '',
+  rosters: new Map(), full: null, at: 1, speed: 3000, paused: false, delays: [], seenPlays: null, settings: false,
+};
+const split = () => { const [league, id] = state.team.split(':'); return { league, id }; };
+let root; let body; let note; let poller; let followed;
+
+async function rostersFor(summary, league) {
+  const out = {};
+  await Promise.all(summary.header.competitions[0].competitors.map(async (c) => {
+    const key = `${league}:${c.id}`;
+    if (!state.rosters.has(key)) {
+      try { state.rosters.set(key, await getRoster(league, c.id)); } catch { return; }
+    }
+    out[c.id] = state.rosters.get(key);
+  }));
+  return out;
+}
+
+// Today's game: kicked off within the last 8 hours, or kicks off within 18.
+function todaysGame(events) {
+  const now = Date.now();
+  return events.find((e) => {
+    const t = new Date(e.date).getTime();
+    return e.competitions[0].status?.type?.state === 'in' || (t - now < 18 * 3600e3 && now - t < 8 * 3600e3);
+  });
+}
+
+// Fetches what is needed, draws it, and returns how long to wait before doing it again.
+async function refresh() {
+  const team = state.team;
+  if (state.sample) return refreshSample();
+  const { league, id } = split();
+  try {
+    if (!state.events || Date.now() - state.eventsAt > CONFIG.REFRESH_GAMEDAY_MS) {
+      const events = await getSchedule(league, id);
+      if (team !== state.team) return 0;
+      state.events = events; state.eventsAt = Date.now();
+    }
+    const event = state.openId ? { id: state.openId } : todaysGame(state.events);
+    if (!event) { state.summary = null; draw(); return CONFIG.REFRESH_GAMEDAY_MS; }
+    const summary = await getSummary(league, event.id);
+    const rosters = await rostersFor(summary, league);
+    if (team !== state.team || state.sample) return 0;
+    const status = summary.header.competitions[0].status.type.state;
+    if (status === 'pre' && !state.openId) {
+      state.summary = null; draw();
+      const until = new Date(event.date).getTime() - Date.now();
+      return until < 10 * 60e3 ? CONFIG.REFRESH_LIVE_MS : Math.min(CONFIG.REFRESH_GAMEDAY_MS, until - 9 * 60e3);
+    }
+    state.summary = { data: summary, league, rosters };
+    state.updated = Date.now(); state.error = '';
+    draw();
+    if (status === 'in') { measureDelay(); return CONFIG.REFRESH_LIVE_MS; }
+    return null;
+  } catch (err) {
+    if (team === state.team) { state.error = err.message; draw(); }
+    throw err;
+  }
+}
+
+async function refreshSample() {
+  if (!state.full) {
+    const res = await fetch(CONFIG.SAMPLE_FIXTURE);
+    if (!res.ok) throw new Error('Sample game file is missing');
+    state.full = await res.json();
+  }
+  const total = sampleLength(state.full);
+  state.summary = { data: sliceSummary(state.full, state.at), league: 'nfl', rosters: sampleRosters(state.full) };
+  state.updated = Date.now(); state.error = '';
+  draw();
+  if (state.paused || state.at >= total) return null;
+  state.at += 1;
+  return state.speed;
+}
+
+// Seconds between a snap and the play showing up here. Shown in settings.
+function measureDelay() {
+  const plays = state.summary.data.drives?.current?.plays || state.summary.data.drives?.previous?.at(-1)?.plays || [];
+  const last = plays.at(-1);
+  if (!last?.wallclock) return;
+  if (state.seenPlays && state.seenPlays !== last.id) {
+    state.delays = [...state.delays, Math.round((Date.now() - new Date(last.wallclock)) / 1000)].slice(-10);
+  }
+  state.seenPlays = last.id;
+}
+
+function draw() {
+  drawNote();
+  if (state.settings) return;
+  if (state.summary) {
+    const { data, league, rosters } = state.summary;
+    const game = normalizeGame(data, { league, rosters });
+    const want = state.sample ? '8' : split().id;
+    followed = [game.home.id, game.away.id].includes(want) ? want : game.home.id;
+    body.replaceChildren(gameView(data, game, followed, draw));
+  } else if (state.events) {
+    body.replaceChildren(noGameView(state.events, split().id, (gameId) => { state.openId = gameId; state.events && poller.now(); }));
+  } else {
+    body.replaceChildren(el('p', 'muted', state.error || 'Loading…'));
+  }
+}
+
+function drawNote() {
+  const bits = [];
+  if (state.sample) bits.push(`Sample replay ${state.full ? `${Math.min(state.at, sampleLength(state.full))}/${sampleLength(state.full)}` : ''}`);
+  if (state.summary && state.updated && !state.sample) bits.push(`Updated ${Math.round((Date.now() - state.updated) / 1000)}s ago`);
+  if (state.error) bits.push(`${state.error} · retrying`);
+  note.textContent = bits.join(' · ');
+}
+
+function reset() {
+  Object.assign(state, { openId: null, events: null, eventsAt: 0, summary: null, error: '', at: 1, seenPlays: null, delays: [] });
+  draw();
+  poller.now();
+}
+
+function picker() {
+  const select = el('select', 'picker');
+  const group = (label, league, teams) => {
+    const g = el('optgroup', null, teams.map((t) => {
+      const o = el('option', null, `${t.city} ${t.name}`);
+      o.value = `${league}:${t.id}`;
+      return o;
+    }));
+    g.label = label;
+    return g;
+  };
+  const conferences = [...new Set(COLLEGE_TEAMS.map((t) => t.conf))];
+  select.append(group('NFL', 'nfl', TEAMS), ...conferences.map((c) => group(c === 'Independent' ? c : `College: ${c}`, 'cfb', COLLEGE_TEAMS.filter((t) => t.conf === c))));
+  select.value = state.team;
+  select.setAttribute('aria-label', 'Team to follow');
+  select.onchange = () => { state.team = select.value; store.set('team', state.team); state.sample = false; reset(); };
+  return select;
+}
+
+export function openSettings() {
+  state.settings = true;
+  body.replaceChildren(settingsPanel(state, {
+    close: () => { state.settings = false; draw(); poller.now(); },
+    sample: (on) => { state.settings = false; state.sample = on; reset(); },
+    change: () => openSettings(),
+  }));
+}
+
+// What Ask needs to know about the Live tab.
+export const teamKey = () => (state.sample ? 'nfl:8' : state.team);
+export const onScreen = () => (state.summary ? { ...state.summary, sample: state.sample } : null);
+
+export function renderLive(container) {
+  root = container;
+  note = el('p', 'fresh');
+  body = el('div', null);
+  const back = el('button', 'chip', 'Refresh');
+  back.onclick = () => { state.openId = null; state.summary = null; state.eventsAt = 0; draw(); poller.now(); };
+  root.replaceChildren(el('div', 'toolbar', picker(), back), note, body);
+  poller = makePoller(refresh);
+  pullToRefresh(() => { state.eventsAt = 0; poller.now(); });
+  setInterval(drawNote, 1000);
+  draw();
+  poller.now();
+}

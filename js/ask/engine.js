@@ -1,0 +1,180 @@
+import { teamAnswer } from './team/answer.js';
+// The whole Ask pipeline: parse, apply follow-up context, pick the league, compute the answer.
+import { SCHOOLS, removed } from '../data/schools.js';
+import { makeEntities } from './entities.js';
+import { parseQuestion, finalize, teamSubject } from './parser.js';
+import { isFollowUp, isFollowUpText, merge } from './context.js';
+import { playAnswer } from './playanswer.js';
+import { factAnswer } from './facts/index.js';
+import { customAnswer } from './custom/answer.js';
+import { manageDefs, expandDefs } from './custom/defs.js';
+import { bioAnswer, defenderAnswer, rosterBio } from './bio.js';
+import { useTeamNames, schoolGrammar } from './describe.js';
+import { COLLEGE_TEAMS } from '../data/teams.js';
+import { conferenceNamed, namedLeague } from './league.js';
+
+const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
+
+// env: { store, cfbStore, followed: () => 'DET', liveFor: async (teamCode, meta) => adapted game | null,
+//        hometown: async (espnId), injuries?: async (), today: () => Date, defs?: { load(), save() } }
+export function makeAsk(env) {
+  const cache = new Map();
+  let entities = null;
+  let last = null;
+  let memory = {};
+  const defs = env.defs || { load: () => memory, save: (v) => { memory = v; } };
+
+  // Without the built stats files, live questions still work.
+  async function context(college = false) {
+    const store = college ? env.cfbStore : env.store;
+    let meta;
+    try { meta = await store.meta(); } catch {
+      const year = env.today().getFullYear() - (env.today().getMonth() < 2 ? 1 : 0);
+      meta = { noData: true, manifest: { latest: { season: year }, seasons: [] }, players: [], games: new Map(), ep: null };
+    }
+    const season = meta.manifest.latest.season;
+    if (college) {
+      removed.clear();
+      for (const conf of meta.manifest.dropped || []) removed.add(conf);
+    }
+    return { store, meta, season, firstSeason: meta.manifest.seasons[0] ?? season };
+  }
+
+  async function liveGame(team, meta) {
+    try { return { live: await env.liveFor(team, meta.noData ? null : meta), failed: false }; } catch { return { live: null, failed: true }; }
+  }
+
+  // Saved players, plus anyone on the current game's rosters that the saved table doesn't have yet.
+  function useEntities(college, meta, live) {
+    useTeamNames(college ? meta.manifest.teamNames : null);
+    const extra = college || meta.noData ? live?.players || [] : [];
+    const key = `${college}:${meta.noData ? 'none' : meta.manifest.built}:${extra.length ? live.gameId : ''}`;
+    if (!cache.has(key)) {
+      const known = new Set(meta.players.map((p) => p.id));
+      cache.set(key, makeEntities([...meta.players, ...extra.filter((p) => !known.has(p.id))], college ? meta.manifest.teamNames : null));
+    }
+    entities = cache.get(key);
+  }
+
+  // Read the question against one league's players and teams.
+  async function read(question, sport, followed) {
+    const college = sport === 'cfb';
+    const { meta, season } = await context(college);
+    // The followed team's live game only helps if it is in the league being asked about.
+    const same = isCollege(followed) === college;
+    const { live } = same ? await liveGame(followed, meta) : { live: null };
+    useEntities(college, meta, live);
+    const ctx = { entities, followed: same ? followed : college ? 'IU' : 'DET', season, hasLive: live?.state === 'in', liveIds: new Set(live?.plays.flatMap((p) => [p.rusher?.id, p.passer?.id, p.receiver?.id].filter(Boolean)) || []) };
+    return { q: parseQuestion(question, ctx), ctx, meta };
+  }
+
+  async function parse(asked) {
+    // Swap any saved stat names for their formulas before reading the question.
+    const { text: question, name } = expandDefs(asked, defs);
+    const followed = env.followed();
+    const named = namedLeague(question);
+    let sport = named || (isFollowUpText(question) && last?.sport) || (isCollege(followed) ? 'cfb' : 'nfl');
+    let out = await read(question, sport, followed);
+    // A college player asked about while following an NFL team (or the reverse): try the other league's names.
+    const unsure = !out.q.subject || (out.q.subject.kind === 'player' && out.q.confidence < 0.8);
+    if (!named && unsure && !/\b(us|our|we)\b/.test(question.toLowerCase())) {
+      const other = sport === 'cfb' ? 'nfl' : 'cfb';
+      try {
+        const alt = await read(question, other, followed);
+        if (alt.q.subject?.kind === 'player' && (alt.q.confidence >= 0.8 || alt.q.alternatives.length) && (out.q.subject || question.toLowerCase().includes(alt.q.subject.name.split(' ').at(-1).toLowerCase()))) { out = alt; sport = other; }
+        else await read(question, sport, followed);
+      } catch { /* the other league's files aren't there */ }
+    }
+    let { q } = out;
+    const { ctx } = out;
+    q.sport = sport;
+    if (name && q.spec) q.spec.name = name;
+    if (isFollowUp(q, last) && last.sport === sport) q = merge(q, last);
+    if (!q.subject && q.intent !== 'bio') {
+      q.subject = teamSubject(ctx.followed);
+      q.role = q.words.defense ? 'defense' : 'offense';
+      // Nothing recognisable at all: answer with something useful and say so.
+      if (!q.hasStatWords) q.confidence = 0.2;
+      else if (q.intent !== 'fact') q.confidence = Math.min(q.confidence, 0.6);
+    }
+    return finalize(q, ctx);
+  }
+
+  // College names need different grammar from NFL nicknames.
+  async function run(q) {
+    const out = await compute(q);
+    for (const k of ['headline', 'context']) if (out[k]) out[k] = schoolGrammar(out[k]);
+    return out;
+  }
+
+  async function compute(q) {
+    const followed = env.followed();
+    const subjectTeam = q.subject?.kind === 'team' ? q.subject.id : q.subject?.team;
+    const college = q.sport ? q.sport === 'cfb' : isCollege(subjectTeam || followed);
+    const { store, meta, season, firstSeason } = await context(college);
+    const { live, failed } = await liveGame(subjectTeam || followed, meta);
+    useEntities(college, meta, live);
+    const player = q.subject?.kind === 'player' ? entities.byId.get(q.subject.id) : null;
+
+    if (q.intent === 'bio') {
+      if (!player) return { headline: 'Which player do you mean?', notes: ['Try a full name, or “#87 on the Packers”.'], plays: [], empty: true };
+      if (college || meta.noData) return rosterBio(player);
+      const hometown = player.espn ? await env.hometown(player.espn) : null;
+      return bioAnswer(player, q.bioField, { today: env.today(), hometown, season });
+    }
+
+    const conf = college && (conferenceNamed(q.said) || SCHOOLS.find((s) => s.abbr === (player?.team || subjectTeam))?.conf);
+    if (q.intent !== 'bio' && removed.has(conf) && !(q.scope.kind === 'game' && live?.state === 'in')) {
+      return { headline: `${conf} history was removed to save space. Live games still work.`, notes: [], plays: [], empty: true };
+    }
+
+    if (q.intent === 'team') {
+      const answer = await teamAnswer(q, { store, meta, season, college });
+      if (live?.state === 'in' && q.subject && live.teams.includes(q.subject.id)) answer.notes = [...answer.notes, 'This doesn’t include the game in progress; those totals update overnight.'];
+      return answer;
+    }
+
+    if (q.intent === 'custom') {
+      return customAnswer(q, { store, meta, season, firstSeason, live, college });
+    }
+
+    const onNow = live?.state === 'in' && (!player || live.teams.includes(player.team));
+    if (q.intent === 'fact') {
+      // A defender's numbers for the current game come from the live play-by-play.
+      if (q.topic === 'log' && player && q.scope.kind === 'game' && live && live.teams.includes(player.team)
+        && ['tackles', 'sacks', 'dint', 'defense'].includes(q.stat)) {
+        const row = live.defense.get(player.id) || { tackles: 0, sacks: 0, ints: 0 };
+        return defenderAnswer(player, season, row, live.state === 'in' ? 'so far' : 'in the last game');
+      }
+      const answer = await factAnswer(q, { ...env, store }, { meta, season, player, team: q.subject.kind === 'team' ? q.subject.id : player?.team || followed, college });
+      if (onNow && ['log', 'rank', 'points', 'record'].includes(q.topic)) answer.notes = [...answer.notes, 'This doesn’t include the game in progress; those totals update overnight.'];
+      return answer;
+    }
+
+    if (meta.noData && !live) {
+      return { headline: failed ? 'I couldn’t reach the live feed.' : 'There’s no current or recent game to answer from.', notes: ['The stats files aren’t built yet.'], plays: [], empty: true };
+    }
+    const scoped = meta.noData ? { ...q, scope: { kind: 'game' }, compare: q.compare?.by === 'baseline' ? null : q.compare } : q;
+    return playAnswer(scoped, { store, meta, season, firstSeason, live, failed, player, college });
+  }
+
+  return {
+    parse,
+    run,
+    // Ask a new question; it is remembered for follow-ups.
+    async ask(question) {
+      const managed = manageDefs(question, defs);
+      if (managed) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: managed };
+      const query = await parse(question);
+      const answer = await run(query);
+      if (query.topic !== 'none') last = query;
+      return { query, answer };
+    },
+    async rerun(query) {
+      last = query;
+      return { query, answer: await run(query) };
+    },
+    reset() { last = null; },
+    context,
+  };
+}

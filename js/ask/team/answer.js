@@ -1,0 +1,150 @@
+// Answers about whole teams: one number with its league rank, leaderboards, stat sheets and comparisons.
+import { METRICS } from './metrics.js';
+import { teamTable, pick } from '../facts/stats.js';
+import { TEAMS } from '../../data/teams.js';
+import { activeSchools } from '../../data/schools.js';
+import { toCode } from '../../data/liveadapter.js';
+import { teamName, theTeam, filtersPhrase, scopePhrase } from '../describe.js';
+import { conferenceNamed } from '../league.js';
+
+const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
+const ordinal = (k) => `${k}${['th', 'st', 'nd', 'rd'][k % 10 > 3 || (k % 100 > 10 && k % 100 < 14) ? 0 : k % 10]}`;
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const owner = (s) => `${s}${s.endsWith('s') ? '’' : '’s'}`;
+const SHEET = ['ppg', 'yards', 'ypp', 'rush', 'pass', 'fd', 'third', 'fourth', 'redzone', 'ppd', 'epa', 'succ', 'expl', 'turnovers', 'sacked', 'pen', 'top', 'diff', 'margin'];
+const byId = Object.fromEntries(METRICS.map((x) => [x.id, x]));
+
+const flip = (rows) => rows.map((r) => ({ own: r.opp, opp: r.own, pf: r.pa, pa: r.pf }));
+const labelFor = (metric, side) => (side === 'defense' && !metric.noSide ? metric.def || `${metric.label} allowed` : metric.label);
+const lowIsGood = (metric, side) => (side === 'defense' && !metric.noSide ? !metric.low : !!metric.low);
+
+// team code → that team's games that match the question.
+async function gameRows(q, env) {
+  const { store, meta, season, college } = env;
+  const s = q.scope;
+  const all = meta.manifest.seasons;
+  const years = s.kind === 'season' ? [s.season] : s.kind === 'seasons' ? all.filter((y) => y >= s.from) : s.kind === 'career' ? all : [season - 1, season];
+  const log = new Map();
+  for (const year of years.filter((y) => all.includes(y))) {
+    const totals = await store.file(`season/${year}`);
+    for (const [code, rows] of teamTable(totals, meta.games)) {
+      const mine = log.get(code) || log.set(code, []).get(code);
+      for (const r of rows) mine.push([r.g.id, code, r]);
+    }
+  }
+  const filters = { ...q.filters };
+  delete filters.opponent;
+  if (!q.team.versus && q.filters.opponent) filters.opponent = q.filters.opponent;
+  const out = new Map();
+  for (const [code, list] of log) {
+    const rows = pick(list, meta.games, { ...q, filters }, { season, firstSeason: all[0] }).map((x) => x.stats);
+    if (rows.length) out.set(code, rows);
+  }
+  const conf = college ? conferenceNamed(q.said) || null : null;
+  const members = new Set(college ? activeSchools().filter((x) => !conf || x.conf === conf).map((x) => x.abbr) : TEAMS.map((t) => toCode(t.abbr)));
+  return { out, members, where: conf ? `the ${conf}` : college ? 'the Power 4 and Notre Dame' : 'the NFL' };
+}
+
+// Every team's value for one metric, best first.
+function table(data, metric, side, include) {
+  const list = [];
+  for (const [code, rows] of data.out) {
+    if (!data.members.has(code) && !include.includes(code)) continue;
+    const got = metric.value(side === 'defense' && !metric.noSide ? flip(rows) : rows);
+    if (Number.isFinite(got.v)) list.push({ code, ...got, games: rows.length, member: data.members.has(code) });
+  }
+  const low = lowIsGood(metric, side);
+  return list.sort((a, b) => (low ? a.v - b.v : b.v - a.v));
+}
+const rankIn = (list, x, low) => list.filter((y) => y.member && (low ? y.v < x.v : y.v > x.v)).length + 1;
+
+export async function teamAnswer(q, env) {
+  if (env.meta.noData) return none('Team stats need the stats files, which aren’t built yet.');
+  const { kind, side, versus } = q.team;
+  const me = q.subject.id;
+  const data = await gameRows(q, env);
+  const when = [filtersPhrase(q.filters.opponent && versus ? { ...q.filters, opponent: undefined } : q.filters), scopePhrase(q.scope, { season: env.season, firstSeason: env.meta.manifest.seasons[0] })].filter(Boolean).join(' ');
+  if (kind === 'record') return record(q, data, me, when);
+  if (kind === 'sheet') return sheet(data, me, versus, side, when);
+
+  const metric = byId[q.team.metric];
+  if (metric.nfl && env.college) return none(`College data doesn’t record ${metric.label.replace(' per game', '')}.`);
+  const include = [me, versus].filter(Boolean);
+  // Against one opponent there is nothing fair to rank: only this team played those games.
+  const vsOne = !versus && !!q.filters.opponent;
+  const list = table(data, metric, side, include);
+  const low = lowIsGood(metric, side);
+  const label = labelFor(metric, side);
+  const size = list.filter((x) => x.member).length;
+  const mine = list.find((x) => x.code === me);
+  const notes = [`${filtersPhrase(q.filters) || q.scope.kind !== 'season' ? 'Same games for every team. ' : 'Regular season. '}${metric.neutral ? 'Listed high to low.' : low ? 'Lower ranks higher.' : 'Higher ranks higher.'}`];
+  if (env.college) notes.push('College rushing follows the college rule: sacks count as rushing, not passing.');
+  const counted = list.some((x) => x.counted);
+  const rows = (items) => ({
+    head: ['Team', 'Value', counted ? 'Games' : 'Working'],
+    rows: items.map((x) => [`${x.member && !vsOne ? `${rankIn(list, x, low)}. ` : ''}${teamName(x.code)}`, metric.show(x.v), counted ? String(x.games) : x.work]),
+  });
+
+  if (versus) {
+    const other = list.find((x) => x.code === versus);
+    if (!mine || !other) return none(`I don’t have ${label} for both of those teams ${when}.`);
+    return { headline: `${cap(label)} ${when}: ${teamName(me)} ${metric.show(mine.v)}, ${teamName(versus)} ${metric.show(other.v)}.`, table: rows([mine, other]), notes, plays: [] };
+  }
+  if (kind === 'rank') {
+    const members = list.filter((x) => x.member);
+    // "Most" and "fewest" are about the number; "best" and "worst" are about which direction is good.
+    const said = q.said;
+    const bigFirst = /\b(most|highest)\b/.test(said) ? true : /\b(fewest|lowest|least)\b/.test(said) ? false : /\bworst\b/.test(said) ? low : !low;
+    const ordered = [...members].sort((a, b) => (bigFirst ? b.v - a.v : a.v - b.v));
+    if (!ordered.length) return none(`Nobody has ${label} recorded ${when}.`);
+    const word = /\bworst\b/.test(said) ? 'worst' : /\bbest\b/.test(said) ? 'best' : counted ? (bigFirst ? 'most' : 'fewest') : bigFirst ? 'highest' : 'lowest';
+    const top = ordered.slice(0, 8);
+    if (mine && mine.member && !top.includes(mine)) top.push(mine);
+    return { headline: `${cap(theTeam(ordered[0].code, false))} ${env.college ? 'has' : 'have'} the ${word} ${label} in ${data.where} ${when}: ${metric.show(ordered[0].v)}.`, table: rows(top), notes, plays: [] };
+  }
+  if (!mine) return none(`I have no ${label} for ${theTeam(me, false)} ${when}.`);
+  const tied = list.filter((x) => x.member && x.v === mine.v).length > 1;
+  const place = mine.member && !metric.neutral && !vsOne ? `, ${tied ? 'tied for ' : ''}${ordinal(rankIn(list, mine, low))} of ${size} in ${data.where}` : '';
+  const top = vsOne ? [mine] : list.filter((x) => x.member).slice(0, 5);
+  if (!top.includes(mine)) top.push(mine);
+  return {
+    headline: counted ? `${cap(theTeam(me, false))} ${env.college ? 'has' : 'have'} ${metric.show(mine.v)} ${label} ${when}${place}.`
+      : `${owner(cap(theTeam(me, false)))} ${label} is ${metric.show(mine.v)} ${when}${place}.`,
+    line: `${counted ? '' : `${mine.work} · `}${mine.games} game${mine.games === 1 ? '' : 's'}`, table: rows(top), notes, plays: [],
+  };
+}
+
+function sheet(data, me, versus, side, when) {
+  if (!data.out.has(me)) return none(`I have no games for ${theTeam(me, false)} ${when}.`);
+  const include = [me, versus].filter(Boolean);
+  const cell = (id, team, s) => {
+    const metric = byId[id];
+    const list = table(data, metric, s, include);
+    const x = list.find((y) => y.code === team);
+    return x ? `${metric.show(x.v)}${x.member ? ` (${ordinal(rankIn(list, x, lowIsGood(metric, s)))})` : ''}` : '—';
+  };
+  const cols = versus ? [[teamName(me), me, side], [teamName(versus), versus, side]]
+    : side === 'defense' ? [['Defense', me, 'defense']] : side === 'offense' ? [['Offense', me, 'offense']] : [['Offense', me, 'offense'], ['Defense', me, 'defense']];
+  const rows = SHEET.map((id) => {
+    const metric = byId[id];
+    const oneSided = metric.noSide && !versus && cols.length === 2;
+    return [cap(metric.label), ...cols.map(([, team, s], i) => (oneSided && i ? '' : cell(id, team, s)))];
+  }).filter((r) => r.slice(1).some((v) => v && v !== '—'));
+  const title = versus ? `${teamName(me)} and ${teamName(versus)}` : owner(cap(theTeam(me, false)));
+  return {
+    headline: versus ? `${title}, side by side ${when}.` : `${title} team stats ${when}, with ranks in ${data.where}.`,
+    table: { head: ['Stat', ...cols.map(([h]) => h)], rows },
+    notes: [`Ranks are in ${data.where}; 1st is always the good end.`, versus ? null : 'The defense column is what opponents have done against them.'].filter(Boolean), plays: [],
+  };
+}
+
+function record(q, data, me, when) {
+  const { field, over, line } = q.team;
+  const rows = (data.out.get(me) || []).filter((r) => (over ? r[field] >= line : r[field] < line));
+  const what = `${field === 'pf' ? 'scoring' : 'allowing'} ${over ? `${line} or more` : `under ${line}`}`;
+  if (!rows.length) return none(`I have no games for ${theTeam(me, false)} ${what} ${when}.`);
+  const w = rows.filter((r) => r.pf > r.pa).length;
+  const l = rows.filter((r) => r.pf < r.pa).length;
+  const ties = rows.length - w - l;
+  return { headline: `${cap(theTeam(me))} ${/^the /i.test(theTeam(me)) ? 'are' : 'is'} ${w}-${l}${ties ? `-${ties}` : ''} when ${what} ${when}.`, line: `${rows.length} games`, notes: [], plays: [] };
+}

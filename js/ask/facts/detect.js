@@ -1,0 +1,55 @@
+// Spots questions that are answered from schedules, game logs, season totals, contracts or the injury report
+// rather than from individual snaps.
+
+// stat key → how people ask for it. Order matters: the specific ones come first.
+const LOG_STATS = [
+  ['puntReturns', /\bpunt returns?( yards)?\b/], ['kickReturns', /\b(kick(off)? returns?|return yards)\b/],
+  ['punts', /\bpunt\w*\b/], ['xp', /\bextra points?\b/], ['fg', /\b(field goals?|fgs?|kicking|kicker|longest kick)\b/],
+  ['snaps', /\b(snaps?|playing time|snap count)\b/], ['penalties', /\b(penalt\w*|flags)\b/],
+  ['takeaways', /\btakeaways\b/], ['turnovers', /\b(turnovers?|giveaways)\b/], ['fumbles', /\bfumbl\w*\b/],
+  ['forced', /\bforced fumbles?\b/],
+];
+const DEFENSE_STATS = [
+  ['qbh', /\b(qb hits|pressures?)\b/], ['tfl', /\b(tackles for (a )?loss|tfls?)\b/], ['tackles', /\btackles?\b/],
+  ['sacks', /\bsack\w*\b/], ['dint', /\b(interceptions?|picks?)\b/], ['pd', /\b(pass(es)? defen\w+|pass breakups?|pbus?)\b/],
+];
+const RANK_STATS = [
+  ['pointsAllowed', /\b(points allowed|scoring defense)\b/], ['points', /\b(points|scoring)\b/],
+  ['ypc', /\b(yards per carry|ypc)\b/], ['rating', /\b(passer rating|qb rating|rating)\b/],
+  ['rushDefense', /\b(run defense|rush(ing)? defense)\b/], ['passDefense', /\bpass(ing)? defense\b/], ['yardsAllowed', /\b(total defense|yards allowed|defense)\b/],
+  ['rushYards', /\b(rush\w*|running|run game|ground)\b/], ['passYards', /\b(pass\w*|throw\w*)\b(?!.*touchdown)/],
+  ['recYards', /\breceiving\b/], ['rec', /\b(catches|receptions)\b/], ['targets', /\btargets\b/], ['tds', /\b(touchdowns?|tds?)\b/],
+  ['yards', /\b(yards|offense)\b/],
+];
+const LEADER = /\b(who|whos|which)\b.*\b(most|leads?|leader|leading|top|best)\b|\b(league leaders?|leaders in|top \d+|team leader)\b|\b(tackles?|sacks?|interceptions?|rushing|passing|receiving|touchdown|yards) leaders?\b/;
+
+const first = (list, t) => list.find(([, re]) => re.test(t))?.[0] || null;
+
+// t: normalized question with names removed. Returns { topic, stat?, league?, leader? } or null.
+export function detectFact(t, { subject, role }) {
+  const player = subject?.kind === 'player';
+  if (/\b(fantasy|odds|betting|spread|over under|parlay|moneyline)\b/.test(t)) return { topic: 'none', what: 'fantasy or betting' };
+  if (/\b(injur\w*|hurt|healthy|questionable|doubtful|ruled out|injury report)\b|\bwhos out\b/.test(t)
+    || (player && /\bis (playing|out|active)\b|\b(playing|play) (this week|sunday|tonight|today)\b/.test(t))) return { topic: 'injury' };
+  if (/\b(salary|salaries|contracts?|paid|cap hit|highest paid|guaranteed money)\b|\b(how much|what)\b.*\b(make|makes|money|earn\w*)\b/.test(t)) return { topic: 'salary' };
+  if (/\b(standings|division race|first place|in the division)\b.*/.test(t) && !/\bin division games\b/.test(t)) return { topic: 'standings' };
+  if (/\b(next game|play next|playing next|who (do|does) .*play|when (do|does|is) .*(play|game)|schedule)\b/.test(t)) return { topic: 'next' };
+
+  if (/\b(who|whos)\b.*\b(punter|kicker)\b/.test(t)) return { topic: 'log', stat: /punter/.test(t) ? 'punts' : 'fg', leader: true };
+  if (/\bwhich team\b|\bwhat team\b/.test(t)) {
+    const stat = first(DEFENSE_STATS, t) || first(LOG_STATS, t) || first(RANK_STATS, t);
+    if (stat) return { topic: 'rank', league: true, leader: true, stat: stat === 'points' && /\b(allow\w*|give|gives|fewest)\b/.test(t) ? 'pointsAllowed' : stat };
+  }
+  const league = /\b(sec|big ten|big 10|big 12|acc)\b.*\b(leader|leads?|most)\b|\b(leader|leads?|most)\b.*\b(sec|big ten|big 10|big 12|acc)\b|\b(rank\w*|in the (nfl|league)|leads? the (nfl|league)|league leaders?|nfl leaders?)\b/.test(t);
+  if (league) return { topic: 'rank', league: true, leader: LEADER.test(t), stat: first(DEFENSE_STATS, t) || first(LOG_STATS, t) || first(RANK_STATS, t) };
+
+  const logStat = first(LOG_STATS, t) || (role === 'defender' || (LEADER.test(t) && /\b(tackles?|sacks?|interceptions?|picks?)\b/.test(t))
+    || /\b(on defense|defensive)\b/.test(t) ? first(DEFENSE_STATS, t) : null);
+  if (logStat) return { topic: 'log', stat: logStat, leader: LEADER.test(t) };
+  if (role === 'defender') return { topic: 'log', stat: 'defense' };
+
+  if (/\b(did .*(win|lose|beat)|who won|final score|score of|what was the score|result)\b/.test(t)) return { topic: 'result' };
+  if (/\b(record|wins|losses|how many games .*(won|lost))\b/.test(t)) return { topic: 'record' };
+  if (/\b(points|ppg|scoring)\b/.test(t)) return { topic: 'points', allowed: /\b(allow\w*|give up|giving up|given up|defense|against them)\b/.test(t) };
+  return null;
+}

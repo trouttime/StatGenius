@@ -1,0 +1,127 @@
+// The Ask tab: a running list of questions and answers, with the input pinned above the tabs.
+import { el, fold, table, playList, card } from '../live/dom.js';
+import { makeAsk } from './engine.js';
+import { makeStore, fetchRead } from '../data/nflverse.js';
+import { makeLiveFinder, teamByKey } from './livegame.js';
+import { interpretation } from './interpret.js';
+import { logMiss } from './misslog.js';
+import { browserDefs } from './custom/defs.js';
+
+const SUGGESTIONS = ['Gibbs touchdowns per touch', 'Gibbs runs left and right this season', 'Goff indoors vs outdoors', 'Lions 3rd down conversion rate',
+  'Who’s getting the ball in the red zone?', 'How’s Sun God doing?', 'What round was LaPorta drafted?'];
+const PAGE = 40;
+
+async function hometown(espnId) {
+  try {
+    const res = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${espnId}`, { signal: AbortSignal.timeout(8000) });
+    return res.ok ? (await res.json()).athlete?.displayBirthPlace || null : null;
+  } catch { return null; }
+}
+
+const clock = (p) => p.clock || `${Math.floor(p.clockSec / 60)}:${String(p.clockSec % 60).padStart(2, '0')}`;
+const forList = (p) => ({ ...p, clock: clock(p), downText: p.downText || (p.down ? `${['', '1st', '2nd', '3rd', '4th'][p.down]} & ${p.toGo}` : '') });
+
+function plays(key, list, label) {
+  const ordered = [...list].sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.quarter - b.quarter);
+  const box = el('div', null);
+  let shown = 0;
+  const more = el('button', 'chip', 'Show more');
+  const add = () => {
+    const next = ordered.slice(shown, shown + PAGE);
+    shown += next.length;
+    const games = new Map();
+    for (const p of next) {
+      const title = `${p.date} · ${p.away} at ${p.home}`;
+      (games.get(title) || games.set(title, []).get(title)).push(p);
+    }
+    for (const [title, group] of games) box.append(el('h3', null, title), playList(group.map(forList)));
+    if (shown >= ordered.length) more.remove();
+  };
+  more.onclick = add;
+  add();
+  return fold(key, `${label} (${list.length} ${list.length === 1 ? 'play' : 'plays'})`, box, shown < ordered.length ? more : null);
+}
+
+function answerCard(id, question, result, handlers) {
+  const { query, answer } = result;
+  const body = [el('p', 'asked', question)];
+  if (query.confidence < 0.75) {
+    const others = query.alternatives.slice(0, 3).map((s) => {
+      const b = el('button', 'chip', s.name);
+      b.onclick = () => handlers.change({ ...query, subject: s, confidence: 1 });
+      return b;
+    });
+    body.push(el('p', 'maybe', query.confidence <= 0.2 ? 'I didn’t catch that one. Here is the team overall. Try a player’s name.' : 'Did you mean this?'),
+      others.length ? el('div', 'chips', others) : null);
+  }
+  body.push(interpretation(query, handlers.change), el('p', 'headline', answer.headline));
+  if (answer.line) body.push(el('p', 'statline', answer.line));
+  if (answer.context) body.push(el('p', 'muted', answer.context));
+  if (answer.table) {
+    body.push(answer.table.head ? table(answer.table.head, answer.table.rows)
+      : table(['', ''], answer.table.rows));
+  }
+  for (const n of answer.notes || []) body.push(el('p', 'note', n));
+  if (answer.groups) answer.groups.forEach((g, i) => { if (g.plays.length) body.push(plays(`${id}-${i}`, g.plays, g.label)); });
+  else if (answer.plays?.length) body.push(plays(`${id}-p`, answer.plays, 'Show plays'));
+  return card(null, ...body);
+}
+
+export function renderAsk(root, { onScreen, teamKey }) {
+  const store = makeStore(fetchRead);
+  const cfbStore = makeStore(fetchRead, 'data/cfb');
+  const ask = makeAsk({
+    store, cfbStore, followed: () => teamByKey(teamKey()).code, liveFor: makeLiveFinder(onScreen), hometown, today: () => new Date(), defs: browserDefs(),
+  });
+  const list = el('div', 'answers');
+  const status = el('p', 'fresh');
+  const input = el('input', 'askbox');
+  Object.assign(input, { type: 'text', placeholder: 'Ask about a player or team', autocomplete: 'off', enterKeyHint: 'send' });
+  input.setAttribute('aria-label', 'Question');
+  const send = el('button', 'btn', 'Ask');
+  const form = el('form', 'askrow', input, send);
+  const ideas = el('div', 'chips', SUGGESTIONS.map((s) => {
+    const b = el('button', 'chip', s);
+    b.type = 'button';
+    b.onclick = () => submit(s);
+    return b;
+  }));
+  root.replaceChildren(el('p', 'note', 'Tip: tap the microphone on your keyboard to dictate.'), list, status, el('div', 'dock', ideas, form));
+
+  let count = 0;
+  let team = teamKey();
+  function show(question, result, replacing) {
+    const id = replacing?.dataset.id || String(++count);
+    const node = answerCard(id, question, result, {
+      change: async (query) => {
+        logMiss({ question, was: result.query, now: query, why: 'changed' });
+        await work(async () => show(question, await ask.rerun(query), node));
+      },
+    });
+    node.dataset.id = id;
+    if (replacing) replacing.replaceWith(node);
+    else { list.append(node); node.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }
+
+  async function work(fn) {
+    status.textContent = 'Working it out…';
+    try { await fn(); status.textContent = ''; } catch (err) { status.textContent = `That didn’t work: ${err.message}`; }
+  }
+
+  async function submit(question) {
+    if (teamKey() !== team) { ask.reset(); team = teamKey(); }
+    input.value = '';
+    input.blur();
+    await work(async () => {
+      const result = await ask.ask(question);
+      if (result.query.confidence < 0.75 || result.answer.empty) {
+        logMiss({ question, now: result.query, why: result.answer.empty ? 'no answer' : 'unsure' });
+      }
+      show(question, result);
+    });
+  }
+
+  form.onsubmit = (e) => { e.preventDefault(); const q = input.value.trim(); if (q) submit(q); };
+  store.meta().then((m) => { status.textContent = `Stats through ${m.manifest.latest.season} week ${m.manifest.latest.week}.`; })
+    .catch(() => { status.textContent = 'Past stats aren’t built yet. Questions about a live game still work.'; });
+}
