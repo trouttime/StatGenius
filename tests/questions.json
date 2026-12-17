@@ -1,118 +1,1072 @@
 [
-{"q": "how many times has gibbs rushed to the left this game and what's his average", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "filters": {"runLocation": "left"}, "scope": "game"}},
-{"q": "what about to the right", "follow": true, "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "filters": {"runLocation": "right"}, "scope": "game"}},
-{"q": "goff looks like he plays better in a stadium vs outside", "expect": {"player": "Jared Goff", "role": "passer", "compare": "roof", "scope": "career", "metric": "rating"}},
-{"q": "goff passer rating when trailing in the 4th quarter this season", "expect": {"player": "Jared Goff", "role": "passer", "metric": "rating", "filters": {"quarter": 4, "scoreState": "trailing"}, "scope": "season"}},
-{"q": "amon ra targets on 3rd down today", "expect": {"player": "Amon-Ra St. Brown", "role": "receiver", "metric": "targets", "filters": {"down": 3}, "scope": "game"}},
-{"q": "who's getting the ball in the red zone for us this year", "expect": {"intent": "leader", "team": "DET", "leaderStat": "touches", "filters": {"redZone": true}, "scope": "season"}},
-{"q": "laporta catches over 10 yards this game", "expect": {"player": "Sam LaPorta", "role": "receiver", "filters": {"yardsMin": 11}, "scope": "game"}},
-{"q": "how many times has montgomery been stuffed for no gain or a loss today", "expect": {"player": "David Montgomery", "role": "rusher", "metric": "count", "filters": {"yardsMax": 0}, "scope": "game"}},
-{"q": "gibbs yards per carry outside vs inside career", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "compare": "gap", "metric": "avg", "scope": "career", "filters": {}}},
-{"q": "lions 3rd down conversion rate today vs their season average", "expect": {"team": "DET", "role": "offense", "metric": "convRate", "filters": {"down": 3}, "scope": "game", "compare": "baseline"}},
-{"q": "green bay's red zone td rate this year", "expect": {"intent": "team", "team": "GB", "teamStat": "redzone", "side": "offense", "kind": "value"}},
-{"q": "where did hutch go to school", "expect": {"intent": "bio", "player": "Aidan Hutchinson", "bio": "college"}},
-{"q": "what round was laporta drafted", "expect": {"intent": "bio", "player": "Sam LaPorta", "bio": "draft"}},
-{"q": "how old is goff", "expect": {"intent": "bio", "player": "Jared Goff", "bio": "age"}},
-{"q": "tell me about #87 on the packers", "expect": {"intent": "bio", "bio": "about", "jersey": ["GB", 87]}},
-{"q": "goff deep passes left side this season completion percentage", "expect": {"player": "Jared Goff", "role": "passer", "metric": "compPct", "filters": {"passLength": "deep", "passLocation": "left"}, "scope": "season"}},
-{"q": "gibbs success rate on first down this game", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "metric": "success", "filters": {"down": 1}, "scope": "game"}},
-{"q": "how does goff do in the cold under 40 degrees", "expect": {"player": "Jared Goff", "role": "passer", "filters": {"tempMax": 40}, "scope": "career"}},
-{"q": "lions rushing epa per play last 3 games", "expect": {"team": "DET", "metric": "epaPerPlay", "filters": {"playType": "run"}, "scope": "lastN"}},
-{"q": "who has the most explosive plays on the team this year", "expect": {"intent": "leader", "team": "DET", "leaderStat": "explosive", "filters": {}, "scope": "season"}},
-{"q": "when was the last time gibbs had 100 yards rushing", "expect": {"intent": "lastTime", "player": "Jahmyr Gibbs", "role": "rusher"}},
-{"q": "goff vs the bears career", "expect": {"player": "Jared Goff", "role": "passer", "filters": {"opponent": "CHI"}, "scope": "career"}},
-{"q": "sonic left side runs this season", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "filters": {"runLocation": "left"}, "scope": "season"}},
-{"q": "how's sun god doing today", "expect": {"player": "Amon-Ra St. Brown", "role": "receiver", "scope": "game"}},
-{"q": "gofff completion % today", "expect": {"player": "Jared Goff", "role": "passer", "metric": "compPct", "scope": "game"}},
-{"q": "Where did LaPorta go to school?", "expect": {"intent": "bio", "player": "Sam LaPorta", "bio": "college"}},
-{"q": "how tall is amon-ra st. brown", "expect": {"intent": "bio", "player": "Amon-Ra St. Brown", "bio": "height"}},
-{"q": "how much does hutch weigh", "expect": {"intent": "bio", "player": "Aidan Hutchinson", "bio": "weight"}},
-{"q": "where is gibbs from", "expect": {"intent": "bio", "player": "Jahmyr Gibbs", "bio": "hometown"}},
-{"q": "how long has goff been in the league", "expect": {"intent": "bio", "player": "Jared Goff", "bio": "experience"}},
-{"q": "what teams has montgomery played for", "expect": {"intent": "bio", "player": "David Montgomery", "bio": "teams"}},
-{"q": "who drafted goff", "expect": {"intent": "bio", "player": "Jared Goff", "bio": "draft"}},
-{"q": "what college did jameson williams go to", "expect": {"intent": "bio", "player": "Jameson Williams", "bio": "college"}},
-{"q": "tell me about jamo", "expect": {"intent": "bio", "player": "Jameson Williams", "bio": "about"}},
-{"q": "gibbs up the middle this year", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "filters": {"runLocation": "middle"}, "scope": "season"}},
-{"q": "gibbs left tackle runs career", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "filters": {"runLocation": "left", "runGap": "tackle"}, "scope": "career"}},
-{"q": "goff on 3rd and long this season", "expect": {"player": "Jared Goff", "role": "passer", "filters": {"down": 3, "toGoMin": 7}, "scope": "season"}},
-{"q": "lions on 3rd and short this year", "expect": {"team": "DET", "filters": {"down": 3, "toGoMax": 3}, "scope": "season"}},
-{"q": "goff at home vs on the road", "expect": {"player": "Jared Goff", "compare": "home", "scope": "career"}},
-{"q": "does goff play better on grass or turf", "expect": {"player": "Jared Goff", "compare": "surface", "scope": "career"}},
-{"q": "gibbs 1st half vs 2nd half this season", "expect": {"player": "Jahmyr Gibbs", "compare": "half", "scope": "season"}},
-{"q": "goff in primetime games", "expect": {"player": "Jared Goff", "filters": {"primetime": true}, "scope": "career"}},
-{"q": "st brown in december", "expect": {"player": "Amon-Ra St. Brown", "role": "receiver", "filters": {"month": 12}, "scope": "career"}},
-{"q": "goff after a bye", "expect": {"player": "Jared Goff", "filters": {"afterBye": true}, "scope": "career"}},
-{"q": "gibbs goal line carries this year", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "filters": {"goalLine": true}, "scope": "season"}},
-{"q": "goff two minute drill this season", "expect": {"player": "Jared Goff", "filters": {"twoMinute": true}, "scope": "season"}},
-{"q": "goff from shotgun this year", "expect": {"player": "Jared Goff", "filters": {"shotgun": true}, "scope": "season"}},
-{"q": "goff last season passer rating", "expect": {"player": "Jared Goff", "metric": "rating", "scope": "season", "season": 2025}},
-{"q": "gibbs rushing yards since 2024", "expect": {"player": "Jahmyr Gibbs", "metric": "yards", "scope": "seasons"}},
-{"q": "goff interceptions this season", "expect": {"player": "Jared Goff", "role": "passer", "metric": "ints", "scope": "season"}},
-{"q": "how many times has goff been sacked this season", "expect": {"player": "Jared Goff", "role": "passer", "metric": "sacks", "scope": "season"}},
-{"q": "laporta target share this season", "expect": {"player": "Sam LaPorta", "role": "receiver", "metric": "targetShare", "scope": "season"}},
-{"q": "gibbs longest run this year", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "metric": "long", "scope": "season"}},
-{"q": "who leads the team in targets", "expect": {"intent": "leader", "team": "DET", "leaderStat": "targets", "scope": "season"}},
-{"q": "who has the most carries for green bay this year", "expect": {"intent": "leader", "team": "GB", "leaderStat": "carries", "scope": "season"}},
-{"q": "lions run defense this season", "expect": {"intent": "team", "team": "DET", "teamStat": "rush", "side": "defense", "kind": "value"}},
-{"q": "how much have we allowed on 3rd down this year", "expect": {"team": "DET", "role": "defense", "filters": {"down": 3}, "scope": "season"}},
-{"q": "vikings red zone td rate", "expect": {"intent": "team", "team": "MIN", "teamStat": "redzone", "side": "offense", "kind": "value"}},
-{"q": "gibbs vs montgomery yards per carry this year", "expect": {"player": "Jahmyr Gibbs", "compare": "subject", "metric": "avg", "scope": "season"}},
-{"q": "and in the second half?", "follow": true, "expect": {"player": "Jahmyr Gibbs", "compare": "subject", "filters": {"half": 2}}},
-{"q": "how about goff", "follow": true, "expect": {"player": "Jared Goff", "role": "passer", "compare": null, "filters": {"half": 2}}},
-{"q": "compare that to last season", "follow": true, "expect": {"player": "Jared Goff", "compare": "baseline", "filters": {"half": 2}}},
-{"q": "gibbs yards per carry this year", "expect": {"player": "Jahmyr Gibbs", "role": "rusher", "metric": "avg", "filters": {}, "scope": "season"}},
-{"q": "how about montgomery?", "follow": true, "expect": {"player": "David Montgomery", "role": "rusher", "metric": "avg", "scope": "season"}},
-{"q": "amon ra explosive catches this season", "expect": {"player": "Amon-Ra St. Brown", "role": "receiver", "filters": {"explosive": true}, "scope": "season"}},
-{"q": "goff passer rating in the red zone career", "expect": {"player": "Jared Goff", "role": "passer", "metric": "rating", "filters": {"redZone": true}, "scope": "career"}},
-{"q": "how many sacks does hutch have this season", "expect": {"intent": "fact", "topic": "log", "stat": "sacks", "player": "Aidan Hutchinson", "scope": "season"}},
-{"q": "josh allen passer rating this year", "expect": {"player": "Josh Allen", "role": "passer", "metric": "rating", "scope": "season", "position": "QB"}},
-{"q": "what's the lions record", "expect": {"intent": "fact", "topic": "record", "team": "DET"}},
-{"q": "lions points per game", "expect": {"intent": "fact", "topic": "points", "team": "DET"}},
-{"q": "gibbs fumbles this season", "expect": {"intent": "fact", "topic": "log", "stat": "fumbles", "player": "Jahmyr Gibbs", "scope": "season"}},
-{"q": "what did gibbs do on thanksgiving", "expect": {"intent": "stat", "player": "Jahmyr Gibbs", "filters": {"holiday": "thanksgiving"}, "scope": "career"}},
-{"q": "how many sacks have the lions given up", "expect": {"intent": "team", "team": "DET", "teamStat": "sacked", "side": "offense", "kind": "value"}},
-{"q": "montgomery as a lion goal line", "expect": {"player": "David Montgomery", "filters": {"goalLine": true, "team": "DET"}, "scope": "career"}},
-{"q": "who is the lions best receiver", "expect": {"intent": "leader", "team": "DET", "leaderStat": "yards"}},
-{"q": "what's amon ra's catch rate", "expect": {"player": "Amon-Ra St. Brown", "metric": "catchRate"}},
-{"q": "is gibbs hurt", "expect": {"topic": "injury", "player": "Jahmyr Gibbs"}},
-{"q": "lions injuries", "expect": {"topic": "injury", "team": "DET"}},
-{"q": "how much does goff make", "expect": {"topic": "salary", "player": "Jared Goff"}},
-{"q": "highest paid player on the lions", "expect": {"topic": "salary", "team": "DET"}},
-{"q": "nfc north standings", "expect": {"topic": "standings"}},
-{"q": "did the lions win last game", "expect": {"topic": "result"}},
-{"q": "who do we play next", "expect": {"topic": "next"}},
-{"q": "which team allows the fewest points", "expect": {"intent": "team", "teamStat": "ppg", "side": "defense", "kind": "rank"}},
-{"q": "who leads the nfl in sacks", "expect": {"topic": "rank", "stat": "sacks"}},
-{"q": "how many penalties do the lions have", "expect": {"intent": "team", "team": "DET", "teamStat": "pen", "side": "offense", "kind": "value"}},
-{"q": "jake bates field goals this season", "expect": {"topic": "log", "stat": "fg"}},
-{"q": "how many snaps has laporta played", "expect": {"topic": "log", "stat": "snaps", "player": "Sam LaPorta"}},
-{"q": "lions takeaways", "expect": {"intent": "team", "team": "DET", "teamStat": "takeaways", "side": "offense", "kind": "value"}},
-{"q": "packers home record this year", "expect": {"topic": "record", "team": "GB", "filters": {}}},
-{"q": "points scored vs the bears career lions", "expect": {"topic": "points", "team": "DET", "filters": {"opponent": "CHI"}}},
-{"q": "who is our punter", "expect": {"topic": "log", "stat": "punts"}},
-{"q": "gibbs week 3", "expect": {"filters": {"week": 3}}},
-{"q": "goff at lambeau", "expect": {"filters": {"stadium": "lambeau"}}},
-{"q": "gibbs yards per touch", "expect": {"intent": "custom", "player": "Jahmyr Gibbs"}},
-{"q": "gibbs touchdowns plus first downs per touch", "expect": {"intent": "custom"}},
-{"q": "gibbs share of the teams carries", "expect": {"intent": "custom"}},
-{"q": "gibbs fumble rate", "expect": {"intent": "custom"}},
-{"q": "lions points per penalty", "expect": {"intent": "custom", "team": "DET"}},
-{"q": "who has the most yards per touch", "expect": {"intent": "custom"}},
-{"q": "gibbs yards per carry", "expect": {"intent": "stat", "metric": "avg"}},
-{"q": "gibbs on pace for scrimmage yards", "expect": {"intent": "custom", "player": "Jahmyr Gibbs", "compare": null}},
-{"q": "gibbs first downs per carry in the red zone", "expect": {"intent": "custom", "filters": {"redZone": true}}},
-{"q": "lions turnover margin", "expect": {"intent": "team", "team": "DET", "teamStat": "margin", "side": "offense", "kind": "value"}},
-{"q": "lions defensive epa per play", "expect": {"intent": "team", "team": "DET", "teamStat": "epa", "side": "defense", "kind": "value"}},
-{"q": "which team has the best 3rd down conversion rate", "expect": {"teamStat": "third", "kind": "rank"}},
-{"q": "lions team stats", "expect": {"intent": "team", "kind": "sheet"}},
-{"q": "compare lions and packers", "expect": {"intent": "team", "kind": "sheet"}},
-{"q": "lions points per drive", "expect": {"intent": "team", "team": "DET", "teamStat": "ppd", "side": "offense", "kind": "value"}},
-{"q": "lions record when scoring 30", "expect": {"intent": "team", "kind": "record"}},
-{"q": "lions sacks allowed at home", "expect": {"teamStat": "sacked", "filters": {"home": true}}},
-{"q": "which team allows the fewest yards", "expect": {"teamStat": "yards", "side": "defense", "kind": "rank"}},
-{"q": "who has the most explosive plays on the team", "expect": {"intent": "leader"}},
-{"q": "lions yards per drive", "expect": {"intent": "custom"}},
-{"q": "lions points per penalty", "expect": {"intent": "custom"}},
-{"q": "lions time of possession", "expect": {"intent": "team", "team": "DET", "teamStat": "top", "side": "offense", "kind": "value"}}
+ {
+  "q": "how many times has gibbs rushed to the left this game and what's his average",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "filters": {
+    "runLocation": "left"
+   },
+   "scope": "game"
+  }
+ },
+ {
+  "q": "what about to the right",
+  "follow": true,
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "filters": {
+    "runLocation": "right"
+   },
+   "scope": "game"
+  }
+ },
+ {
+  "q": "goff looks like he plays better in a stadium vs outside",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "compare": "roof",
+   "scope": "career",
+   "metric": "rating"
+  }
+ },
+ {
+  "q": "goff passer rating when trailing in the 4th quarter this season",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "metric": "rating",
+   "filters": {
+    "quarter": 4,
+    "scoreState": "trailing"
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "amon ra targets on 3rd down today",
+  "expect": {
+   "player": "Amon-Ra St. Brown",
+   "role": "receiver",
+   "metric": "targets",
+   "filters": {
+    "down": 3
+   },
+   "scope": "game"
+  }
+ },
+ {
+  "q": "who's getting the ball in the red zone for us this year",
+  "expect": {
+   "intent": "leader",
+   "team": "DET",
+   "leaderStat": "touches",
+   "filters": {
+    "redZone": true
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "laporta catches over 10 yards this game",
+  "expect": {
+   "player": "Sam LaPorta",
+   "role": "receiver",
+   "filters": {
+    "yardsMin": 11
+   },
+   "scope": "game"
+  }
+ },
+ {
+  "q": "how many times has montgomery been stuffed for no gain or a loss today",
+  "expect": {
+   "player": "David Montgomery",
+   "role": "rusher",
+   "metric": "count",
+   "filters": {
+    "yardsMax": 0
+   },
+   "scope": "game"
+  }
+ },
+ {
+  "q": "gibbs yards per carry outside vs inside career",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "compare": "gap",
+   "metric": "avg",
+   "scope": "career",
+   "filters": {}
+  }
+ },
+ {
+  "q": "lions 3rd down conversion rate today vs their season average",
+  "expect": {
+   "team": "DET",
+   "role": "offense",
+   "metric": "convRate",
+   "filters": {
+    "down": 3
+   },
+   "scope": "game",
+   "compare": "baseline"
+  }
+ },
+ {
+  "q": "green bay's red zone td rate this year",
+  "expect": {
+   "intent": "team",
+   "team": "GB",
+   "teamStat": "redzone",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "where did hutch go to school",
+  "expect": {
+   "intent": "bio",
+   "player": "Aidan Hutchinson",
+   "bio": "college"
+  }
+ },
+ {
+  "q": "what round was laporta drafted",
+  "expect": {
+   "intent": "bio",
+   "player": "Sam LaPorta",
+   "bio": "draft"
+  }
+ },
+ {
+  "q": "how old is goff",
+  "expect": {
+   "intent": "bio",
+   "player": "Jared Goff",
+   "bio": "age"
+  }
+ },
+ {
+  "q": "tell me about #87 on the packers",
+  "expect": {
+   "intent": "bio",
+   "bio": "about",
+   "jersey": [
+    "GB",
+    87
+   ]
+  }
+ },
+ {
+  "q": "goff deep passes left side this season completion percentage",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "metric": "compPct",
+   "filters": {
+    "passLength": "deep",
+    "passLocation": "left"
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "gibbs success rate on first down this game",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "metric": "success",
+   "filters": {
+    "down": 1
+   },
+   "scope": "game"
+  }
+ },
+ {
+  "q": "how does goff do in the cold under 40 degrees",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "filters": {
+    "tempMax": 40
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "lions rushing epa per play last 3 games",
+  "expect": {
+   "team": "DET",
+   "metric": "epaPerPlay",
+   "filters": {
+    "playType": "run"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "who has the most explosive plays on the team this year",
+  "expect": {
+   "intent": "leader",
+   "team": "DET",
+   "leaderStat": "explosive",
+   "filters": {},
+   "scope": "season"
+  }
+ },
+ {
+  "q": "when was the last time gibbs had 100 yards rushing",
+  "expect": {
+   "intent": "lastTime",
+   "player": "Jahmyr Gibbs",
+   "role": "rusher"
+  }
+ },
+ {
+  "q": "goff vs the bears career",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "filters": {
+    "opponent": "CHI"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "sonic left side runs this season",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "filters": {
+    "runLocation": "left"
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "how's sun god doing today",
+  "expect": {
+   "player": "Amon-Ra St. Brown",
+   "role": "receiver",
+   "scope": "game"
+  }
+ },
+ {
+  "q": "gofff completion % today",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "metric": "compPct",
+   "scope": "game"
+  }
+ },
+ {
+  "q": "Where did LaPorta go to school?",
+  "expect": {
+   "intent": "bio",
+   "player": "Sam LaPorta",
+   "bio": "college"
+  }
+ },
+ {
+  "q": "how tall is amon-ra st. brown",
+  "expect": {
+   "intent": "bio",
+   "player": "Amon-Ra St. Brown",
+   "bio": "height"
+  }
+ },
+ {
+  "q": "how much does hutch weigh",
+  "expect": {
+   "intent": "bio",
+   "player": "Aidan Hutchinson",
+   "bio": "weight"
+  }
+ },
+ {
+  "q": "where is gibbs from",
+  "expect": {
+   "intent": "bio",
+   "player": "Jahmyr Gibbs",
+   "bio": "hometown"
+  }
+ },
+ {
+  "q": "how long has goff been in the league",
+  "expect": {
+   "intent": "bio",
+   "player": "Jared Goff",
+   "bio": "experience"
+  }
+ },
+ {
+  "q": "what teams has montgomery played for",
+  "expect": {
+   "intent": "bio",
+   "player": "David Montgomery",
+   "bio": "teams"
+  }
+ },
+ {
+  "q": "who drafted goff",
+  "expect": {
+   "intent": "bio",
+   "player": "Jared Goff",
+   "bio": "draft"
+  }
+ },
+ {
+  "q": "what college did jameson williams go to",
+  "expect": {
+   "intent": "bio",
+   "player": "Jameson Williams",
+   "bio": "college"
+  }
+ },
+ {
+  "q": "tell me about jamo",
+  "expect": {
+   "intent": "bio",
+   "player": "Jameson Williams",
+   "bio": "about"
+  }
+ },
+ {
+  "q": "gibbs up the middle this year",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "filters": {
+    "runLocation": "middle"
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "gibbs left tackle runs career",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "filters": {
+    "runLocation": "left",
+    "runGap": "tackle"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "goff on 3rd and long this season",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "filters": {
+    "down": 3,
+    "toGoMin": 7
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "lions on 3rd and short this year",
+  "expect": {
+   "team": "DET",
+   "filters": {
+    "down": 3,
+    "toGoMax": 3
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff at home vs on the road",
+  "expect": {
+   "player": "Jared Goff",
+   "compare": "home",
+   "scope": "career"
+  }
+ },
+ {
+  "q": "does goff play better on grass or turf",
+  "expect": {
+   "player": "Jared Goff",
+   "compare": "surface",
+   "scope": "career"
+  }
+ },
+ {
+  "q": "gibbs 1st half vs 2nd half this season",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "compare": "half",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff in primetime games",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "primetime": true
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "st brown in december",
+  "expect": {
+   "player": "Amon-Ra St. Brown",
+   "role": "receiver",
+   "filters": {
+    "month": 12
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "goff after a bye",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "afterBye": true
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "gibbs goal line carries this year",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "filters": {
+    "goalLine": true
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff two minute drill this season",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "twoMinute": true
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff from shotgun this year",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "shotgun": true
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff last season passer rating",
+  "expect": {
+   "player": "Jared Goff",
+   "metric": "rating",
+   "scope": "season",
+   "season": 2025
+  }
+ },
+ {
+  "q": "gibbs rushing yards since 2024",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "metric": "yards",
+   "scope": "seasons"
+  }
+ },
+ {
+  "q": "goff interceptions this season",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "metric": "ints",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "how many times has goff been sacked this season",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "metric": "sacks",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "laporta target share this season",
+  "expect": {
+   "player": "Sam LaPorta",
+   "role": "receiver",
+   "metric": "targetShare",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "gibbs longest run this year",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "metric": "long",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "who leads the team in targets",
+  "expect": {
+   "intent": "leader",
+   "team": "DET",
+   "leaderStat": "targets",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "who has the most carries for green bay this year",
+  "expect": {
+   "intent": "leader",
+   "team": "GB",
+   "leaderStat": "carries",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "lions run defense this season",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "rush",
+   "side": "defense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "how much have we allowed on 3rd down this year",
+  "expect": {
+   "team": "DET",
+   "role": "defense",
+   "filters": {
+    "down": 3
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "vikings red zone td rate",
+  "expect": {
+   "intent": "team",
+   "team": "MIN",
+   "teamStat": "redzone",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "gibbs vs montgomery yards per carry this year",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "compare": "subject",
+   "metric": "avg",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "and in the second half?",
+  "follow": true,
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "compare": "subject",
+   "filters": {
+    "half": 2
+   }
+  }
+ },
+ {
+  "q": "how about goff",
+  "follow": true,
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "compare": null,
+   "filters": {
+    "half": 2
+   }
+  }
+ },
+ {
+  "q": "compare that to last season",
+  "follow": true,
+  "expect": {
+   "player": "Jared Goff",
+   "compare": "baseline",
+   "filters": {
+    "half": 2
+   }
+  }
+ },
+ {
+  "q": "gibbs yards per carry this year",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "role": "rusher",
+   "metric": "avg",
+   "filters": {},
+   "scope": "season"
+  }
+ },
+ {
+  "q": "how about montgomery?",
+  "follow": true,
+  "expect": {
+   "player": "David Montgomery",
+   "role": "rusher",
+   "metric": "avg",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "amon ra explosive catches this season",
+  "expect": {
+   "player": "Amon-Ra St. Brown",
+   "role": "receiver",
+   "filters": {
+    "explosive": true
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff passer rating in the red zone career",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "metric": "rating",
+   "filters": {
+    "redZone": true
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "how many sacks does hutch have this season",
+  "expect": {
+   "intent": "fact",
+   "topic": "log",
+   "stat": "sacks",
+   "player": "Aidan Hutchinson",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "josh allen passer rating this year",
+  "expect": {
+   "player": "Josh Allen",
+   "role": "passer",
+   "metric": "rating",
+   "scope": "season",
+   "position": "QB"
+  }
+ },
+ {
+  "q": "what's the lions record",
+  "expect": {
+   "intent": "fact",
+   "topic": "record",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "lions points per game",
+  "expect": {
+   "intent": "fact",
+   "topic": "points",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "gibbs fumbles this season",
+  "expect": {
+   "intent": "fact",
+   "topic": "log",
+   "stat": "fumbles",
+   "player": "Jahmyr Gibbs",
+   "scope": "season"
+  }
+ },
+ {
+  "q": "what did gibbs do on thanksgiving",
+  "expect": {
+   "intent": "stat",
+   "player": "Jahmyr Gibbs",
+   "filters": {
+    "holiday": "thanksgiving"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "how many sacks have the lions given up",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "sacked",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "montgomery as a lion goal line",
+  "expect": {
+   "player": "David Montgomery",
+   "filters": {
+    "goalLine": true,
+    "team": "DET"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "who is the lions best receiver",
+  "expect": {
+   "intent": "leader",
+   "team": "DET",
+   "leaderStat": "yards"
+  }
+ },
+ {
+  "q": "what's amon ra's catch rate",
+  "expect": {
+   "player": "Amon-Ra St. Brown",
+   "metric": "catchRate"
+  }
+ },
+ {
+  "q": "is gibbs hurt",
+  "expect": {
+   "topic": "injury",
+   "player": "Jahmyr Gibbs"
+  }
+ },
+ {
+  "q": "lions injuries",
+  "expect": {
+   "topic": "injury",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "how much does goff make",
+  "expect": {
+   "topic": "salary",
+   "player": "Jared Goff"
+  }
+ },
+ {
+  "q": "highest paid player on the lions",
+  "expect": {
+   "topic": "salary",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "nfc north standings",
+  "expect": {
+   "topic": "standings"
+  }
+ },
+ {
+  "q": "did the lions win last game",
+  "expect": {
+   "topic": "result"
+  }
+ },
+ {
+  "q": "who do we play next",
+  "expect": {
+   "topic": "next"
+  }
+ },
+ {
+  "q": "which team allows the fewest points",
+  "expect": {
+   "intent": "team",
+   "teamStat": "ppg",
+   "side": "defense",
+   "kind": "rank"
+  }
+ },
+ {
+  "q": "who leads the nfl in sacks",
+  "expect": {
+   "topic": "rank",
+   "stat": "sacks"
+  }
+ },
+ {
+  "q": "how many penalties do the lions have",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "pen",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "jake bates field goals this season",
+  "expect": {
+   "topic": "log",
+   "stat": "fg"
+  }
+ },
+ {
+  "q": "how many snaps has laporta played",
+  "expect": {
+   "topic": "log",
+   "stat": "snaps",
+   "player": "Sam LaPorta"
+  }
+ },
+ {
+  "q": "lions takeaways",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "takeaways",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "packers home record this year",
+  "expect": {
+   "topic": "record",
+   "team": "GB",
+   "filters": {}
+  }
+ },
+ {
+  "q": "points scored vs the bears career lions",
+  "expect": {
+   "topic": "points",
+   "team": "DET",
+   "filters": {
+    "opponent": "CHI"
+   }
+  }
+ },
+ {
+  "q": "who is our punter",
+  "expect": {
+   "topic": "log",
+   "stat": "punts"
+  }
+ },
+ {
+  "q": "gibbs week 3",
+  "expect": {
+   "filters": {
+    "week": 3
+   }
+  }
+ },
+ {
+  "q": "goff at lambeau",
+  "expect": {
+   "filters": {
+    "stadium": "lambeau"
+   }
+  }
+ },
+ {
+  "q": "gibbs yards per touch",
+  "expect": {
+   "intent": "custom",
+   "player": "Jahmyr Gibbs"
+  }
+ },
+ {
+  "q": "gibbs touchdowns plus first downs per touch",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "gibbs share of the teams carries",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "gibbs fumble rate",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "lions points per penalty",
+  "expect": {
+   "intent": "custom",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "who has the most yards per touch",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "gibbs yards per carry",
+  "expect": {
+   "intent": "stat",
+   "metric": "avg"
+  }
+ },
+ {
+  "q": "gibbs on pace for scrimmage yards",
+  "expect": {
+   "intent": "custom",
+   "player": "Jahmyr Gibbs",
+   "compare": null
+  }
+ },
+ {
+  "q": "gibbs first downs per carry in the red zone",
+  "expect": {
+   "intent": "custom",
+   "filters": {
+    "redZone": true
+   }
+  }
+ },
+ {
+  "q": "lions turnover margin",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "margin",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "lions defensive epa per play",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "epa",
+   "side": "defense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "which team has the best 3rd down conversion rate",
+  "expect": {
+   "teamStat": "third",
+   "kind": "rank"
+  }
+ },
+ {
+  "q": "lions team stats",
+  "expect": {
+   "intent": "team",
+   "kind": "sheet"
+  }
+ },
+ {
+  "q": "compare lions and packers",
+  "expect": {
+   "intent": "team",
+   "kind": "sheet"
+  }
+ },
+ {
+  "q": "lions points per drive",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "ppd",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "lions record when scoring 30",
+  "expect": {
+   "intent": "team",
+   "kind": "record"
+  }
+ },
+ {
+  "q": "lions sacks allowed at home",
+  "expect": {
+   "teamStat": "sacked",
+   "filters": {
+    "home": true
+   }
+  }
+ },
+ {
+  "q": "which team allows the fewest yards",
+  "expect": {
+   "teamStat": "yards",
+   "side": "defense",
+   "kind": "rank"
+  }
+ },
+ {
+  "q": "who has the most explosive plays on the team",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "lions yards per drive",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "lions points per penalty",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "lions time of possession",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "teamStat": "top",
+   "side": "offense",
+   "kind": "value"
+  }
+ },
+ {
+  "q": "lions probability to beat the vikings",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "kind": "h2h"
+  }
+ },
+ {
+  "q": "who will win lions or vikings",
+  "expect": {
+   "intent": "team",
+   "team": "DET",
+   "kind": "h2h"
+  }
+ }
 ]

@@ -64,6 +64,7 @@ export async function teamAnswer(q, env) {
   const me = q.subject.id;
   const data = await gameRows(q, env);
   const when = [filtersPhrase(q.filters.opponent && versus ? { ...q.filters, opponent: undefined } : q.filters), scopePhrase(q.scope, { season: env.season, firstSeason: env.meta.manifest.seasons[0] })].filter(Boolean).join(' ');
+  if (kind === 'h2h') return headToHead(q, data, me, when);
   if (kind === 'record') return record(q, data, me, when);
   if (kind === 'sheet') return sheet(data, me, versus, side, when);
 
@@ -147,4 +148,20 @@ function record(q, data, me, when) {
   const l = rows.filter((r) => r.pf < r.pa).length;
   const ties = rows.length - w - l;
   return { headline: `${cap(theTeam(me))} ${/^the /i.test(theTeam(me)) ? 'are' : 'is'} ${w}-${l}${ties ? `-${ties}` : ''} when ${what} ${when}.`, line: `${rows.length} games`, notes: [], plays: [] };
+}
+
+// There is no forecast here. What the games already played say about this matchup is real, so that is the answer.
+function headToHead(q, data, me, when) {
+  const rows = data.out.get(me) || [];
+  const note = 'I don’t predict games or give odds. This is only what has happened in their past meetings.';
+  if (!rows.length) return none(`${note} I have no games for ${theTeam(me, false)} ${when}.`);
+  const w = rows.filter((r) => r.pf > r.pa).length;
+  const l = rows.filter((r) => r.pf < r.pa).length;
+  const ties = rows.length - w - l;
+  const avg = (k) => (rows.reduce((t, r) => t + r[k], 0) / rows.length).toFixed(1);
+  return {
+    headline: `${cap(theTeam(me))} ${/^the /i.test(theTeam(me)) ? 'are' : 'is'} ${w}-${l}${ties ? `-${ties}` : ''} ${when}.`,
+    line: `${rows.length} games, averaging ${avg('pf')} to ${avg('pa')}`,
+    notes: [note], plays: [],
+  };
 }

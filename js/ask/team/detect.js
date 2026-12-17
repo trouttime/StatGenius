@@ -15,6 +15,9 @@ export function detectTeam(t, { players, teams, season }) {
   const record = t.match(/\brecord (?:when|if) (?:they |we )?(scoring|score|scores|allowing|allow|allows|giving up|give up) (?:(under|less than|fewer than|below) )?(\d+)/);
   if (record) return { kind: 'record', field: /^scor/.test(record[1]) ? 'pf' : 'pa', over: !record[2], line: Number(record[3]) };
 
+  // Asking for a prediction: there is no model here, so show how the two have actually done against each other.
+  if (teams > 1 && /\b(probab\w*|chances?|odds|likel\w*|predict\w*|who (will|wins?|would win|takes?)|(will|would|can|could) (they|the \w+|\w+) (win|beat)|going to (win|beat)|gonna (win|beat)|win against)\b/.test(t)) return { kind: 'h2h', side: 'offense', versus: false };
+
   const compare = teams > 1 && /\b(compar\w*|team stats|side by side|stats|matchup)\b/.test(t);
   if (compare && !METRICS.some((x) => x.re.test(t))) return { kind: 'sheet', side: sideWords || 'offense', versus: true };
   if (SHEET.test(t) && !METRICS.some((x) => x.re.test(t))) return { kind: 'sheet', side: sideWords, versus: compare };

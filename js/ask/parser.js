@@ -160,6 +160,7 @@ function teamQuery(q, team, t, { ctx, teams, ours }) {
   const f = parseFilters(t.replace(/\b(1st|2nd|3rd|4th) (quarter|half|downs?)\b|\bred ?zone\b|\brecord (when|if).*$/g, ' '), { season: ctx.season, runContext: false });
   Object.assign(q.filters, f.filters);
   delete q.filters.playType;
+  if (team.kind === 'h2h') q.filters.opponent = teams[1].code;
   if (team.versus) {
     if (teams.length < 2) team.versus = null;
     else {
