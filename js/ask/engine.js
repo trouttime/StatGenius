@@ -1,4 +1,5 @@
 import { teamAnswer } from './team/answer.js';
+import { smartAnswer } from './smart.js';
 // The whole Ask pipeline: parse, apply follow-up context, pick the league, compute the answer.
 import { SCHOOLS, removed } from '../data/schools.js';
 import { makeEntities } from './entities.js';
@@ -94,7 +95,11 @@ export function makeAsk(env) {
       q.subject = teamSubject(ctx.followed);
       q.role = q.words.defense ? 'defense' : 'offense';
       // Nothing recognisable at all: answer with something useful and say so.
-      if (!q.hasStatWords) q.confidence = 0.2;
+      if (!q.hasStatWords) {
+        const lost = { intent: 'fact', topic: 'none', what: 'unknown', message: 'I didn’t understand that one. I answer questions about football stats, so try something like “did Aidan Hutchinson have a sack last week”, “Lions record when scoring first”, “Gibbs yards in the 4th quarter”, or “how are the Lions doing”.', scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+        if (!/\b(lions?|detroit|team|offense|defense|us|we|our)\b/.test(String(question).toLowerCase()) && String(question).trim().split(/\s+/).length > 1) return finalize({ ...q, ...lost, confidence: 1 }, ctx);
+        q.confidence = 0.2;
+      }
       else if (q.intent !== 'fact') q.confidence = Math.min(q.confidence, 0.6);
     }
     return finalize(q, ctx);
@@ -128,6 +133,11 @@ export function makeAsk(env) {
       return { headline: `${conf} history was removed to save space. Live games still work.`, notes: [], plays: [], empty: true };
     }
 
+    if (q.intent === 'smart') {
+      const team = q.subject?.kind === 'team' ? q.subject.id : player?.team || followed;
+      return smartAnswer(q, { store, meta, season, team, college, player });
+    }
+
     if (q.intent === 'team') {
       const answer = await teamAnswer(q, { store, meta, season, college });
       if (live?.state === 'in' && q.subject && live.teams.includes(q.subject.id)) answer.notes = [...answer.notes, 'This doesn’t include the game in progress; those totals update overnight.'];
@@ -146,7 +156,15 @@ export function makeAsk(env) {
         const row = live.defense.get(player.id) || { tackles: 0, sacks: 0, ints: 0 };
         return defenderAnswer(player, season, row, live.state === 'in' ? 'so far' : 'in the last game');
       }
-      const answer = await factAnswer(q, { ...env, store }, { meta, season, player, team: q.subject.kind === 'team' ? q.subject.id : player?.team || followed, college });
+      const info = { meta, season, player, team: q.subject.kind === 'team' ? q.subject.id : player?.team || followed, college };
+      const other = q.topic === 'log' && !q.leader && q.compare?.by === 'subject' ? entities.byId.get(q.compare.subject.id) : null;
+      if (other) {
+        // "Who has more sacks, Hutchinson or Garrett": both answers, side by side.
+        const [a, b] = await Promise.all([factAnswer(q, { ...env, store }, info),
+          factAnswer({ ...q, subject: q.compare.subject }, { ...env, store }, { ...info, player: other, team: other.team })]);
+        return { headline: `${a.headline} ${b.headline}`, notes: a.notes, plays: [], table: a.table, line: `${a.line || ''}`.trim() };
+      }
+      const answer = await factAnswer(q, { ...env, store }, info);
       if (onNow && ['log', 'rank', 'points', 'record'].includes(q.topic)) answer.notes = [...answer.notes, 'This doesn’t include the game in progress; those totals update overnight.'];
       return answer;
     }

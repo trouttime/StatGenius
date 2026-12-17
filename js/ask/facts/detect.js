@@ -3,6 +3,9 @@
 
 // stat key → how people ask for it. Order matters: the specific ones come first.
 const LOG_STATS = [
+  ['contact', /\b(yards? (after|before) contact|(after|before) contact|yac per (carry|rush))\b/], ['broken', /\b(broken tackles?|forced missed tackles?|tackles? broken)\b/],
+  ['drops', /\b(drops|dropped (passes|balls|catches)|drop rate|passes dropped)\b/], ['pressured', /\b(times pressured|pressured|pressure rate|blitzed|blitz rate|times hurried|hurried|knocked down)\b/],
+  ['missed', /\bmissed tackles?\b/], ['coverage', /\bcoverage\b|\b(targets allowed|catches allowed|completions allowed|yards allowed in coverage|in coverage|allowed as a defender|passer rating allowed|as a defender)\b/],
   ['puntReturns', /\bpunt returns?( yards)?\b/], ['kickReturns', /\b(kick(off)? returns?|return yards)\b/],
   ['punts', /\bpunt\w*\b/], ['xp', /\bextra points?\b/], ['fg', /\b(field goals?|fgs?|kicking|kicker|longest kick)\b/],
   ['snaps', /\b(snaps?|playing time|snap count)\b/], ['penalties', /\b(penalt\w*|flags)\b/],
@@ -10,6 +13,7 @@ const LOG_STATS = [
   ['forced', /\bforced fumbles?\b/],
 ];
 const DEFENSE_STATS = [
+  ['dpressure', /\b(pressures?|hurries|hurried)\b/],
   ['qbh', /\b(qb hits|pressures?)\b/], ['tfl', /\b(tackles for (a )?loss|tfls?)\b/], ['tackles', /\btackles?\b/],
   ['sacks', /\bsack\w*\b/], ['dint', /\b(interceptions?|picks?)\b/], ['pd', /\b(pass(es)? defen\w+|pass breakups?|pbus?)\b/],
 ];
@@ -43,6 +47,9 @@ export function detectFact(t, { subject, role }) {
   const league = /\b(sec|big ten|big 10|big 12|acc)\b.*\b(leader|leads?|most)\b|\b(leader|leads?|most)\b.*\b(sec|big ten|big 10|big 12|acc)\b|\b(rank\w*|in the (nfl|league)|leads? the (nfl|league)|league leaders?|nfl leaders?)\b/.test(t);
   if (league) return { topic: 'rank', league: true, leader: LEADER.test(t), stat: first(DEFENSE_STATS, t) || first(LOG_STATS, t) || first(RANK_STATS, t) };
 
+  if (/\b(leading|top|best|most) (tacklers?|sackers?|pass rushers?|interceptors?)\b|\b(tackle|sack|interception) leaders?\b/.test(t)) {
+    return { topic: 'log', leader: true, stat: /sack|pass rusher/.test(t) ? 'sacks' : /intercept/.test(t) ? 'dint' : 'tackles' };
+  }
   const logStat = first(LOG_STATS, t) || (role === 'defender' || (LEADER.test(t) && /\b(tackles?|sacks?|interceptions?|picks?)\b/.test(t))
     || /\b(on defense|defensive)\b/.test(t) ? first(DEFENSE_STATS, t) : null);
   if (logStat) return { topic: 'log', stat: logStat, leader: LEADER.test(t) };

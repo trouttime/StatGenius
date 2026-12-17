@@ -7,7 +7,7 @@ from common import TEAM
 
 COLS = """third_down_converted third_down_failed fourth_down_converted fourth_down_failed first_down_penalty
 fixed_drive_result drive_time_of_possession two_point_conv_result posteam_score posteam_score_post total_home_score
-total_away_score success rush_attempt pass_attempt home_team away_team""".split()
+total_away_score success rush_attempt pass_attempt home_team away_team play_id""".split()
 
 
 def clock(v):
@@ -24,6 +24,14 @@ def team_games(df):
     two = df.two_point_attempt == 1
     snap = df[~two & ((df.rush_attempt == 1) | (df.pass_attempt == 1)) & df.posteam.notna()]
     graded = snap[snap.play_type.isin(["run", "pass"])]
+
+    # Who scored first: the first play that starts with a non-zero score (the score shown is from before the play).
+    ordered = df[df.total_home_score.notna() & df.total_away_score.notna()].sort_values(["game_id", "play_id"])
+    started = ordered[(ordered.total_home_score > 0) | (ordered.total_away_score > 0)].groupby("game_id").head(1)
+    for r in started.itertuples(index=False):
+        home_first = r.total_home_score > 0
+        for team, flag in ((r.home_team, home_first), (r.away_team, not home_first)):
+            out.setdefault((r.game_id, TEAM.get(team, team)), {})["sf"] = int(flag)
 
     def put(series, key):
         for (gid, team), v in series.items():

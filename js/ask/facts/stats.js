@@ -23,6 +23,21 @@ const LOGS = {
   forced: { cols: [['Forced', (r) => sum(r, 'ff')]], say: (r) => `has forced ${plural(sum(r, 'ff'), 'fumble')}` },
   points: { cols: [['Points', (r) => r.reduce((a, s) => a + points(s), 0)]], say: (r) => `has scored ${r.reduce((a, s) => a + points(s), 0)} points` },
 };
+const pct1 = (a, b) => (b ? `${((100 * a) / b).toFixed(1)}%` : '—');
+const dropbacks = (r) => sum(r, 'att') + sum(r, 'sacked');
+Object.assign(LOGS, {
+  contact: { adv: true, cols: [['Before', (r) => sum(r, 'ybc')], ['After', (r) => sum(r, 'yac')], ['After/car', (r) => each(sum(r, 'yac'), sum(r, 'car'))], ['Broken tkl', (r) => sum(r, 'btk')]],
+    say: (r) => `has ${sum(r, 'yac')} rushing yards after contact (${each(sum(r, 'yac'), sum(r, 'car'))} per carry) and ${sum(r, 'ybc')} before contact` },
+  broken: { adv: true, cols: [['Rushing', (r) => sum(r, 'btk')], ['Receiving', (r) => sum(r, 'rbtk')]], say: (r) => `has broken ${sum(r, 'btk') + sum(r, 'rbtk')} tackles (${sum(r, 'btk')} rushing, ${sum(r, 'rbtk')} receiving)` },
+  drops: { adv: true, cols: [['Drops', (r) => sum(r, 'drop')], ['By receivers', (r) => sum(r, 'pdrop')]],
+    say: (r) => (sum(r, 'drop') || !sum(r, 'pdrop') ? `has dropped ${plural(sum(r, 'drop'), 'pass', 'passes')}` : `has had ${plural(sum(r, 'pdrop'), 'pass', 'passes')} dropped by receivers`) },
+  pressured: { adv: true, cols: [['Pressured', (r) => sum(r, 'prs')], ['Rate', (r) => pct1(sum(r, 'prs'), dropbacks(r))], ['Hurried', (r) => sum(r, 'hur')], ['Hit', (r) => sum(r, 'hit')], ['Blitzed', (r) => sum(r, 'blz')]],
+    say: (r) => `was pressured on ${sum(r, 'prs')} of ${dropbacks(r)} dropbacks (${pct1(sum(r, 'prs'), dropbacks(r))}), hurried ${sum(r, 'hur')} times and hit ${sum(r, 'hit')} times` },
+  missed: { adv: true, cols: [['Missed', (r) => sum(r, 'mtk')], ['Tackles', (r) => sum(r, 'solo') + sum(r, 'twa') + sum(r, 'ast')]], say: (r) => `has missed ${plural(sum(r, 'mtk'), 'tackle')}` },
+  coverage: { adv: true, cols: [['Targets', (r) => sum(r, 'dtgt')], ['Catches', (r) => sum(r, 'dcmp')], ['Yards', (r) => sum(r, 'dyds')], ['TD', (r) => sum(r, 'dtd')], ['Comp %', (r) => pct1(sum(r, 'dcmp'), sum(r, 'dtgt'))]],
+    say: (r) => `has allowed ${sum(r, 'dcmp')} catches on ${plural(sum(r, 'dtgt'), 'target')} for ${sum(r, 'dyds')} yards and ${plural(sum(r, 'dtd'), 'touchdown')}` },
+  dpressure: { adv: true, cols: [['Pressures', (r) => sum(r, 'dprs')], ['Hurries', (r) => sum(r, 'dhur')], ['Sacks', (r) => sum(r, 'sk')], ['QB hits', (r) => sum(r, 'qbh')]], say: (r) => `has ${plural(sum(r, 'dprs'), 'pressure')} (${sum(r, 'sk')} sacks, ${sum(r, 'qbh')} QB hits)` },
+});
 const tackles = (r) => sum(r, 'solo') + sum(r, 'twa') + sum(r, 'ast');
 const DEF_COLS = [['TKL', tackles], ['Solo', (r) => sum(r, 'solo') + sum(r, 'twa')], ['SK', (r) => sum(r, 'sk')], ['TFL', (r) => sum(r, 'tfl')],
   ['QBH', (r) => sum(r, 'qbh')], ['INT', (r) => sum(r, 'dint')], ['PD', (r) => sum(r, 'pd')]];
@@ -53,16 +68,58 @@ export function pick(log, games, q, ctx) {
   if (!short.includes(s.kind) || s.kind === 'career') return rows;
   if (s.kind === 'season') return rows.filter((r) => r.g.season === s.season);
   if (s.kind === 'seasons') return rows.filter((r) => r.g.season >= s.from);
-  return rows.slice(s.kind === 'game' ? -1 : -s.n);
+  // "Last week" is the team's last game, even if this player sat it out.
+  const team = log.length ? log[log.length - 1][1] : null;
+  const window = team ? teamGames(games, team, { filters: q.filters, scope: s.kind === 'game' ? { kind: 'game' } : s }, ctx) : [];
+  const ids = new Set(window.map((x) => x.g.id));
+  const out = rows.filter((r) => ids.has(r.g.id));
+  out.window = window;
+  return out;
+}
+
+// Defender events are also stored by quarter (sk_q2 ...), so quarter and half questions can be answered for them.
+const BY_QUARTER = { tackles: ['solo', 'twa', 'ast'], sacks: ['sk'], tfl: ['tfl'], qbh: ['qbh'], dint: ['dint'], pd: ['pd'], forced: ['ff'],
+  defense: ['solo', 'twa', 'ast', 'sk', 'tfl', 'qbh', 'dint', 'pd'] };
+const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'team'];
+const QUARTER_KEYS = ['sk', 'tfl', 'qbh', 'dint', 'pd', 'ff', 'solo', 'twa', 'ast'];
+
+function inQuarters(stats, quarters) {
+  const out = { ...stats };
+  for (const k of QUARTER_KEYS) {
+    out[k] = quarters.reduce((t, x) => t + (stats[`${k}_q${x}`] || 0), 0);
+  }
+  return out;
 }
 
 export function playerLogAnswer(q, player, log, games, ctx) {
   const stat = LOGS[q.stat] || LOGS.defense;
-  const rows = pick(log || [], games, q, ctx);
+  const f = q.filters || {};
+  const quarters = f.quarter ? [f.quarter] : f.half === 1 ? [1, 2] : f.half === 2 ? [3, 4] : null;
+  const unsupported = Object.keys(f).filter((k) => !GAME_LEVEL.includes(k) && !(quarters && (k === 'quarter' || k === 'half') && BY_QUARTER[q.stat]));
+  if (unsupported.length) {
+    const what = quarters && !BY_QUARTER[q.stat] ? 'by quarter or half' : 'by that situation';
+    return { headline: `I can’t split ${player.name}’s ${stat === LOGS.defense || BY_QUARTER[q.stat] ? 'defensive stats' : 'game-log stats'} ${what} yet.`, notes: ['Game-level splits (home, road, opponent, week, weather) and defender quarter/half splits work.'], plays: [], empty: true };
+  }
+  let rows = pick(log || [], games, { ...q, filters: Object.fromEntries(Object.entries(f).filter(([k]) => GAME_LEVEL.includes(k))) }, ctx);
+  if (quarters) rows = rows.map((r) => ({ ...r, stats: inQuarters(r.stats, quarters) }));
   if (q.stat === 'snaps' && ctx.season < 2012) return { headline: 'Snap counts start in 2012.', notes: [], plays: [] };
+  if (!rows.length && rows.window?.length) {
+    const g = rows.window[rows.window.length - 1].g;
+    const label = rows.window.length === 1 ? `the last game (Week ${g.week})` : `the last ${rows.window.length} games`;
+    const askedYesNo = /^\s*(did|does|do|has|have|had|was|were)\b/.test(q.said || '');
+    return { headline: `${askedYesNo ? 'No. ' : ''}${player.name} has no recorded stats in ${label}.`, notes: ['He may not have played, or nothing was credited to him.'], plays: [] };
+  }
   if (!rows.length) return { headline: `I have no games for ${player.name} ${filtersPhrase(q.filters)} ${scopePhrase(q.scope, ctx)}.`.replace(/\s+/g, ' '), notes: [], plays: [], empty: true };
   const stats = rows.map((r) => r.stats);
-  const when = [filtersPhrase(q.filters), q.scope.kind === 'game' ? `in Week ${rows[0].g.week} of ${rows[0].g.season}` : scopePhrase(q.scope, ctx)].filter(Boolean).join(' ');
+  if (stat.adv && stat.cols.every(([, f]) => !Number.parseFloat(String(f(stats)).replace(/[^\d.-]/g, '')))) {
+    return { headline: `I have no ${q.stat === 'contact' ? 'contact' : 'advanced'} numbers for ${player.name} ${scopePhrase(q.scope, ctx)}.`.replace(/\s+/g, ' '), notes: ['These come from Pro Football Reference and start in 2018. Some positions aren’t covered.'], plays: [], empty: true };
+  }
+  const weekNote = q.scope.kind === 'lastN' && rows.length === 1 ? ` (Week ${rows[0].g.week})` : '';
+  const when = [filtersPhrase(q.filters), q.scope.kind === 'game' ? `in Week ${rows[0].g.week} of ${rows[0].g.season}` : scopePhrase(q.scope, ctx) + weekNote].filter(Boolean).join(' ');
+  // "Did he have a sack last week?" wants a yes or no first.
+  const askedYesNo = /^\s*(did|does|do|has|have|had|was|were)\b/.test(q.said || '');
+  const main = { sacks: 'sk', tfl: 'tfl', qbh: 'qbh', dint: 'dint', pd: 'pd', forced: 'ff', fumbles: 'fum', penalties: 'pen' }[q.stat];
+  const lead = askedYesNo && main ? (sum(stats, main) > 0 ? 'Yes. ' : 'No. ') : '';
   const table = { head: ['', ...stat.cols.map(([h]) => h)], rows: [] };
   const seasons = [...new Set(rows.map((r) => r.g.season))];
   if (rows.length > 1 && seasons.length > 1) {
@@ -71,8 +128,8 @@ export function playerLogAnswer(q, player, log, games, ctx) {
     for (const r of [...rows].reverse().slice(0, 8)) table.rows.push([`Wk ${r.g.week}`, ...stat.cols.map(([, f]) => f([r.stats]))]);
   }
   return {
-    headline: `${player.name} ${stat.say(stats)} ${when}.`, line: plural(rows.length, 'game'), table,
-    notes: ['From nflverse weekly totals.'], plays: [],
+    headline: `${lead}${player.name} ${stat.say(stats)} ${when}.`, line: plural(rows.length, 'game'), table,
+    notes: [stat.adv ? 'From Pro Football Reference advanced stats (2018 on).' : 'From nflverse weekly totals.'], plays: [],
   };
 }
 

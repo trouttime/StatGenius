@@ -50,6 +50,8 @@ export function parseFilters(text, { season, runContext }) {
 
   on(/\b(this game|today|tonight|right now|so far)\b/, () => { scope = { kind: 'game' }; });
   on(/\blast (\d+|two|three|four|five) games?\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
+  on(/\blast (\d+|two|three|four|five) (weeks|matchups)\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
+  on(/\b(last (week|weekend|night|sunday|monday|thursday|saturday)|yesterday|(his |their )?(most )?recent game|(this )?past (week|weekend)|last time out)\b/, () => { scope = { kind: 'lastN', n: 1 }; });
   on(/\blast game\b/, () => { scope = { kind: 'lastN', n: 1 }; });
   on(/\b(lately|recently|of late)\b/, () => { scope = { kind: 'lastN', n: 3 }; });
   on(/\bsince (20\d\d)\b/, (m) => { scope = { kind: 'seasons', from: Number(m[1]) }; });
@@ -65,6 +67,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\bwind (over|above) (\d+)\b/, (m) => { filters.windMin = Number(m[2]); });
   on(/\b(windy|in the wind)\b/, () => { filters.windMin = 15; });
 
+  on(/(?<=longest )(touchdown|td)( run| catch| pass| reception)?\b/, () => { filters.touchdown = true; });
   on(/\bred ?zone\b/, () => { filters.redZone = true; });
   on(/\bgoal ?line\b/, () => { filters.goalLine = true; });
   on(/\bgoal to go\b/, () => { filters.goalToGo = true; });

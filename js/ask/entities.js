@@ -1,11 +1,15 @@
 // Finds players and teams in a normalized question, with typo tolerance.
 import { TEAM_WORDS, NICKNAMES, STOPWORDS } from './lexicon.js';
 import { SCHOOLS } from '../data/schools.js';
+import { STADIUMS } from './filters.js';
+
+// Words that only look like a surname after a typo: ordinary English the typo search must leave alone.
+const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$/;
 
 export function normalize(text) {
   return text.toLowerCase()
     .replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/%/g, ' percentage ')
-    .replace(/\bfirst\b/g, '1st').replace(/\bsecond\b/g, '2nd').replace(/\bthird\b/g, '3rd').replace(/\bfourth\b/g, '4th')
+    .replace(/\ball[- ]time\b/g, 'career').replace(/\bfirst\b/g, '1st').replace(/\bsecond\b/g, '2nd').replace(/\bthird\b/g, '3rd').replace(/\bfourth\b/g, '4th')
     .replace(/\*|×/g, ' times ').replace(/(?<=[a-z]{3}) ?\/ ?(?=[a-z]{3})/g, ' per ')
     .replace(/\.(?!\d)/g, ' ').replace(/[^a-z0-9#+. ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -73,6 +77,10 @@ export function makeEntities(players, collegeNames = null) {
       take(phrase);
     };
 
+    // Stadium names are places, not people ("Ford Field" is not Jerome Ford).
+    for (const [name] of STADIUMS) take(name);
+    rest = rest.replace(/ (field|stadium|arena|dome|battle) /g, ' ');
+
     // "#87 on the packers"
     const jersey = rest.match(/#(\d{1,2})\b/);
     if (jersey) {
@@ -123,10 +131,11 @@ export function makeEntities(players, collegeNames = null) {
       if (list.length) add(list, w);
     }
 
-    // Typos.
-    if (!found.players.length) {
+    // Typos. Only when the question is about stats at all: "tell me a joke" is not about David Oke.
+    const statTalk = /\b(yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|stats?|rating|record|season|career|games?|plays?|quarter|half|down|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|how many|age|old|college|drafted|contract|salary|doing|playing|looking|performance|injur\w*|hurt|healthy|starter|starting|rank\w*|better|best|worst|vs|versus|against|touch\w*|snaps?|penalt\w+|bio|from|born|height|weight)\b/.test(text) || text.trim().split(' ').length <= 2;
+    if (!found.players.length && statTalk) {
       for (const w of rest.trim().split(' ')) {
-        if (w === '|' || STOPWORDS.has(w) || w.length < 4 || /\d/.test(w)) continue;
+        if (w === '|' || STOPWORDS.has(w) || w.length < 4 || /\d/.test(w) || PLAIN_WORD.test(w)) continue;
         const max = w.length >= 7 ? 2 : 1;
         const close = [];
         for (const [last, list] of maps.last) {
@@ -135,6 +144,9 @@ export function makeEntities(players, collegeNames = null) {
         if (close.length) { add(close, w, true); break; }
       }
     }
+    // Off-topic questions shouldn't turn an ordinary word into a minor player ("capital of France").
+    if (!statTalk) found.players = found.players.filter((x) => x.phrase.includes(' ') || x.phrase.startsWith('#') || x.player.team === ctx.followed || (x.player.last >= ctx.season && (x.player.vol || 0) >= 300));
+    found.players = found.players.filter((x, i, all) => all.findIndex((y) => y.player.id === x.player.id) === i);
     found.players.sort((a, b) => a.at - b.at);
     found.teams.sort((a, b) => a.at - b.at);
     return found;

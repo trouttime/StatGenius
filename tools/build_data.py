@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import REL, TEAM, fetch, clean, write
 from build_extra import build_extra
 import build_team
+import build_defense
 from build_cfb import build_cfb
 
 FIRST_SEASON = 2010
@@ -183,7 +184,7 @@ def main():
     os.makedirs(a.cache, exist_ok=True)
     shutil.rmtree(a.out, ignore_errors=True)
     seasons = list(range(a.first, a.to + 1))
-    by_player, ep_frames, done, latest, situations = {}, [], [], {}, {}
+    by_player, ep_frames, done, latest, situations, defq = {}, [], [], {}, {}, {}
     for s in seasons:
         try:
             path = fetch(f"{REL}/pbp/play_by_play_{s}.parquet", a.cache)
@@ -192,8 +193,9 @@ def main():
                 print("season", s, "not published yet:", e)
                 continue
             raise
-        df = pd.read_parquet(path, columns=list(dict.fromkeys(PBP_COLS + build_team.COLS)))
+        df = pd.read_parquet(path, columns=list(dict.fromkeys(PBP_COLS + build_team.COLS + build_defense.COLS)))
         situations.update(build_team.team_games(df))
+        defq.update(build_defense.defense_quarters(df))
         if s >= a.to - 6:
             ep_frames.append(df[["ep", "down", "ydstogo", "yardline_100"]])
         entries = compact_plays(df)
@@ -218,7 +220,7 @@ def main():
         sys.exit("player table looks wrong; not publishing")
     write(f"{a.out}/meta/players.json", players)
     write(f"{a.out}/meta/ep_table.json", ep_table(ep_frames))
-    build_extra(a.out, a.cache, done, situations)
+    build_extra(a.out, a.cache, done, situations, defq)
     build_cfb(a.out, a.cache, done[-1])
     fit_space(a.out, a.cache, done[-1])
     write(f"{a.out}/meta/manifest.json", {"built": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),

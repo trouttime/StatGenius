@@ -19,6 +19,16 @@ STATS = {
 }
 LONGEST = {"fglong", "puntlong"}
 
+# Pro Football Reference advanced stats (2018 on): file kind -> {app name: column}. Added to weekly rows and season totals.
+ADV = {
+    "rush": {"ybc": "rushing_yards_before_contact", "yac": "rushing_yards_after_contact", "btk": "rushing_broken_tackles"},
+    "rec": {"drop": "receiving_drop", "rbtk": "receiving_broken_tackles"},
+    "pass": {"pdrop": "passing_drops", "bad": "passing_bad_throws", "prs": "times_pressured", "hur": "times_hurried",
+             "hit": "times_hit", "blz": "times_blitzed"},
+    "def": {"dtgt": "def_targets", "dcmp": "def_completions_allowed", "dyds": "def_yards_allowed", "dtd": "def_receiving_td_allowed",
+            "mtk": "def_missed_tackles", "dprs": "def_pressures", "dhur": "def_times_hurried", "dblz": "def_times_blitzed"},
+}
+
 
 def stats_of(row):
     out = {}
@@ -42,7 +52,7 @@ def totals(frame, key):
     return frame.groupby(key).agg(cols).reset_index()
 
 
-def build_extra(out, cache, seasons, situations=None):
+def build_extra(out, cache, seasons, situations=None, defq=None):
     players = pd.read_parquet(fetch(f"{REL}/players/players.parquet", cache))
     by_pfr = {p: g for p, g in zip(players.pfr_id, players.gsis_id) if isinstance(p, str) and isinstance(g, str)}
     info = {r.gsis_id: (r.display_name, r.position) for r in players.itertuples(index=False) if isinstance(r.gsis_id, str)}
@@ -59,6 +69,12 @@ def build_extra(out, cache, seasons, situations=None):
             if not isinstance(pid, str):
                 continue
             rows[(pid, r["game_id"])] = [r["game_id"], r["team"], stats_of(r)]
+        for (pid, gid), v in (defq or {}).items():
+            if not gid.startswith(f"{s}_"):
+                continue
+            extra = {k: round(x, 1) if x % 1 else int(x) for k, x in v.items() if k != "team"}
+            row = rows.setdefault((pid, gid), [gid, TEAM.get(v["team"], v["team"]), {}])
+            row[2].update(extra)
         if s >= 2012:
             try:
                 snaps = pd.read_parquet(fetch(f"{REL}/snap_counts/snap_counts_{s}.parquet", cache))
@@ -75,6 +91,23 @@ def build_extra(out, cache, seasons, situations=None):
                     if clean(n):
                         row[2][key] = int(n)
                         row[2][key + "p"] = round(float(share) * 100)
+        if s >= 2018:
+            for kind, cols in ADV.items():
+                try:
+                    adv = pd.read_parquet(fetch(f"https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_{kind}_{s}.parquet", cache, f"advstats_week_{kind}_{s}.parquet"))
+                except Exception as e:
+                    print("no advanced stats", kind, s, e)
+                    continue
+                for r in adv.to_dict("records"):
+                    pid = by_pfr.get(r.get("pfr_player_id"))
+                    if not pid:
+                        continue
+                    vals = {k: clean(r.get(c), 1) for k, c in cols.items()}
+                    vals = {k: v for k, v in vals.items() if v}
+                    if vals:
+                        row = rows.setdefault((pid, r["game_id"]), [r["game_id"], TEAM.get(r["team"], r["team"]), {}])
+                        for k, v in vals.items():
+                            row[2][k] = row[2].get(k, 0) + v
         for (pid, _), row in rows.items():
             logs.setdefault(pid, []).append(row)
 
@@ -83,11 +116,15 @@ def build_extra(out, cache, seasons, situations=None):
         # Games played and snaps, so made-up stats can divide by them.
         reg_games = set(reg.game_id)
         played = {}
+        adv_keys = {k for cols in ADV.values() for k in cols}
         for (pid, gid), row in rows.items():
             if gid not in reg_games:
                 continue
             t = played.setdefault(pid, {"games": 0})
             t["games"] += 1
+            for key in adv_keys:
+                if row[2].get(key):
+                    t[key] = round(t.get(key, 0) + row[2][key], 1)
             for key in ("osn", "dsn", "ssn"):
                 if row[2].get(key):
                     t[key] = t.get(key, 0) + row[2][key]

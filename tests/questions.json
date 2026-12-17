@@ -1068,5 +1068,40 @@
    "team": "DET",
    "kind": "h2h"
   }
+ },
+ {
+  "q": "did derrick moore have a sack last week",
+  "expect": {
+   "intent": "fact",
+   "topic": "log",
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "hutchinson sacks in the 4th quarter",
+  "expect": {
+   "player": "Aidan Hutchinson",
+   "filters": {
+    "quarter": 4
+   }
+  }
+ },
+ {
+  "q": "lions record when scoring first",
+  "expect": {
+   "kind": "record"
+  }
+ },
+ {
+  "q": "explain epa",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "lions longest winning streak",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]

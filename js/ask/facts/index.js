@@ -10,7 +10,7 @@ const no = (headline) => ({ headline, notes: [], plays: [], empty: true });
 
 // env: { store, injuries?, today }, info: { meta, season, player, team, college }
 export async function factAnswer(q, env, { meta, season, player, team, college }) {
-  if (q.topic === 'none') return no(`I don’t do ${q.what}.`);
+  if (q.topic === 'none') return no(q.message || `I don’t do ${q.what}.`);
   const ctx = { season, firstSeason: meta.manifest.seasons[0], today: env.today(), teamNames: college ? meta.manifest.teamNames : null };
   if (q.topic === 'injury') {
     if (college) return no('I don’t have injury reports for college teams.');

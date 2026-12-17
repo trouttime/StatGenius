@@ -8,7 +8,7 @@ import { logMiss } from './misslog.js';
 import { browserDefs } from './custom/defs.js';
 
 const SUGGESTIONS = ['Gibbs touchdowns per touch', 'Gibbs runs left and right this season', 'Goff indoors vs outdoors', 'Lions 3rd down conversion rate',
-  'Who’s getting the ball in the red zone?', 'How’s Sun God doing?', 'What round was LaPorta drafted?'];
+  'Who’s getting the ball in the red zone?', 'Did Aidan Hutchinson have a sack last week?', 'Hutchinson sacks in the 4th quarter', 'Lions record when scoring first', 'Lions longest winning streak', 'Who is our starting running back?', 'Gibbs yards after contact', 'What is EPA?', 'What round was LaPorta drafted?'];
 const PAGE = 40;
 
 async function hometown(espnId) {

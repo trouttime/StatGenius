@@ -140,9 +140,28 @@ function sheet(data, me, versus, side, when) {
 }
 
 function record(q, data, me, when) {
-  const { field, over, line } = q.team;
-  const rows = (data.out.get(me) || []).filter((r) => (over ? r[field] >= line : r[field] < line));
-  const what = `${field === 'pf' ? 'scoring' : 'allowing'} ${over ? `${line} or more` : `under ${line}`}`;
+  const { field, over, line, cond } = q.team;
+  const all = data.out.get(me) || [];
+  const half = (r, who) => (r[who].q1 || 0) + (r[who].q2 || 0);
+  const turns = (r, who) => (r[who].int || 0) + (r[who].fuml || 0);
+  let rows;
+  let what;
+  if (cond === 'first') { rows = all.filter((r) => r.own.sf === 1); what = 'scoring first'; if (!rows.length) return none(`I don’t have who scored first for those games ${when}.`); }
+  else if (cond === 'half') {
+    const d = (r) => half(r, 'own') - half(r, 'opp');
+    const { state } = q.team;
+    rows = all.filter((r) => r.own.q1 != null && (state === 'lead' ? d(r) > 0 : state === 'tie' ? d(r) === 0 : d(r) < 0));
+    what = `${state === 'lead' ? 'leading' : state === 'tie' ? 'tied' : 'trailing'} at halftime`;
+  } else if (cond === 'turnovers') {
+    rows = all.filter((r) => (q.team.plus ? turns(r, 'opp') > turns(r, 'own') : turns(r, 'opp') < turns(r, 'own')));
+    what = q.team.plus ? 'winning the turnover battle' : 'losing the turnover battle';
+  } else if (cond === 'stat') {
+    rows = all.filter((r) => (r.own[q.team.key] != null) && (q.team.over ? r.own[q.team.key] >= q.team.line : r.own[q.team.key] < q.team.line));
+    what = `gaining ${q.team.over ? `${q.team.line}+` : `under ${q.team.line}`} ${q.team.label} yards`;
+  } else {
+    rows = all.filter((r) => (over ? r[field] >= line : r[field] < line));
+    what = `${field === 'pf' ? 'scoring' : 'allowing'} ${over ? `${line} or more` : `under ${line}`}`;
+  }
   if (!rows.length) return none(`I have no games for ${theTeam(me, false)} ${what} ${when}.`);
   const w = rows.filter((r) => r.pf > r.pa).length;
   const l = rows.filter((r) => r.pf < r.pa).length;

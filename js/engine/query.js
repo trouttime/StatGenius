@@ -67,6 +67,7 @@ const TESTS = {
   yardsMin: (p, v) => (p.playType !== 'pass' || p.complete) && p.yards >= v,
   yardsMax: (p, v) => p.yards <= v,
   explosive: (p) => isExplosive(p),
+  touchdown: (p) => p.touchdown && !p.interception && !p.fumbleLost,
 };
 
 export function applyFilters(plays, filters, role) {

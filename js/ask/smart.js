@@ -1,0 +1,223 @@
+// Questions the plain stat engines can't answer from a single total: streaks, counting games that hit a mark,
+// who starts, and things this app has no data for (said so plainly instead of guessed at).
+import { teamGames, recordAnswer } from './facts/games.js';
+import { teamAnswer } from './team/answer.js';
+import { pick } from './facts/stats.js';
+import { theTeam, plural, scopePhrase } from './describe.js';
+
+const NUMBER = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10 };
+const num = (s) => Number(s) || NUMBER[s] || null;
+
+// What this app can't see, with the nearest thing it does have.
+const MISSING = [
+  [/\b(play ?action)\b/, 'play action', 'Play-action isn’t marked in the data.'],
+  [/\b(under pressure|when pressured|against the blitz|vs the blitz|when blitzed|against pressure)\b/, 'splits by pressure or blitz',
+    'Pressure isn’t marked play by play. Season and game totals are: try “Goff times pressured”.'],
+  [/\b(man|zone) coverage\b|\bcover [0-4]\b/, 'coverage schemes', 'Coverage schemes aren’t in the data.'],
+  [/\b(formation|personnel|pre ?snap motion|in motion|route tree|routes?)\b/, 'formations or routes', 'Formations and routes aren’t in the data.'],
+  [/\b(time to throw|separation|expected completion|cpoe)\b/, 'tracking data', 'Player-tracking numbers aren’t in the data.'],
+  [/\b(fantasy|snake draft|dfs|bet|betting|spread|parlay)\b/, 'fantasy or betting', 'No fantasy or betting.'],
+];
+
+export function missingData(t) {
+  const hit = MISSING.find(([re]) => re.test(t));
+  return hit ? { what: hit[1], note: hit[2] } : null;
+}
+
+const STREAK = /\b(win(ning)? streak|los(e|ing) streak|streak|in a row|straight (wins|games|losses)|consecutive)\b/;
+const GAMES_WITH = [
+  // "how many 100 yard rushing games", "300 yard passing games"
+  [/\b(\d+)\+? ?[- ]?yard (rushing |receiving |passing )?games?\b/, (m) => ({ n: Number(m[1]), what: `${(m[2] || '').trim()} yards`.trim() })],
+  // "games with 2 touchdowns", "games of 5+ catches"
+  [/\bgames? (with|of|where \w+ (had|has|got|gets)) (\d+)\+? ?(rushing |receiving |passing )?(yards|touchdowns|tds|catches|receptions|sacks|tackles|interceptions|carries|attempts|targets)\b/,
+    (m) => ({ n: Number(m[3]), what: (m[4] || '').trim() ? `${m[4].trim()} ${m[5]}` : m[5] })],
+  // "multi touchdown games", "two sack games", "2 td games"
+  [/\b(multi|two|2|three|3)[- ]?(touchdown|td|sack|interception|catch)\w* games?\b/, (m) => ({ n: /multi|two|2/.test(m[1]) ? 2 : 3, what: m[2] })],
+  [/\bhow many times has \w+( \w+)? (rushed|thrown|caught|had) (for )?(\d+)\+? (yards|touchdowns)\b/, (m) => ({ n: Number(m[4]), what: m[5] })],
+];
+
+const MARGIN = /\b(biggest|largest|worst|closest|narrowest) (win|loss|defeat|blowout|margin|victory)\b|\baverage (margin|point differential)\b|\bmargin of (victory|defeat)\b|\b(blowouts?|one score games?|close games?)\b/;
+// How this app works things out, in its own words. Asked as "what is EPA" or "how is passer rating calculated".
+const GLOSSARY = [
+  [/\b(epa|expected points added)\b/, 'EPA (expected points added)', 'How many points a play added compared with the average result from that spot, given down, distance and field position. Above zero helps the offense. The NFL numbers use nflverse’s model; college uses the play-by-play source’s own EPA.'],
+  [/\bsuccess rate\b/, 'Success rate', 'For one player or play type here, a play succeeds if it gains 40% of the yards needed on 1st down, 60% on 2nd, and all of it on 3rd or 4th down. Team success rate in the NFL is the share of plays with positive EPA.'],
+  [/\b(passer rating|qb rating)\b/, 'Passer rating', 'The NFL formula: it combines completion percentage, yards per attempt, touchdown rate and interception rate on a scale from 0 to 158.3. It is not ESPN’s QBR.'],
+  [/\b(explosive|big|chunk) plays?\b/, 'Explosive play', 'A run of 10 or more yards, or a completed pass of 20 or more.'],
+  [/\bred ?zone\b/, 'Red zone', 'Inside the opponent’s 20-yard line. Red zone touchdown rate is touchdowns divided by the drives that got that far.'],
+  [/\bturnover (margin|differential)\b/, 'Turnover margin', 'Takeaways (interceptions and fumbles recovered) minus giveaways (interceptions thrown and fumbles lost).'],
+  [/\bpoints per drive\b/, 'Points per drive', 'Points scored divided by offensive drives (kneel-down drives included, as the league counts them).'],
+  [/\b(yards per carry|ypc)\b/, 'Yards per carry', 'Rushing yards divided by carries. Sacks count as passing plays in the NFL and as rushes in college, which is how each league’s box score does it.'],
+  [/\b(3rd|third) down (conversion )?(rate|percentage)\b/, '3rd down rate', 'The share of 3rd-down plays that gained a first down or scored. Penalty first downs count; plays wiped out by a penalty don’t.'],
+  [/\b(air yards|adot)\b/, 'Air yards', 'How far the ball travelled in the air past the line of scrimmage before the catch (or incompletion).'],
+  [/\b(yac|yards after catch)\b/, 'Yards after the catch', 'Receiving yards gained after the catch: total yards minus air yards.'],
+  [/\b(yards after contact|before contact)\b/, 'Yards after contact', 'Rushing yards gained after the first defender touches the runner. From Pro Football Reference, 2018 on.'],
+];
+const STATWORD = /\b(yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|rating|record|games?|plays?|quarter|half|down|downs|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|offense|defense|epa|success|penalt\w+|turnovers?|takeaways?|possession|red ?zone|rank\w*|best|worst|most|next|schedule|injur\w*|streak|margin|roster|standings?|salary|contract|stats|numbers|sheet|report|scouting|compare|compared|matchup|side|rankings?|team|teams|time|first|turnover|tendenc\w+)\b/;
+const DEFINE = /^(what is|what s|whats|what are|what does|explain|define|tell me about|how (is|are|do|does)|meaning of)\b|\b(mean|means|calculated|calculate|computed|work|works)\b/;
+
+const POSITION = { quarterback: 'QB', qb: 'QB', 'running back': 'RB', rb: 'RB', 'tight end': 'TE', te: 'TE', 'wide receiver': 'WR', wr: 'WR', kicker: 'K', punter: 'P' };
+const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|rb|tight end|te|wide receiver|wr)\b|\bwho (is|s) (the )?(\w+ )?(qb|quarterback)\b/;
+
+export function detectSmart(t, { first, teams }) {
+  if (!first && !teams && DEFINE.test(t) && !/\bas\b/.test(t)) {
+    const hit = GLOSSARY.find(([re]) => re.test(t));
+    if (hit) return { kind: 'define', title: hit[1], text: hit[2] };
+  }
+  if (!first && teams === 1 && (/\bhow (are|is|have|has) (the )?\w*( \w+)? ?(doing|looking|playing|going|been)\b/.test(t) || /\b(scouting report|overview|snapshot|team profile|season so far|state of the)\b/.test(t) || /^(the )?(detroit )?(lions|team|us|we)( stats| numbers| season)?( this (season|year))?$/.test(t.trim()))) return { kind: 'overview' };
+  if (!first && MARGIN.test(t)) return { kind: 'margin', said: t };
+  if (STREAK.test(t) && !first && (teams || true)) return { kind: 'streak', losing: /\b(los(e|ing|s)|lost|losses)\b/.test(t), longest: /\b(longest|best|most|record|ever|since)\b/.test(t), current: /\b(current|right now|now|in a row|straight|consecutive|active)\b/.test(t) };
+  if (first) {
+    for (const [re, read] of GAMES_WITH) {
+      const m = t.match(re);
+      if (m) return { kind: 'gamesWith', ...read(m) };
+    }
+  }
+  if (!first && STARTER.test(t)) {
+    const word = Object.keys(POSITION).find((w) => new RegExp(`\\b${w}\\b`).test(t));
+    return { kind: 'starter', pos: POSITION[word] };
+  }
+  return null;
+}
+
+// Which stat a "games with N" question counts, from the words and the player's position.
+function counter(kind, pos) {
+  const k = kind.toLowerCase();
+  const by = pos === 'QB' ? 'pass' : ['WR', 'TE'].includes(pos) ? 'rec' : 'rush';
+  if (/passing/.test(k)) return ['pyds', 'passing yards'];
+  if (/receiving/.test(k)) return ['recyds', 'receiving yards'];
+  if (/rushing/.test(k) && /yards/.test(k)) return ['ryds', 'rushing yards'];
+  if (/^yards$/.test(k)) return by === 'pass' ? ['pyds', 'passing yards'] : by === 'rec' ? ['recyds', 'receiving yards'] : ['ryds', 'rushing yards'];
+  if (/(touchdown|td)/.test(k)) return [(s) => (s.rtd || 0) + (s.rectd || 0) + (s.ptd || 0), 'touchdowns'];
+  if (/(catch|reception)/.test(k)) return ['rec', 'catches'];
+  if (/sack/.test(k)) return ['sk', 'sacks'];
+  if (/tackle/.test(k)) return [(s) => (s.solo || 0) + (s.twa || 0) + (s.ast || 0), 'tackles'];
+  if (/interception/.test(k)) return [(s) => (pos === 'QB' ? s.int || 0 : s.dint || 0), 'interceptions'];
+  if (/carr/.test(k)) return ['car', 'carries'];
+  if (/attempt/.test(k)) return ['att', 'pass attempts'];
+  if (/target/.test(k)) return ['tgt', 'targets'];
+  return null;
+}
+
+const val = (s, key) => (typeof key === 'function' ? key(s) : s[key] || 0);
+
+function streakAnswer(q, { meta, team, season }) {
+  const ctx = { season, firstSeason: meta.manifest.seasons[0] };
+  const scope = q.explicitScope && q.scope && ['season', 'seasons'].includes(q.scope.kind) ? q.scope : { kind: 'career' };
+  const games = teamGames(meta.games, team, { filters: q.filters, scope }, ctx);
+  if (!games.length) return { headline: `I have no finished games for ${theTeam(team, false)}.`, notes: [], plays: [], empty: true };
+  const want = q.smart.losing ? 'L' : 'W';
+  // Runs of the same result.
+  const runs = [];
+  for (const x of games) {
+    const last = runs[runs.length - 1];
+    if (last && last.r === x.result) { last.n += 1; last.end = x.g.date; } else runs.push({ r: x.result, n: 1, start: x.g.date, end: x.g.date });
+  }
+  const now = runs[runs.length - 1];
+  const best = runs.filter((r) => r.r === want).reduce((a, r) => (r.n > (a?.n || 0) ? r : a), null);
+  const nowText = now.r === 'W' ? `${plural(now.n, 'win')} in a row` : now.r === 'L' ? `${plural(now.n, 'loss', 'losses')} in a row` : 'a tie in their last game';
+  const label = theTeam(team);
+  const lower = theTeam(team, false);
+  const where = scope.kind === 'career' ? `since ${ctx.firstSeason}` : scopePhrase(scope, ctx);
+  const kind = want === 'W' ? 'winning' : 'losing';
+  const span = (r) => `${r.start} to ${r.end}`;
+  let headline;
+  if (q.smart.longest || !q.smart.current) {
+    headline = best ? `${label}’ longest ${kind} streak ${where} is ${plural(best.n, 'game')} (${span(best)}).` : `${label} have no ${kind} streak ${where}.`;
+  } else {
+    headline = now.r === want ? `${label} are on a streak of ${nowText}.` : `${label} aren’t on a ${kind} streak right now. They are at ${nowText}.`;
+  }
+  const other = q.smart.longest || !q.smart.current ? `Right now ${lower} are at ${nowText}.` : best ? `Longest ${kind} streak ${where}: ${best.n} games.` : null;
+  return { headline, line: plural(games.length, 'game'), notes: [other, 'Regular season and playoffs.'].filter(Boolean), plays: [] };
+}
+
+function marginAnswer(q, { meta, team, season }) {
+  const ctx = { season, firstSeason: meta.manifest.seasons[0] };
+  const scope = q.explicitScope && q.scope && ['season', 'seasons', 'lastN'].includes(q.scope.kind) ? q.scope : { kind: 'season', season };
+  const games = teamGames(meta.games, team, { filters: q.filters, scope }, ctx);
+  if (!games.length) return { headline: `I have no finished games for ${theTeam(team, false)} ${scopePhrase(scope, ctx)}.`, notes: [], plays: [], empty: true };
+  const t = q.smart.said;
+  const diff = (x) => x.us - x.them;
+  const when = scopePhrase(scope, ctx);
+  const show = (x) => `${x.home ? 'vs' : 'at'} ${x.opp} on ${x.g.date}, ${x.us}-${x.them}`;
+  const wins = games.filter((x) => x.result === 'W');
+  const losses = games.filter((x) => x.result === 'L');
+  const label = theTeam(team);
+  const table = { head: ['Date', 'Game', 'Result'], rows: [...games].reverse().slice(0, 8).map((x) => [x.g.date, `${x.home ? 'vs' : 'at'} ${x.opp}`, `${x.result} ${x.us}-${x.them}`]) };
+  let headline;
+  if (/\b(closest|narrowest)\b/.test(t)) {
+    const x = [...games].sort((a, b) => Math.abs(diff(a)) - Math.abs(diff(b)))[0];
+    headline = `${label}’ closest game ${when} was ${show(x)}.`;
+  } else if (/\b(worst|biggest|largest) (loss|defeat)\b/.test(t)) {
+    const x = [...losses].sort((a, b) => diff(a) - diff(b))[0];
+    headline = x ? `${label}’ worst loss ${when} was ${show(x)} (by ${-diff(x)}).` : `${label} haven’t lost ${when}.`;
+  } else if (/\baverage (margin|point differential)|margin of (victory|defeat)/.test(t)) {
+    const pool = /defeat/.test(t) ? losses : /victory/.test(t) ? wins : games;
+    const avg = pool.length ? pool.reduce((a, x) => a + diff(x), 0) / pool.length : 0;
+    const word = /defeat/.test(t) ? 'loss' : /victory/.test(t) ? 'win' : 'game';
+    headline = pool.length ? `${label}’ average margin ${/defeat|victory/.test(t) ? `in ${word}s` : 'per game'} ${when} is ${avg > 0 ? '+' : ''}${avg.toFixed(1)} points.` : `${label} have no ${word}s ${when}.`;
+  } else if (/\b(blowouts?)\b/.test(t)) {
+    const big = games.filter((x) => Math.abs(diff(x)) >= 21);
+    headline = `${label} have been in ${plural(big.length, 'game')} decided by 21 or more ${when}: ${big.filter((x) => x.result === 'W').length} wins, ${big.filter((x) => x.result === 'L').length} losses.`;
+  } else if (/\b(one score|close)\b/.test(t)) {
+    const close = games.filter((x) => Math.abs(diff(x)) <= 8);
+    headline = `${label} are ${tallyText(close)} in one-score games (8 points or fewer) ${when}.`;
+  } else {
+    const x = [...wins].sort((a, b) => diff(b) - diff(a))[0];
+    headline = x ? `${label}’ biggest win ${when} was ${show(x)} (by ${diff(x)}).` : `${label} haven’t won ${when}.`;
+  }
+  return { headline, line: plural(games.length, 'game'), table, notes: ['Regular season and playoffs.'], plays: [] };
+}
+
+const tallyText = (list) => {
+  const w = list.filter((x) => x.result === 'W').length;
+  const l = list.filter((x) => x.result === 'L').length;
+  return `${w}-${l}${list.length - w - l ? `-${list.length - w - l}` : ''}`;
+};
+
+async function gamesWithAnswer(q, { store, meta, player, season }) {
+  const [key, label] = counter(q.smart.what, player.pos) || [];
+  if (!key) return { headline: 'I can count games with yards, touchdowns, catches, sacks, tackles, carries and interceptions.', notes: [], plays: [], empty: true };
+  const ctx = { season, firstSeason: meta.manifest.seasons[0] };
+  const scope = q.explicitScope && q.scope && q.scope.kind !== 'game' ? q.scope : { kind: 'career' };
+  const log = await store.file(`log/${player.id}`);
+  const rows = pick(log || [], meta.games, { ...q, scope, filters: {} }, ctx);
+  const n = q.smart.n;
+  const hit = rows.filter((r) => val(r.stats, key) >= n);
+  const where = scope.kind === 'career' ? `since ${ctx.firstSeason}` : scopePhrase(scope, ctx);
+  const table = hit.length ? { head: ['Date', 'Game', label], rows: [...hit].reverse().slice(0, 10).map((r) => [r.g.date, `${r.g.home === r.team ? 'vs' : 'at'} ${r.g.home === r.team ? r.g.away : r.g.home}`, String(val(r.stats, key))]) } : undefined;
+  return {
+    headline: `${player.name} has ${plural(hit.length, 'game')} with ${n}+ ${label} ${where}.`,
+    line: `${hit.length} of ${rows.length} games`, table, notes: ['Counted from game logs (regular season and playoffs).'], plays: [],
+  };
+}
+
+async function starterAnswer(q, { store, meta, season, team, college }) {
+  if (college) return { headline: 'Depth charts aren’t in the college data.', notes: [], plays: [], empty: true };
+  const totals = await store.file(`season/${season}`);
+  const pos = q.smart.pos || 'QB';
+  const by = { QB: ['att', 'pass attempts'], RB: ['car', 'carries'], WR: ['tgt', 'targets'], TE: ['tgt', 'targets'], K: ['fga', 'field goal attempts'], P: ['punts', 'punts'] }[pos];
+  const list = totals.players.filter((p) => p[3] === team && p[2] === pos && (p[4][by[0]] || 0) > 0).sort((a, b) => b[4][by[0]] - a[4][by[0]]);
+  if (!list.length) return { headline: `I have no ${pos} numbers for ${theTeam(team, false)} this season.`, notes: [], plays: [], empty: true };
+  const [, name, , , s] = list[0];
+  const rest = list.slice(1, 3).map((p) => `${p[1]} (${p[4][by[0]]})`);
+  return {
+    headline: `${name} is ${theTeam(team, false)}’ ${pos}: the most ${by[1]} this season (${s[by[0]]}).`,
+    notes: [rest.length ? `Next: ${rest.join(', ')}.` : null, 'There’s no depth chart here, so “starter” means the most work this season.'].filter(Boolean), plays: [],
+  };
+}
+
+async function overviewAnswer(q, env) {
+  const ctx = { season: env.season, firstSeason: env.meta.manifest.seasons[0], today: new Date() };
+  const rec = recordAnswer({ ...q, scope: { kind: 'season', season: env.season }, filters: {} }, env.meta.games, env.team, ctx);
+  const sheet = await teamAnswer({ ...q, intent: 'team', filters: {}, scope: { kind: 'season', season: env.season }, team: { kind: 'sheet', side: null, versus: false } }, env);
+  return { ...sheet, headline: rec.headline, line: rec.line, notes: [...(rec.notes || []), ...(sheet.notes || [])] };
+}
+
+export async function smartAnswer(q, env) {
+  if (q.smart.kind === 'define') return { headline: `${q.smart.title}: ${q.smart.text}`, notes: [], plays: [] };
+  if (q.smart.kind === 'overview') return overviewAnswer(q, env);
+  if (q.smart.kind === 'streak') return streakAnswer(q, env);
+  if (q.smart.kind === 'margin') return marginAnswer(q, env);
+  if (q.smart.kind === 'gamesWith') return gamesWithAnswer(q, env);
+  return starterAnswer(q, env);
+}

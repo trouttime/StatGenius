@@ -38,7 +38,7 @@ export function filterLabel(k, v) {
     division: 'in division games', primetime: 'in primetime', month: `in ${MONTHS[v]}`, afterBye: 'after a bye', playoffs: 'in the playoffs',
     week: `in Week ${v}`, holiday: `on ${{ thanksgiving: 'Thanksgiving', christmas: 'Christmas', newyear: 'New Year’s' }[v]}`, stadium: `at ${String(v).replace(/\b\w/g, (c) => c.toUpperCase())}`,
     yardsMin: `gaining ${v}+ yards`, yardsMax: v === 0 ? 'for no gain or a loss' : v === -1 ? 'for a loss' : `gaining ${v} or fewer`,
-    explosive: 'for explosive gains', team: `with the ${teamName(v)}`,
+    explosive: 'for explosive gains', touchdown: 'on touchdowns', team: `with the ${teamName(v)}`,
   }[k] || k;
 }
 

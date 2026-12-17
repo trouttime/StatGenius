@@ -12,6 +12,18 @@ const SHEET = /\b(team stats|team numbers|team rankings?|stat sheet|(offense|off
 export function detectTeam(t, { players, teams, season }) {
   if (players) return null;
   const sideWords = /\b(defense|defensive)\b/.test(t) ? 'defense' : /\b(offense|offensive)\b/.test(t) ? 'offense' : null;
+  // Records under other conditions: scoring first, the halftime score, the turnover battle, a yardage mark.
+  if (/\b(record|how many (games|times)|are they|do they win|win)\b/.test(t)) {
+    if (/\b(scor\w+|score) (first|1st)\b|\bget on the board (first|1st)\b|\bscores? (first|1st)\b/.test(t)) return { kind: 'record', cond: 'first' };
+    const half = t.match(/\b(leading|trailing|tied|ahead|behind|winning|losing) (at|by|going into) (the )?half(time)?\b/);
+    if (half) return { kind: 'record', cond: 'half', state: /leading|ahead|winning/.test(half[1]) ? 'lead' : /tied/.test(half[1]) ? 'tie' : 'trail' };
+    if (/\b(win|winning|won|lose|losing|lost) the turnover battle\b|\bturnover margin (is )?(positive|negative)\b|\b(plus|minus) (in )?turnovers?\b/.test(t)) return { kind: 'record', cond: 'turnovers', plus: !/\b(lose|losing|lost|negative|minus)\b/.test(t) };
+    const yards = t.match(/\b(rush\w*|run\w*|pass\w*|throw\w*|gain\w*|total) (for )?(more than |over |at least |under |less than |fewer than )?(\d{2,3}) (rushing |passing |total )?yards\b/);
+    if (yards) {
+      const key = /pass|throw/.test(`${yards[1]} ${yards[5] || ''}`) ? ['npyds', 'passing'] : /rush|run/.test(`${yards[1]} ${yards[5] || ''}`) ? ['gry', 'rushing'] : ['tyds', 'total'];
+      return { kind: 'record', cond: 'stat', key: key[0], label: key[1], over: !/under|less|fewer/.test(yards[3] || ''), line: Number(yards[4]) };
+    }
+  }
   const record = t.match(/\brecord (?:when|if) (?:they |we )?(scoring|score|scores|allowing|allow|allows|giving up|give up) (?:(under|less than|fewer than|below) )?(\d+)/);
   if (record) return { kind: 'record', field: /^scor/.test(record[1]) ? 'pf' : 'pa', over: !record[2], line: Number(record[3]) };
 

@@ -78,7 +78,7 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Tests: 148/148 plays and stats, 116/116 questions, 25/25 made-up stats; UI, offline and probe runs clean.
 - Not verified: a real live game, a real iPhone, GitHub workflow on GitHub.
 
-## Deployment (Dec 17)
-- Live at https://trouttime.github.io/StatGenius/ (repo trouttime/StatGenius, Pages source: GitHub Actions). Rebuilds on every push and daily at 12:17 UTC.
-- The workflow saves its last 200 log lines to the `build-log` branch (build.log) after every run, so failures can be read without signing in.
-- Gotcha fixed: a `data/` line in .gitignore also hid js/data; it is now `/data/`.
+## Smarter Ask (Dec 17)
+- New js/ask/smart.js: streaks, margins, N+ yard games, starters, plain-English glossary (EPA, success rate, passer rating…), team overview.
+- "Last week" scope; Yes/No answers; defender quarter/half splits (tools/build_defense.py); PFR advanced stats 2018+ (contact, broken tackles, pressure, coverage); records when scoring first / leading at halftime / winning the turnover battle / gaining N yards; head-to-head instead of predictions; honest "I didn’t understand" and "I can’t do that (no data)" replies.
+- Project is now 102 files (spec said under 100; user approved going beyond the spec). Data 727 MB (limit 950 MB).

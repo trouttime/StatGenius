@@ -4,6 +4,7 @@ import { parseFilters, parseSplits } from './filters.js';
 import { detectFact } from './facts/detect.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
+import { detectSmart, missingData } from './smart.js';
 import { conferenceNamed } from './league.js';
 
 const BIO = [
@@ -82,9 +83,25 @@ export function parseQuestion(question, ctx) {
     else q.subject = teamSubject(teams[0].code);
   } else if (ours) q.subject = teamSubject(ctx.followed);
 
+  // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
+  const gap = missingData(t);
+  if (gap) return { ...q, intent: 'fact', topic: 'none', what: gap.what, message: `I can’t do ${gap.what}. ${gap.note}`, scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+  const smart = detectSmart(t, { first, teams: teams.length });
+  if (smart) {
+    const f = parseFilters(t, { season: ctx.season, runContext: false });
+    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye'];
+    Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => gameFilters.includes(k))));
+    if (['streak', 'starter', 'margin', 'overview'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
+    return { ...q, intent: 'smart', smart, scope: f.scope, explicitScope: !!f.scope, words: { role: null, defense: false }, hasStatWords: true, compare: null };
+  }
+
   // Whole-team numbers: conversions, red zone, ranks, stat sheets and side-by-sides.
   const team = detectTeam(t, { players: !!first, teams: teams.length, season: ctx.season });
   if (team) return teamQuery(q, team, t, { ctx, teams, ours });
+
+  if (/\b(odds|probability|chances?|predict\w*|forecast|projections?|projected|will (they|the \w+|\w+) (win|make|beat|lose))\b/.test(t) && !first) {
+    return { ...q, intent: 'fact', topic: 'none', what: 'predictions', message: 'I don’t predict games, seasons or give odds. I can show records, streaks and past head-to-head results.', scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+  }
 
   // A stat put together from other stats ("touchdowns per touch") comes before the ready-made ones.
   const spec = parseExpression(t);
@@ -95,7 +112,7 @@ export function parseQuestion(question, ctx) {
   const bio = BIO.find(([, re]) => re.test(t));
   // A question like “where did Hutch go to school” is about the person, even though he’s a defender.
   const personal = !fact || fact.stat === 'defense' || (fact.topic === 'rank' && !fact.stat);
-  if (bio && first && personal && !/\b(yards|catches|carries|touchdowns|rating)\b/.test(t)) {
+  if (bio && first && !second && personal && !/\b(yards|catches|carries|touchdowns|rating)\b/.test(t)) {
     return { ...q, intent: 'bio', bioField: bio[0], compare: null, filters: {} };
   }
 
