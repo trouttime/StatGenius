@@ -56,7 +56,7 @@ const STATWORD = /\b(yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pa
 const DEFINE = /^(what is|what s|whats|what are|what does|explain|define|tell me about|how (is|are|do|does)|meaning of)\b|\b(mean|means|calculated|calculate|computed|work|works)\b/;
 
 const POSITION = { quarterback: 'QB', qb: 'QB', 'running back': 'RB', rb: 'RB', 'tight end': 'TE', te: 'TE', 'wide receiver': 'WR', wr: 'WR', kicker: 'K', punter: 'P' };
-const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|rb|tight end|te|wide receiver|wr)\b|\bwho (is|s) (the )?(\w+ )?(qb|quarterback)\b/;
+const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|rb|tight end|te|wide receiver|wr)\b|\bwho (is|s) (the )?(\w+ )?(qb|quarterback)\b|\b(main|number one|no 1|primary|top|leading|best) (qb|quarterback|passer)\b/;
 
 export function detectSmart(t, { first, teams }) {
   if (!first && !teams && DEFINE.test(t) && !/\bas\b/.test(t)) {

@@ -82,7 +82,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\bon 1st downs?\b|\b1st down (carries|runs|rushes|passes|throws)\b/, () => { filters.down = 1; });
 
   on(/\b(trailing|when (they |we |he )?(are |is )?(down|behind|losing)|while (down|behind|losing)|from behind)\b/, () => { filters.scoreState = 'trailing'; });
-  on(/\b(with the lead|when (they |we |he )?(are |is )?(leading|ahead|winning|up)|while (leading|ahead|winning)|leading)\b(?! (rusher|receiver|passer|the))/, () => { filters.scoreState = 'leading'; });
+  on(/\b(with the lead|when (they |we |he )?(are |is )?(leading|ahead|winning|up)|while (leading|ahead|winning)|leading)\b(?! (rusher|receiver|passer|tackler|tacklers|scorer|wideout|target|the))/, () => { filters.scoreState = 'leading'; });
   on(/\b(tie game|when tied|while tied)\b/, () => { filters.scoreState = 'tied'; });
   on(/\bshotgun\b/, () => { filters.shotgun = true; });
   on(/\bunder center\b/, () => { filters.shotgun = false; });
@@ -95,8 +95,17 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(in the )?division(al)?( games?)?\b/, () => { filters.division = true; });
   on(/\b(after (a |the )?bye)\b/, () => { filters.afterBye = true; });
   on(/\b(playoffs?|postseason)\b/, () => { filters.playoffs = true; scope ??= { kind: 'career' }; });
+  // Months, named singly or as a list, and the parts of the season people name instead of months.
   const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-  on(new RegExp(`\\bin (${months.join('|')})\\b`), (m) => { filters.month = months.indexOf(m[1]) + 1; });
+  const any = months.join('|');
+  const num = (name) => months.indexOf(name) + 1;
+  on(new RegExp(`\\bin (${any})((,| and| or|,? and|,? or) (${any}))+\\b`), (m) => {
+    filters.month = [...new Set(m[0].match(new RegExp(any, 'g')).map(num))];
+  });
+  on(new RegExp(`\\bin (${any})\\b`), (m) => { filters.month = num(m[1]); });
+  on(/\b(in (the )?winter|winter games?|in the (cold )?winter months?)\b/, () => { filters.month ??= [12, 1, 2]; });
+  on(/\b(late in the (season|year)|late[- ]season|down the stretch|in the final (weeks|stretch))\b/, () => { filters.month ??= [12, 1]; });
+  on(/\b(early in the (season|year)|early[- ]season)\b/, () => { filters.month ??= [9, 10]; });
 
   on(/\b(stuffed|no gain or (a )?loss|for no gain or (a )?loss|for (zero|0) or less)\b/, () => { filters.yardsMax = 0; });
   on(/\b(for a loss|negative (runs|carries|plays))\b/, () => { filters.yardsMax = -1; });

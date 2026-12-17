@@ -20,7 +20,7 @@ export async function runAskSuite(load) {
     const player = q.subject?.kind === 'player' ? entities.byId.get(q.subject.id) : null;
     const got = {
       intent: q.intent, topic: q.topic, stat: q.stat, player: player?.name, team: q.subject?.kind === 'team' ? q.subject.id : undefined, role: q.role,
-      filters: q.filters, scope: q.scope?.kind, season: q.scope?.season, metric: q.metric, leaderStat: q.leaderStat, bio: q.bioField,
+      filters: q.filters, scope: q.scope?.kind, season: q.scope?.season, metric: q.metric, leaderStat: q.leaderStat, leaderWho: q.leaderWho, bio: q.bioField,
       compare: q.compare ? (q.compare.by === 'split' ? q.compare.name : q.compare.by) : null,
       teamStat: q.team?.metric, side: q.team?.side, kind: q.team?.kind,
       jersey: player ? [player.team, player.jersey] : undefined, position: player?.pos,

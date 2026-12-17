@@ -1,6 +1,7 @@
 // The Ask tab: a running list of questions and answers, with the input pinned above the tabs.
 import { el, fold, table, playList, card } from '../live/dom.js';
 import { makeAsk } from './engine.js';
+import { smartModeRow, smartLlm } from './smartmode.js';
 import { makeStore, fetchRead } from '../data/nflverse.js';
 import { makeLiveFinder, teamByKey } from './livegame.js';
 import { interpretation } from './interpret.js';
@@ -71,7 +72,7 @@ export function renderAsk(root, { onScreen, teamKey }) {
   const store = makeStore(fetchRead);
   const cfbStore = makeStore(fetchRead, 'data/cfb');
   const ask = makeAsk({
-    store, cfbStore, followed: () => teamByKey(teamKey()).code, liveFor: makeLiveFinder(onScreen), hometown, today: () => new Date(), defs: browserDefs(),
+    store, cfbStore, followed: () => teamByKey(teamKey()).code, liveFor: makeLiveFinder(onScreen), hometown, today: () => new Date(), defs: browserDefs(), llm: smartLlm,
   });
   const list = el('div', 'answers');
   const status = el('p', 'fresh');
@@ -86,7 +87,7 @@ export function renderAsk(root, { onScreen, teamKey }) {
     b.onclick = () => submit(s);
     return b;
   }));
-  root.replaceChildren(el('p', 'note', 'Tip: tap the microphone on your keyboard to dictate.'), list, status, el('div', 'dock', ideas, form));
+  root.replaceChildren(el('p', 'note', 'Tip: tap the microphone on your keyboard to dictate.'), list, status, el('div', 'dock', ideas, smartModeRow(), form));
 
   let count = 0;
   let team = teamKey();

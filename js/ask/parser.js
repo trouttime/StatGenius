@@ -6,6 +6,7 @@ import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
 import { conferenceNamed } from './league.js';
+import { DIVISIONS } from './facts/games.js';
 
 const BIO = [
   ['college', /\b(school|college|alma mater)\b/], ['age', /\b(how old|age|born|birthday)\b/],
@@ -69,10 +70,16 @@ export function parseQuestion(question, ctx) {
     if (first.ambiguous) q.confidence = 0.5;
     if (first.typo) q.confidence = Math.min(q.confidence, 0.7);
     if (second) q.compare = { by: 'subject', subject: playerSubject(second.player) };
-    if (teams.length) q.filters.opponent = teams[0].code;
+    if (teams.length) q.filters.opponent = teams.length > 1 ? teams.map((x) => x.code) : teams[0].code;
   } else if (teams.length) {
     const against = text.match(/\b(vs|versus|against|at)\b/);
-    if (teams.length > 1) {
+    if (teams.length > 2) {
+      // "the Lions against the Packers, Bears and Vikings": every team from the first opponent on.
+      const afterVs = (x) => /\b(vs|versus|against|at)( the)? $/.test(text.slice(0, x.at));
+      const start = teams.indexOf(teams.find(afterVs) || teams[1]);
+      q.subject = teamSubject(teams[start - 1]?.code || ctx.followed);
+      q.filters.opponent = teams.slice(start).map((x) => x.code);
+    } else if (teams.length > 1) {
       // The team named after "vs" or "against" is the opponent, wherever it falls in the sentence.
       const afterVs = (x) => /\b(vs|versus|against|at)( the)? $/.test(text.slice(0, x.at));
       const other = teams.find(afterVs) || teams[1];
@@ -82,6 +89,14 @@ export function parseQuestion(question, ctx) {
     else if (against && against.index < teams[0].at && (ours || followUp)) { q.filters.opponent = teams[0].code; q.subject = ours ? teamSubject(ctx.followed) : null; }
     else q.subject = teamSubject(teams[0].code);
   } else if (ours) q.subject = teamSubject(ctx.followed);
+
+  // "against the NFC North" names four opponents at once.
+  const divNamed = text.match(/\b(vs|versus|against)( the)? ((afc|nfc) (east|north|south|west))\b/);
+  if (divNamed && !Array.isArray(q.filters.opponent)) {
+    const members = DIVISIONS[divNamed[3].replace(/\b\w+/g, (w) => (w.length === 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))] || [];
+    const list = members.filter((c) => c !== (q.subject?.kind === 'team' ? q.subject.id : ctx.followed));
+    if (list.length) { q.filters.opponent = list; q.subject ||= teamSubject(ctx.followed); }
+  }
 
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
   const gap = missingData(t);
@@ -146,16 +161,19 @@ export function parseQuestion(question, ctx) {
   q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giving up|given up)\b/.test(t);
 
   // Leader questions.
-  if (/\b(who|whos|which (player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t)) {
+  const positionLeader = /\b(leading|top|best|lead|number one|no 1|primary|main|go to) (receiver|wideout|wr|rusher|runner|running back|rb|passer|quarterback|qb|target|scorer|tight end|te)s?\b/.test(t);
+  if (positionLeader || (/\b(who|whos|which (player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t))) {
     q.intent = 'leader';
     if (!first) q.subject ||= teamSubject(ctx.followed);
     q.leaderStat = q.filters.explosive || /explosive|big plays|chunk/.test(t) ? 'explosive' : /target/.test(t) ? 'targets'
       : /carr(y|ies)/.test(t) ? 'carries' : /touchdown|tds?\b|scor/.test(t) ? 'tds' : /catch|reception/.test(t) ? 'catches'
-        : /yards|best (receiver|rusher|running back|back)\b/.test(t) ? 'yards' : /1st down/.test(t) ? 'firstDowns' : 'touches';
+        : /yards|best (receiver|rusher|running back|back)\b/.test(t) ? 'yards' : /1st down/.test(t) ? 'firstDowns'
+          : positionLeader ? 'yards' : 'touches';
     q.leaderWho = q.leaderStat === 'carries' || q.words.role === 'rusher' ? 'rusher'
       : ['targets', 'catches'].includes(q.leaderStat) || q.words.role === 'receiver' ? 'receiver' : null;
     if (q.leaderStat === 'explosive') delete q.filters.explosive;
     q.compare = null;
+    if (/\b(receiver|wideout|wr|tight end|te)s?\b/.test(t)) q.leaderWho = 'receiver';
     if (/\bbest receiver\b/.test(t)) q.leaderWho = 'receiver';
     if (/\bbest (rusher|running back|back)\b/.test(t)) q.leaderWho = 'rusher';
   }

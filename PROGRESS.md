@@ -82,3 +82,22 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - New js/ask/smart.js: streaks, margins, N+ yard games, starters, plain-English glossary (EPA, success rate, passer rating…), team overview.
 - "Last week" scope; Yes/No answers; defender quarter/half splits (tools/build_defense.py); PFR advanced stats 2018+ (contact, broken tackles, pressure, coverage); records when scoring first / leading at halftime / winning the turnover battle / gaining N yards; head-to-head instead of predictions; honest "I didn’t understand" and "I can’t do that (no data)" replies.
 - Project is now 102 files (spec said under 100; user approved going beyond the spec). Data 727 MB (limit 950 MB).
+
+## Composable questions + optional on-device model (Dec 17, later)
+- Every filter now accepts a set of values, so conditions stack: `opponent: ['GB','CHI','MIN']`, `month: [12,1,2]`.
+  "Lions record in the winter against the Packers, Bears and Vikings" → 22-15, with a per-opponent breakdown table.
+  Checked against the raw game list with pandas: 22-15, 37 games, 903 PF, 796 PA.
+- Parser reads lists ("the Packers, Bears and Vikings"), divisions ("against the NFC North"),
+  month lists ("in December and January") and season parts (winter, late in the season, early season).
+- Position leaders without "who": "Lions leading receiver", "top rusher". "Main QB" routes to the starter answer.
+- Stopwords grew: filter vocabulary (winter, late, months, quarters) and vague nouns (guy, tackler) were being
+  typo-matched to players — "winter" was matching Danny Pinter, "guy" Lawrence Guy, "tackler" Tyrique Tucker.
+- Optional on-device language model (js/ask/llm.js, js/ask/smartmode.js), off by default, opt-in from the Ask tab.
+  WebLLM from a CDN, Llama-3.2-1B (≈880 MB, falls back to SmolLM2-360M), weights from the HuggingFace CDN so the
+  repo stays well under the 1 GB Pages limit. It NEVER produces numbers: it only rewords an unusual question into
+  wording the rule parser already handles, the reword is shown to the user, and the stats still come from the data.
+  It only runs when the rules come up empty or could only give the generic team line.
+  Guard rails in checkRewrite (tests/llm-suite.js, 20 cases): single line, short, no invented names — any capitalised
+  name not in the question must be a current player on the followed team, so it can't swap in another team's star.
+- NOT verified: the model's own output quality. This sandbox has no WebGPU and no access to the model host, so only
+  the plumbing and the accept/reject layer are tested. First real run will be on the phone.

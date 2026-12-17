@@ -1103,5 +1103,117 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "lions record in the winter against the packers bears and vikings",
+  "expect": {
+   "team": "DET",
+   "filters": {
+    "opponent": [
+     "GB",
+     "CHI",
+     "MIN"
+    ],
+    "month": [
+     12,
+     1,
+     2
+    ]
+   }
+  }
+ },
+ {
+  "q": "lions record in december and january",
+  "expect": {
+   "filters": {
+    "month": [
+     12,
+     1
+    ]
+   }
+  }
+ },
+ {
+  "q": "lions record against the nfc north",
+  "expect": {
+   "filters": {
+    "opponent": [
+     "CHI",
+     "GB",
+     "MIN"
+    ]
+   }
+  }
+ },
+ {
+  "q": "gibbs rushing yards against the packers and bears",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "filters": {
+    "opponent": [
+     "GB",
+     "CHI"
+    ]
+   }
+  }
+ },
+ {
+  "q": "goff passer rating in the cold in december",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "tempMax": 40,
+    "month": 12
+   },
+   "metric": "rating"
+  }
+ },
+ {
+  "q": "lions record late in the season at home",
+  "expect": {
+   "filters": {
+    "home": true,
+    "month": [
+     12,
+     1
+    ]
+   }
+  }
+ },
+ {
+  "q": "lions leading receiver",
+  "expect": {
+   "intent": "leader",
+   "leaderStat": "yards",
+   "leaderWho": "receiver"
+  }
+ },
+ {
+  "q": "lions top receiver this season",
+  "expect": {
+   "intent": "leader",
+   "leaderStat": "yards"
+  }
+ },
+ {
+  "q": "who is our leading rusher",
+  "expect": {
+   "intent": "leader",
+   "leaderWho": "rusher"
+  }
+ },
+ {
+  "q": "our main qb",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "leading tackler",
+  "expect": {
+   "intent": "fact",
+   "topic": "log",
+   "stat": "tackles"
+  }
  }
 ]

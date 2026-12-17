@@ -39,7 +39,9 @@ export function teamGames(games, team, q, ctx) {
   const s = q.scope || { kind: 'season', season: ctx.season };
   if (s.kind === 'season') list = list.filter((g) => g.season === s.season);
   if (s.kind === 'seasons') list = list.filter((g) => g.season >= s.from);
-  let sides = list.map((g) => side(g, team)).filter((x) => Object.entries(q.filters).every(([k, v]) => !TESTS[k] || TESTS[k](x, v)));
+  // A filter value may be a set ("in December and January"): any member counts.
+  const passes = (k, x, v) => (Array.isArray(v) ? v.some((one) => TESTS[k](x, one)) : TESTS[k](x, v));
+  let sides = list.map((g) => side(g, team)).filter((x) => Object.entries(q.filters).every(([k, v]) => !TESTS[k] || passes(k, x, v)));
   if (s.kind === 'lastN') sides = sides.slice(-s.n);
   if (s.kind === 'game') sides = sides.slice(-1);
   return sides;
@@ -66,9 +68,19 @@ export function recordAnswer(q, games, team, ctx) {
     .filter(([, l]) => l.length).map(([k, l]) => `${k} ${tally(l).text}`);
   const pf = sides.reduce((a, x) => a + x.us, 0);
   const pa = sides.reduce((a, x) => a + x.them, 0);
+  // Several opponents at once: the split by opponent says more than the last dozen games.
+  const opps = Array.isArray(q.filters.opponent) ? q.filters.opponent : null;
+  const byOpp = opps && {
+    head: ['Opponent', 'W-L', 'Points for', 'Points against'],
+    rows: opps.map((code) => {
+      const mine = sides.filter((x) => x.opp === code);
+      return [nameOf(code, ctx), mine.length ? tally(mine).text : '—',
+        String(mine.reduce((a, x) => a + x.us, 0)), String(mine.reduce((a, x) => a + x.them, 0))];
+    }),
+  };
   return {
     headline: `${the(team, ctx)} are ${all.text} ${words(q, ctx)}.`, line: [...bits, `${pf} points for, ${pa} against`].join(' · '),
-    table: gameTable(sides), notes: sides.length > 12 ? [`Showing the latest 12 of ${sides.length} games.`] : [], plays: [],
+    table: byOpp || gameTable(sides), notes: !byOpp && sides.length > 12 ? [`Showing the latest 12 of ${sides.length} games.`] : [], plays: [],
   };
 }
 

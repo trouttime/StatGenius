@@ -16,6 +16,12 @@ import { conferenceNamed, namedLeague } from './league.js';
 
 const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
 
+// The rules understood nothing useful, so a reword is worth trying. "Vague" is the case where
+// the only answer left is the whole team's play count, which is rarely what a long question meant.
+const vague = (q) => q.intent === 'stat' && q.subject?.kind === 'team' && !q.metric && !q.stat
+  && !q.compare && !q.team && String(q.said || '').trim().split(/\s+/).length > 3;
+const stumped = (q) => (q.topic === 'none' && q.what === 'unknown') || q.confidence <= 0.2 || vague(q);
+
 // env: { store, cfbStore, followed: () => 'DET', liveFor: async (teamCode, meta) => adapted game | null,
 //        hometown: async (espnId), injuries?: async (), today: () => Date, defs?: { load(), save() } }
 export function makeAsk(env) {
@@ -24,6 +30,7 @@ export function makeAsk(env) {
   let last = null;
   let memory = {};
   const defs = env.defs || { load: () => memory, save: (v) => { memory = v; } };
+  const llm = env.llm || null;
 
   // Without the built stats files, live questions still work.
   async function context(college = false) {
@@ -93,6 +100,7 @@ export function makeAsk(env) {
     if (isFollowUp(q, last) && last.sport === sport) q = merge(q, last);
     if (!q.subject && q.intent !== 'bio') {
       q.subject = teamSubject(ctx.followed);
+      q.guessedSubject = true;
       q.role = q.words.defense ? 'defense' : 'offense';
       // Nothing recognisable at all: answer with something useful and say so.
       if (!q.hasStatWords) {
@@ -183,10 +191,20 @@ export function makeAsk(env) {
     async ask(question) {
       const managed = manageDefs(question, defs);
       if (managed) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: managed };
-      const query = await parse(question);
+      let query = await parse(question);
+      let readAs = null;
+      // Only when the rules came up empty: let the optional on-device model reword it and try again.
+      if (stumped(query) && llm?.ready()) {
+        const said = await llm.rewrite(question, (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() }));
+        if (said) {
+          const retry = await parse(said);
+          if (!stumped(retry)) { query = retry; readAs = said; }
+        }
+      }
       const answer = await run(query);
+      if (readAs) answer.notes = [`Read as “${readAs}”. Tap to edit if that’s not what you meant.`, ...(answer.notes || [])];
       if (query.topic !== 'none') last = query;
-      return { query, answer };
+      return { query, answer, readAs };
     },
     async rerun(query) {
       last = query;

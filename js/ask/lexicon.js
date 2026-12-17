@@ -42,6 +42,11 @@ hurt injured injury injuries questionable doubtful healthy salary salaries contr
 thanksgiving christmas holiday punter kicker punting punts kicking field goals extra snaps snap penalties penalty flags fumbles turnovers
 takeaways returns return returner tackles sacks standings north south east west afc nfc next schedule win won lose lost beat score
 final result results rank ranks ranked nfl league allow allows allowed fewest which lambeau stadium arrowhead playoffs fantasy
+tackler tacklers sacker sackers wideout wideouts interceptor interceptors scorer scorers
+guy guys man dude kid rook rookie vet veteran front balling handle matters show showed anyone someone somebody everyone nobody
 roster turnover turnovers margin differential scoring possession conversion trips when allowing times twice double triple multiplied multiply pace projected projection share ratio rate scrimmage purpose dollar dollars million cost define stat grind score scores touches touch
+winter summer autumn spring early late lately later latest stretch january february april june july august september october november december
+months division divisional opponent opponents probability chances odds predict prediction forecast streak streaks blowout mascot explain
+quarters halves overtime period periods weather warm warmer colder cool freezing snow snowy rain rainy wind elements primetime
 opportunities opportunity explosive difference minus plus divided combined percentage percent per each every carries success conversion
 round fourth second half given gave give record points score lions fumble fumbles rate per ahead losing still right now currently this season average today red third long short medium`.split(/\s+/));

@@ -152,5 +152,15 @@ export function makeEntities(players, collegeNames = null) {
     return found;
   }
 
-  return { find, byId: new Map(players.map((p) => [p.id, p])) };
+  // Checks a name in a reworded question. With a team, only that team's current players pass,
+  // so a reword can't quietly swap in some other team's star.
+  const knows = (word, { team, season } = {}) => {
+    const key = nameKey(normalize(word));
+    if (!key) return false;
+    if (teamList.some((t) => t.word === key) || NICKNAMES[key] !== undefined) return true;
+    const hit = [maps.full, maps.last, maps.first].flatMap((m) => m.get(key) || []);
+    return team ? hit.some((p) => p.team === team && p.last >= season - 1) : hit.length > 0;
+  };
+
+  return { find, knows, byId: new Map(players.map((p) => [p.id, p])) };
 }

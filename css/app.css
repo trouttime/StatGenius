@@ -73,3 +73,10 @@ summary { cursor: pointer; padding: 10px 0; min-height: 44px; }
 select.chip { -webkit-appearance: none; appearance: none; }
 span.chip { display: inline-flex; align-items: center; }
 .answers summary { min-height: 36px; padding-top: 10px; color: var(--blue); }
+
+/* Optional on-device model row */
+.smartrow { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px 0; }
+.smartrow .linkish { background: none; border: 0; color: var(--accent, #0a74da); font: inherit; text-align: left; padding: 2px 0; text-decoration: underline; }
+.smartrow .linkish:disabled { color: var(--muted, #888); text-decoration: none; }
+.smartrow.on .linkish { color: var(--good, #1a7f37); }
+.smartrow .muted { margin: 0; font-size: 0.85rem; }

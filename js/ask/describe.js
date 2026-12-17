@@ -42,9 +42,20 @@ export function filterLabel(k, v) {
   }[k] || k;
 }
 
+export const andList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+// A filter holding several values ("against the Packers, Bears and Vikings").
+function setLabel(k, vs) {
+  if (k === 'opponent') return `vs the ${andList(vs.map((v) => teamName(v)))}`;
+  if (k === 'month') return `in ${andList(vs.map((v) => MONTHS[v]))}`;
+  if (k === 'week') return `in Weeks ${andList(vs.map(String))}`;
+  if (k === 'quarter') return `in the ${andList(vs.map((v) => ORD[v]))} ${vs.includes(5) ? 'periods' : 'quarters'}`;
+  return andList(vs.map((v) => filterLabel(k, v)));
+}
+
 export const filtersPhrase = (filters) => Object.entries(filters)
   .filter(([k]) => !(k === 'runLocation' && filters.runGap) && k !== 'playType')
-  .map(([k, v]) => (k === 'runGap' ? `${filters.runLocation ? `${filters.runLocation} ` : 'outside, at '}${v}` : filterLabel(k, v)))
+  .map(([k, v]) => (k === 'runGap' ? `${filters.runLocation ? `${filters.runLocation} ` : 'outside, at '}${v}` : (Array.isArray(v) ? setLabel(k, v) : filterLabel(k, v))))
   .join(' ');
 
 export function scopePhrase(scope, ctx = {}) {
