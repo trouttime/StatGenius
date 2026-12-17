@@ -1,0 +1,38 @@
+// ESPN team ids, read from ESPN on 2026-12-17. nflverse uses 'LA' for the Rams and 'WAS' for Washington.
+export const TEAMS = [
+  { id: '22', abbr: 'ARI', city: 'Arizona', name: 'Cardinals' },
+  { id: '1', abbr: 'ATL', city: 'Atlanta', name: 'Falcons' },
+  { id: '33', abbr: 'BAL', city: 'Baltimore', name: 'Ravens' },
+  { id: '2', abbr: 'BUF', city: 'Buffalo', name: 'Bills' },
+  { id: '29', abbr: 'CAR', city: 'Carolina', name: 'Panthers' },
+  { id: '3', abbr: 'CHI', city: 'Chicago', name: 'Bears' },
+  { id: '4', abbr: 'CIN', city: 'Cincinnati', name: 'Bengals' },
+  { id: '5', abbr: 'CLE', city: 'Cleveland', name: 'Browns' },
+  { id: '6', abbr: 'DAL', city: 'Dallas', name: 'Cowboys' },
+  { id: '7', abbr: 'DEN', city: 'Denver', name: 'Broncos' },
+  { id: '8', abbr: 'DET', city: 'Detroit', name: 'Lions' },
+  { id: '9', abbr: 'GB', city: 'Green Bay', name: 'Packers' },
+  { id: '34', abbr: 'HOU', city: 'Houston', name: 'Texans' },
+  { id: '11', abbr: 'IND', city: 'Indianapolis', name: 'Colts' },
+  { id: '30', abbr: 'JAX', city: 'Jacksonville', name: 'Jaguars' },
+  { id: '12', abbr: 'KC', city: 'Kansas City', name: 'Chiefs' },
+  { id: '24', abbr: 'LAC', city: 'Los Angeles', name: 'Chargers' },
+  { id: '14', abbr: 'LAR', city: 'Los Angeles', name: 'Rams' },
+  { id: '13', abbr: 'LV', city: 'Las Vegas', name: 'Raiders' },
+  { id: '15', abbr: 'MIA', city: 'Miami', name: 'Dolphins' },
+  { id: '16', abbr: 'MIN', city: 'Minnesota', name: 'Vikings' },
+  { id: '17', abbr: 'NE', city: 'New England', name: 'Patriots' },
+  { id: '18', abbr: 'NO', city: 'New Orleans', name: 'Saints' },
+  { id: '19', abbr: 'NYG', city: 'New York', name: 'Giants' },
+  { id: '20', abbr: 'NYJ', city: 'New York', name: 'Jets' },
+  { id: '21', abbr: 'PHI', city: 'Philadelphia', name: 'Eagles' },
+  { id: '23', abbr: 'PIT', city: 'Pittsburgh', name: 'Steelers' },
+  { id: '26', abbr: 'SEA', city: 'Seattle', name: 'Seahawks' },
+  { id: '25', abbr: 'SF', city: 'San Francisco', name: '49ers' },
+  { id: '27', abbr: 'TB', city: 'Tampa Bay', name: 'Buccaneers' },
+  { id: '10', abbr: 'TEN', city: 'Tennessee', name: 'Titans' },
+  { id: '28', abbr: 'WSH', city: 'Washington', name: 'Commanders' },
+];
+
+// College teams offered in the picker.
+export { SCHOOLS as COLLEGE_TEAMS } from './schools.js';
