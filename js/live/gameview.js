@@ -2,6 +2,7 @@
 import { el } from './dom.js';
 import { scoreboard, winProbability } from './header.js';
 import { comparison, currentDrive, leaders } from './panels.js';
+import { lastPlay } from './lastplay.js';
 import { directionMap, targetShare, driveChart } from './deep.js';
 
 export function gameView(summary, game, mine, redraw) {
@@ -9,6 +10,7 @@ export function gameView(summary, game, mine, redraw) {
   return el('div', null,
     scoreboard(game, mine),
     game.plays.length ? [
+      lastPlay(game, mine),
       winProbability(summary, game, mine),
       comparison(summary, game, mine, theirs),
       currentDrive(game),

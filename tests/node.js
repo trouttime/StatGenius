@@ -3,10 +3,11 @@ import { runSuite } from './suite.js';
 import { runAskSuite } from './ask-suite.js';
 import { runCustomSuite } from './custom-suite.js';
 import { run as runLlmSuite } from './llm-suite.js';
+import { run as runPlayModel } from './playmodel-suite.js';
 
 const load = async (f) => JSON.parse(await readFile(new URL(f, import.meta.url)));
 let failed = 0;
-for (const [name, run] of [['Plays and stats', runSuite], ['Questions', runAskSuite], ['Made-up stats', runCustomSuite], ['Model rewrites', runLlmSuite]]) {
+for (const [name, run] of [['Plays and stats', runSuite], ['Questions', runAskSuite], ['Made-up stats', runCustomSuite], ['Model rewrites', runLlmSuite], ['Field positions', runPlayModel]]) {
   const { count, failures } = await run(load);
   for (const f of failures) console.log(`FAIL ${f}`);
   console.log(`${name}: ${count - failures.length}/${count} passed`);

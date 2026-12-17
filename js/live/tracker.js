@@ -168,11 +168,29 @@ export function renderLive(container) {
   root = container;
   note = el('p', 'fresh');
   body = el('div', null);
-  const back = el('button', 'chip', 'Refresh');
-  back.onclick = () => { state.openId = null; state.summary = null; state.eventsAt = 0; draw(); poller.now(); };
+  const back = el('button', 'chip refresh', el('span', 'spin', '↻'), el('span', 'lbl', 'Refresh'));
+  const lbl = back.querySelector('.lbl');
+  let manual = false; let startedAt = 0; let doneTimer = null;
+  const showing = (cls, text) => { back.className = `chip refresh ${cls}`.trim(); lbl.textContent = text; };
+  // Only taps and pulls show the spinner; the quiet 10-second polling does not.
+  const busy = (on, ok) => {
+    if (on) { if (manual) { clearTimeout(doneTimer); startedAt = Date.now(); showing('busy', 'Refreshing…'); } return; }
+    if (!manual) return;
+    manual = false;
+    const wait = Math.max(0, 700 - (Date.now() - startedAt)); // long enough to be seen even when the answer is instant
+    setTimeout(() => {
+      showing(ok ? 'done' : 'failed', ok ? 'Updated' : 'Couldn’t refresh');
+      doneTimer = setTimeout(() => showing('', 'Refresh'), 2000);
+    }, wait);
+  };
+  const manualRefresh = () => { if (manual) return; manual = true; showing('busy', 'Refreshing…'); startedAt = Date.now(); state.eventsAt = 0; poller.now(); };
+  back.onclick = () => {
+    if (state.openId) { state.openId = null; state.summary = null; draw(); }
+    manualRefresh();
+  };
   root.replaceChildren(el('div', 'toolbar', picker(), back), note, body);
-  poller = makePoller(refresh);
-  pullToRefresh(() => { state.eventsAt = 0; poller.now(); });
+  poller = makePoller(refresh, { busy });
+  pullToRefresh(manualRefresh);
   setInterval(drawNote, 1000);
   draw();
   poller.now();

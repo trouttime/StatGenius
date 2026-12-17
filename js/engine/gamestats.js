@@ -121,5 +121,5 @@ export function timeoutsLeft(game, teamId) {
 export function situation(game) {
   const last = [...game.plays].reverse().find((p) => p.end && p.end.down != null && p.end.team?.id && p.playType !== 'other' && !p.timeoutBy);
   if (!last || last.end.down <= 0) return null;
-  return { possession: String(last.end.team.id), text: last.end.downDistanceText || '', yardsToEndzone: last.end.yardsToEndzone };
+  return { possession: String(last.end.team.id), text: last.end.downDistanceText || '', yardsToEndzone: last.end.yardsToEndzone, distance: last.end.distance ?? null };
 }

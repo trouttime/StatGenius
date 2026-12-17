@@ -63,6 +63,32 @@ export function load(onProgress = () => {}) {
 }
 
 export const ready = () => !!engine;
+
+// Brings the model back from this phone's own saved copy. It never downloads: if the copy is gone
+// (iOS clears saved files now and then) the app just stays on the rules until the user chooses to download again.
+let warming = null;
+export const OPT_KEY = 'film-room-smart-mode';
+const optedIn = () => { try { return localStorage.getItem(OPT_KEY) === '1'; } catch { return false; } };
+export function wake() {
+  if (engine || !gpuReady() || !optedIn()) return Promise.resolve(false);
+  warming ||= (async () => {
+    try {
+      const webllm = await import(/* @vite-ignore */ CDN);
+      for (const m of MODELS) {
+        if (!(await webllm.hasModelInCache(m.id))) continue;
+        status = { state: 'loading', model: m.id, note: 'Waking up from the copy saved on this phone.' };
+        engine = await webllm.CreateMLCEngine(m.id, { initProgressCallback: () => {} });
+        status = { state: 'ready', model: m.id, note: 'Extra understanding is on. Stat answers still come from the data.' };
+        return true;
+      }
+      // The check worked and found nothing: the phone cleared it. Say "off" honestly instead of pretending.
+      try { localStorage.removeItem(OPT_KEY); } catch { /* ignore */ }
+    } catch { engine = null; }
+    status = { state: 'off', model: null, note: '' };
+    return false;
+  })().finally(() => { warming = null; });
+  return warming;
+}
 export const unload = async () => { try { await engine?.unload?.(); } finally { engine = null; loading = null; status = { state: 'off', model: null, note: '' }; } };
 
 // A rewrite is only trusted if it is short, single-line, and invents no names.

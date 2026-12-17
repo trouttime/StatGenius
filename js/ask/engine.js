@@ -194,6 +194,7 @@ export function makeAsk(env) {
       let query = await parse(question);
       let readAs = null;
       // Only when the rules came up empty: let the optional on-device model reword it and try again.
+      if (stumped(query) && llm && !llm.ready()) await llm.wake?.();
       if (stumped(query) && llm?.ready()) {
         const said = await llm.rewrite(question, (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() }));
         if (said) {

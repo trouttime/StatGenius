@@ -38,7 +38,7 @@ def handler(route):
     else: body={}
     route.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin':'*'}, body=json.dumps(body))
 with sync_playwright() as p:
-    b=p.chromium.launch(); errs=[]
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None); errs=[]
     def page(block_data=False):
         ctx=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,service_workers='block')
         ctx.route('https://site.api.espn.com/**',handler)

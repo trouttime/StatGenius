@@ -5,7 +5,7 @@ H=functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.environ.g
 http.server.SimpleHTTPRequestHandler.log_message=lambda *a:None
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8766),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
 with sync_playwright() as p:
-    b=p.chromium.launch(); c=b.new_context(); c.route('https://site.api.espn.com/**',lambda r:r.fulfill(status=200,headers={'Access-Control-Allow-Origin':'*'},body='{"events":[]}'))
+    b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None); c=b.new_context(); c.route('https://site.api.espn.com/**',lambda r:r.fulfill(status=200,headers={'Access-Control-Allow-Origin':'*'},body='{"events":[]}'))
     pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://127.0.0.1:8766/'); pg.evaluate("navigator.serviceWorker.ready.then(()=>1)"); pg.reload()
     def ask():

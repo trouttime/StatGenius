@@ -80,3 +80,29 @@ span.chip { display: inline-flex; align-items: center; }
 .smartrow .linkish:disabled { color: var(--muted, #888); text-decoration: none; }
 .smartrow.on .linkish { color: var(--good, #1a7f37); }
 .smartrow .muted { margin: 0; font-size: 0.85rem; }
+
+/* Refresh button: spins while working, then confirms */
+.chip.refresh { display: inline-flex; align-items: center; gap: 6px; min-width: 128px; justify-content: center; transition: background .2s, color .2s, border-color .2s; }
+.chip.refresh .spin { display: inline-block; font-size: 17px; line-height: 1; }
+.chip.refresh.busy { color: var(--text); border-color: var(--blue); }
+.chip.refresh.busy .spin { animation: spin .8s linear infinite; }
+.chip.refresh.done { color: #fff; background: #1f7a3d; border-color: #1f7a3d; }
+.chip.refresh.done .spin::before { content: '✓'; }
+.chip.refresh.done .spin { font-size: 0; }
+.chip.refresh.done .spin::before { font-size: 15px; }
+.chip.refresh.failed { color: #fff; background: #a3322c; border-color: #a3322c; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chip.refresh.busy .spin { animation-duration: 2s; } }
+
+/* Last play */
+.field { display: block; width: 100%; height: auto; border-radius: 10px; margin: 8px 0; }
+.playbox { background: #0b0d10; border: 1px solid #22262c; border-radius: 10px; padding: 10px 12px; }
+.playwhen { font-size: 12px; color: var(--silver); font-weight: 600; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.tag { background: #22262c; border-radius: 6px; padding: 2px 8px; font-size: 13px; font-weight: 700; }
+.tag.td { background: var(--blue); }
+.tag.bad { background: #a3322c; }
+.playdesc { font-size: 15px; margin-top: 6px; }
+.upnext { margin-top: 8px; padding-top: 8px; border-top: 1px solid #22262c; font-size: 14px; color: var(--silver); }
+.upnext b { color: #ffd400; }
+.replay { margin-top: 10px; min-height: 32px; }

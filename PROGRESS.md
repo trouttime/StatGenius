@@ -101,3 +101,21 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
   name not in the question must be a current player on the followed team, so it can't swap in another team's star.
 - NOT verified: the model's own output quality. This sandbox has no WebGPU and no access to the model host, so only
   the plumbing and the accept/reject layer are tested. First real run will be on the phone.
+
+## Quieter smart wording, refresh feedback, last play + field (Dec 17, evening)
+- Smart wording no longer loads or downloads anything on launch. If the phone opted in before, the saved copy is
+  woken only when a question stumps the rules (`wake()` in llm.js, cache-only via WebLLM `hasModelInCache`).
+  If iOS cleared the saved copy, the row quietly goes back to "off"; it never re-downloads unasked.
+  Opting in now also asks the browser for persistent storage so iOS is less likely to clear it.
+- Refresh button: spins while working, turns green "Updated" for 2 s, red "Couldn't refresh" on failure.
+  Only taps and pull-to-refresh show it (not the quiet 10-second polling). Hook: `makePoller(task, { busy })`.
+  Refresh no longer blanks the screen unless you were looking at an older game.
+- Live tab: new "Last play" card (js/live/lastplay.js, pure model in playmodel.js, tests/playmodel-suite.js).
+  ESPN-style field (away end zone left, home right), the player who moved the ball labelled, first-down (yellow)
+  and line-of-scrimmage (blue) lines for the next snap, and the play in a box. A new play slides the player across
+  the field once; redraws of the same play show the end; a Replay button runs it again. Runs, scrambles, sacks,
+  catches animate; punts/kickoffs arc the ball; incompletions and interceptions show the QB and throw line.
+  Positions are computed from ESPN's own yard lines, not guessed, and checked in tests.
+- Data stays at ~783 MB (limit 950 MB). No conferences dropped; fit_space still drops ACC, Big 12, SEC in that order if needed.
+- tools/dev/ui_play.py is the browser test for this; ui_*.py honour CHROME=/path/to/chrome.
+- Not verified: a real live game (needs a Lions game on), a real iPhone, the on-device model on a phone.
