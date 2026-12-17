@@ -77,3 +77,8 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - College fixes (errors that predated this session): turnovers now come from the source's int_turnover/pos_fumble_lost columns; yardage from yds_rushed/yds_receiving/yds_sacked; college sacks count as rushing (NCAA rule, matches ESPN); penalty yards recorded (yds_penalty). Verified against 8 ESPN college box scores: yards, rushing, turnovers, penalties, 4th downs all match; first downs and 3rd downs are off by 1 in 2 of 8 games.
 - Tests: 148/148 plays and stats, 116/116 questions, 25/25 made-up stats; UI, offline and probe runs clean.
 - Not verified: a real live game, a real iPhone, GitHub workflow on GitHub.
+
+## Deployment (Dec 17)
+- Live at https://trouttime.github.io/StatGenius/ (repo trouttime/StatGenius, Pages source: GitHub Actions). Rebuilds on every push and daily at 12:17 UTC.
+- The workflow saves its last 200 log lines to the `build-log` branch (build.log) after every run, so failures can be read without signing in.
+- Gotcha fixed: a `data/` line in .gitignore also hid js/data; it is now `/data/`.
