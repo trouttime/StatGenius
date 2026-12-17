@@ -33,6 +33,17 @@ jobs:
         run: |
           set -o pipefail
           python tools/build_data.py --out data --cache "$RUNNER_TEMP/nflverse" 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Package site
+        shell: bash
+        run: |
+          set -x
+          { ls -la; df -h .; mkdir site; cp -r index.html manifest.webmanifest sw.js css js icons data tests package.json site/; du -sh site; } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          test "${PIPESTATUS[0]}" -eq 0
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
       - name: Save build log to a branch
         if: always()
         shell: bash
@@ -44,11 +55,3 @@ jobs:
           git rm -rf -q . 2>/dev/null || true
           cp /tmp/build-tail.log build.log
           git add build.log && git commit -q -m "build log" && git push -f origin build-log
-      - run: |
-          mkdir site
-          cp -r index.html manifest.webmanifest sw.js css js icons data tests package.json site/
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v5
