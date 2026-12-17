@@ -119,3 +119,12 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Data stays at ~783 MB (limit 950 MB). No conferences dropped; fit_space still drops ACC, Big 12, SEC in that order if needed.
 - tools/dev/ui_play.py is the browser test for this; ui_*.py honour CHROME=/path/to/chrome.
 - Not verified: a real live game (needs a Lions game on), a real iPhone, the on-device model on a phone.
+
+## Round 2 (Dec 17, later)
+- Refresh keeps you on the game you're viewing. A "Today" chip appears (only when viewing an older game) to go back.
+- Smart wording: turning it off and on again now says "already saved, uses no data" instead of "downloading" (llm.isSaved(), set after the first successful download).
+- Win-probability questions ("Lions win probability against the Vikings") now answer from ESPN's game page: sportsbook spread/moneyline/over-under,
+  no-vig market chance (computed in code from the moneylines), and ESPN FPI. Live games use ESPN's live win probability. tests/odds-suite.js (12 cases).
+  Real data checked 2026-12-17 for DET @ MIN: DraftKings MIN -4.5, ML +179/-215, O/U 44.5; ESPN's FPI predictor showed 49.7/49.9, which disagrees with the market (the answer says so).
+- Finding for the big-download idea: from a github.io page, raw.githubusercontent.com and huggingface.co allow browser downloads (CORS ok);
+  GitHub Release assets do NOT (blocked). Files in the repo are capped at 100 MB each.

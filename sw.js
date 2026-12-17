@@ -30,6 +30,7 @@ const SHELL = [
   'js/ask/smart.js',
   'js/ask/smartmode.js',
   'js/ask/llm.js',
+  'js/ask/odds.js',
   'js/ask/facts/people.js',
   'js/ask/facts/stats.js',
   'js/ask/playanswer.js',

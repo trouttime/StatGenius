@@ -172,7 +172,7 @@ function record(q, data, me, when) {
 // There is no forecast here. What the games already played say about this matchup is real, so that is the answer.
 function headToHead(q, data, me, when) {
   const rows = data.out.get(me) || [];
-  const note = 'I don’t predict games or give odds. This is only what has happened in their past meetings.';
+  const note = 'I couldn’t reach ESPN’s odds just now. This is only what has happened in their past meetings.';
   if (!rows.length) return none(`${note} I have no games for ${theTeam(me, false)} ${when}.`);
   const w = rows.filter((r) => r.pf > r.pa).length;
   const l = rows.filter((r) => r.pf < r.pa).length;

@@ -20,7 +20,7 @@ const state = {
   rosters: new Map(), full: null, at: 1, speed: 3000, paused: false, delays: [], seenPlays: null, settings: false,
 };
 const split = () => { const [league, id] = state.team.split(':'); return { league, id }; };
-let root; let body; let note; let poller; let followed;
+let root; let body; let note; let poller; let followed; let home;
 
 async function rostersFor(summary, league) {
   const out = {};
@@ -104,6 +104,7 @@ function measureDelay() {
 
 function draw() {
   drawNote();
+  if (home) home.hidden = !state.openId;
   if (state.settings) return;
   if (state.summary) {
     const { data, league, rosters } = state.summary;
@@ -184,11 +185,12 @@ export function renderLive(container) {
     }, wait);
   };
   const manualRefresh = () => { if (manual) return; manual = true; showing('busy', 'Refreshing…'); startedAt = Date.now(); state.eventsAt = 0; poller.now(); };
-  back.onclick = () => {
-    if (state.openId) { state.openId = null; state.summary = null; draw(); }
-    manualRefresh();
-  };
-  root.replaceChildren(el('div', 'toolbar', picker(), back), note, body);
+  back.onclick = manualRefresh; // stays on whatever game you're looking at
+  home = el('button', 'chip', 'Today');
+  home.title = 'Back to today’s game';
+  home.hidden = true;
+  home.onclick = () => { state.openId = null; state.summary = null; draw(); poller.now(); };
+  root.replaceChildren(el('div', 'toolbar', picker(), home, back), note, body);
   poller = makePoller(refresh, { busy });
   pullToRefresh(manualRefresh);
   setInterval(drawNote, 1000);

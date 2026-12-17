@@ -115,7 +115,7 @@ export function parseQuestion(question, ctx) {
   if (team) return teamQuery(q, team, t, { ctx, teams, ours });
 
   if (/\b(odds|probability|chances?|predict\w*|forecast|projections?|projected|will (they|the \w+|\w+) (win|make|beat|lose))\b/.test(t) && !first) {
-    return { ...q, intent: 'fact', topic: 'none', what: 'predictions', message: 'I don’t predict games, seasons or give odds. I can show records, streaks and past head-to-head results.', scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+    return { ...q, intent: 'fact', topic: 'none', what: 'predictions', message: 'I can’t predict seasons, and I couldn’t reach ESPN’s odds right now. I can show records, streaks and past head-to-head results.', scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
   }
 
   // A stat put together from other stats ("touchdowns per touch") comes before the ready-made ones.

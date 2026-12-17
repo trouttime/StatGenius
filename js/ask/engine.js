@@ -13,6 +13,7 @@ import { bioAnswer, defenderAnswer, rosterBio } from './bio.js';
 import { useTeamNames, schoolGrammar } from './describe.js';
 import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
+import { isOutlookQuestion, oddsAnswer } from './odds.js';
 
 const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
 
@@ -191,6 +192,11 @@ export function makeAsk(env) {
     async ask(question) {
       const managed = manageDefs(question, defs);
       if (managed) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: managed };
+      // Win-chance questions: the betting market and ESPN's FPI for the next game, when ESPN can be reached.
+      if (isOutlookQuestion(question.toLowerCase())) {
+        const answer = await oddsAnswer(question, env.followed()).catch(() => null);
+        if (answer) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer };
+      }
       let query = await parse(question);
       let readAs = null;
       // Only when the rules came up empty: let the optional on-device model reword it and try again.

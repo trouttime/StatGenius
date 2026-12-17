@@ -48,11 +48,12 @@ export function load(onProgress = () => {}) {
     let last = null;
     for (const m of MODELS) {
       try {
-        status = { state: 'loading', model: m.id, note: `Downloading the language model (about ${m.mb} MB, once).` };
+        status = { state: 'loading', model: m.id, note: isSaved() ? 'Turning on from the copy saved on this phone.' : `Downloading the language model (about ${m.mb} MB, once).` };
         engine = await webllm.CreateMLCEngine(m.id, {
           initProgressCallback: (r) => onProgress(r.progress ?? 0, r.text || status.note),
         });
         status = { state: 'ready', model: m.id, note: 'Extra understanding is on. Stat answers still come from the data.' };
+        markSaved(true);
         return engine;
       } catch (err) { last = err; engine = null; }
     }
@@ -68,6 +69,9 @@ export const ready = () => !!engine;
 // (iOS clears saved files now and then) the app just stays on the rules until the user chooses to download again.
 let warming = null;
 export const OPT_KEY = 'film-room-smart-mode';
+export const SAVED_KEY = 'film-room-smart-saved'; // set once the model has been downloaded to this phone
+export const isSaved = () => { try { return localStorage.getItem(SAVED_KEY) === '1'; } catch { return false; } };
+const markSaved = (on) => { try { on ? localStorage.setItem(SAVED_KEY, '1') : localStorage.removeItem(SAVED_KEY); } catch { /* ignore */ } };
 const optedIn = () => { try { return localStorage.getItem(OPT_KEY) === '1'; } catch { return false; } };
 export function wake() {
   if (engine || !gpuReady() || !optedIn()) return Promise.resolve(false);
@@ -83,6 +87,7 @@ export function wake() {
       }
       // The check worked and found nothing: the phone cleared it. Say "off" honestly instead of pretending.
       try { localStorage.removeItem(OPT_KEY); } catch { /* ignore */ }
+      markSaved(false);
     } catch { engine = null; }
     status = { state: 'off', model: null, note: '' };
     return false;

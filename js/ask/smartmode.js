@@ -19,14 +19,15 @@ export function smartModeRow(onChange = () => {}) {
       : s.state === 'loading' ? 'Smarter wording: loading…' : chosen && llm.gpuReady() ? 'Smarter wording: on (wakes when needed)' : 'Smarter wording: off';
     label.disabled = s.state === 'loading';
     note.textContent = !open && s.state === 'off' ? ''
-      : s.note || `Reads unusual wording and puts it in plain terms the app understands. One download of about ${MB} MB, kept on this phone. Numbers always come from the saved stats, never from the model.`;
+      : s.note || (llm.isSaved() ? 'Already saved on this phone, so turning it on is quick and uses no data.' : `Reads unusual wording and puts it in plain terms the app understands. One download of about ${MB} MB, kept on this phone. Numbers always come from the saved stats, never from the model.`);
     row.classList.toggle('on', s.state === 'ready');
+    if (llm.gpuReady()) go.textContent = llm.isSaved() ? 'Turn it on (already saved)' : `Download it (${MB} MB)`;
   };
 
   const start = async () => {
     try {
       await llm.load((frac, text) => {
-        llm.status.note = frac > 0 && frac < 1 ? `Downloading… ${Math.round(frac * 100)}%` : text || llm.status.note;
+        llm.status.note = frac > 0 && frac < 1 ? `${llm.isSaved() ? 'Loading' : 'Downloading'}… ${Math.round(frac * 100)}%` : llm.isSaved() ? 'Loading from this phone…' : text || llm.status.note;
         paint();
       });
       localStorage.setItem(KEY, '1');
@@ -45,7 +46,7 @@ export function smartModeRow(onChange = () => {}) {
     go.remove();
     start();
   };
-  const go = el('button', 'btn', llm.gpuReady() ? `Download it (${MB} MB)` : 'Not available on this browser');
+  const go = el('button', 'btn', llm.gpuReady() ? (llm.isSaved() ? 'Turn it on (already saved)' : `Download it (${MB} MB)`) : 'Not available on this browser');
   go.type = 'button';
   go.disabled = !llm.gpuReady();
   go.onclick = () => { go.remove(); start(); };

@@ -20,7 +20,7 @@ These still hold unless Hayden says otherwise:
 - Static **vanilla JS ES modules, no build step**, plain CSS, GitHub Pages.
 - Installable iPhone PWA, works offline.
 - No official team logos.
-- No betting or fantasy features (the app declines those questions).
+- No betting or fantasy features: the app declines parlays, picks, "should I bet" and fantasy. EXCEPTION (Hayden approved, Dec 17): win-chance questions show ESPN's posted betting line, moneyline-implied chances and ESPN FPI for the next game, read live from ESPN's game page (js/ask/odds.js). Information only, never advice.
 - **Every number must come from code operating on real data.** Nothing invented, nothing from a model.
 - Keep files under ~400 lines; don't rewrite whole files for small changes; update `PROGRESS.md`.
 
