@@ -12,7 +12,9 @@ export function parseBreakdown(t, { passing, runContext }) {
   const named = SIDES.filter(([, w]) => new RegExp(`\\b${w}\\b`).test(t));
   const by = /\b(by|per|each|every|across|breakdown|break down|split|broken down|splits)\b/.test(t);
   const make = (name, key, values) => ({ by: 'split', name: 'breakdown', title: name, values: values.map(([label, v]) => ({ label, filters: { [key]: v } })) });
-  if (named.length >= 2 || (by && /\b(direction|side|which way|where)\b/.test(t))) {
+  if (/\b(run pass (split|ratio|mix|balance)|pass run (split|ratio|mix)|play ?calling|run (vs|or|versus) pass|pass (vs|or|versus) run|how often (do|did|are) (they|\w+) (run|pass))\b/.test(t)) return make('play type', 'playType', [['Run', 'run'], ['Pass', 'pass']]);
+  const sideAsk = /\b(which|what) (side|way|direction)\b|\bwhere (are|is|do|does) (they|\w+) (run|running)\b/.test(t);
+  if (named.length >= 2 || sideAsk || (by && /\b(direction|side|which way|where)\b/.test(t))) {
     return make('direction', passing ? 'passLocation' : 'runLocation', named.length >= 2 ? named : SIDES);
   }
   if (by && /\b(quarters?)\b/.test(t)) return make('quarter', 'quarter', [['1st', 1], ['2nd', 2], ['3rd', 3], ['4th', 4]]);

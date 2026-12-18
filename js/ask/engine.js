@@ -12,6 +12,7 @@ import { customAnswer } from './custom/answer.js';
 import { manageDefs, expandDefs } from './custom/defs.js';
 import { bioAnswer, defenderAnswer, rosterBio } from './bio.js';
 import { useTeamNames, schoolGrammar, teamName } from './describe.js';
+import { gameAnswer } from './gamebook.js';
 import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
@@ -155,7 +156,7 @@ export function makeAsk(env) {
 
     if (q.intent === 'smart') {
       const team = q.subject?.kind === 'team' ? q.subject.id : player?.team || followed;
-      return smartAnswer(q, { store, meta, season, team, college, player });
+      return smartAnswer(q, { store, meta, season, team, college, player, live });
     }
 
     if (q.intent === 'team') {
@@ -169,6 +170,26 @@ export function makeAsk(env) {
     }
 
     const onNow = live?.state === 'in' && (!player || live.teams.includes(player.team));
+    if (q.intent === 'game') {
+      const team = subjectTeam || player?.team || followed;
+      let plays = []; let info = null;
+      if (live && live.teams.includes(team)) {
+        plays = live.plays;
+        info = { live: live.state === 'in', teams: live.scores.map((x) => x.code), scores: live.scores, period: live.period, clock: live.clock, defense: live.defense, ids: live.ids };
+      } else if (!meta.noData) {
+        const own = await store.shard(`teams/${team}_${season}`).catch(() => []);
+        const latest = [...own].sort((a, b) => a.week - b.week).at(-1);
+        if (latest) {
+          const other = latest.offense === team ? latest.defense : latest.offense;
+          const theirs = await store.shard(`teams/${other}_${season}`).catch(() => []);
+          const seen = new Set();
+          plays = [...own, ...theirs].filter((p) => p.gameId === latest.gameId && !seen.has(`${p.offense}|${p.quarter}|${p.clockSec}|${p.desc}`) && seen.add(`${p.offense}|${p.quarter}|${p.clockSec}|${p.desc}`));
+          info = { live: false, teams: [latest.away, latest.home] };
+        }
+      }
+      if (!info) return { headline: failed ? 'I couldn’t reach the live feed.' : 'I couldn’t find a current or recent game for that team.', notes: [], plays: [], empty: true };
+      return gameAnswer(q, plays, info);
+    }
     if (q.intent === 'fact' && q.topic === 'score') {
       if (!live) return { headline: failed ? 'I couldn’t reach the live feed.' : 'There’s no game in progress or finished in the last few days for that team.', notes: [], plays: [], empty: true };
       const [a, b] = live.scores;

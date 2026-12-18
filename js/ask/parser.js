@@ -2,6 +2,7 @@
 import { normalize } from './entities.js';
 import { parseFilters, parseSplits, parseBreakdown } from './filters.js';
 import { detectFact } from './facts/detect.js';
+import { detectGame } from './gamebook.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
@@ -97,6 +98,14 @@ export function parseQuestion(question, ctx) {
     const members = DIVISIONS[divNamed[3].replace(/\b\w+/g, (w) => (w.length === 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))] || [];
     const list = members.filter((c) => c !== (q.subject?.kind === 'team' ? q.subject.id : ctx.followed));
     if (list.length) { q.filters.opponent = list; q.subject ||= teamSubject(ctx.followed); }
+  }
+
+  // One game as it is being played: last play, who scored, this drive, box score, conversions...
+  const gameQ = detectGame(t);
+  if (gameQ) {
+    q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
+    gameQ.named = !!teams.length || !!first; gameQ.td = /\b(touchdown|td)s?\b/.test(t);
+    return { ...q, intent: 'game', game: gameQ, scope: { kind: 'game' }, words: { role: null, defense: false }, hasStatWords: true, compare: null, confidence: Math.max(q.confidence || 0, 0.9) };
   }
 
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.

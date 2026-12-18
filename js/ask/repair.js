@@ -35,6 +35,8 @@ export function repair(text, keep = null) {
   let t = ` ${text} `;
   for (const [re, to] of SLANG) t = t.replace(re, to);
   t = t.replace(FILLER, ' ');
+  // "yo whats who leads...", "ok so top 5 rushers": the real question starts later.
+  t = t.replace(/^\s*((yo|ok|okay|so|and|um|hmm|bruh|alright)\s+)+/, ' ').replace(/^\s*(what s|whats|what is|what are|wats)\s+(?=(who|whos|which|top|how|the top|best)\b)/, ' ');
   t = t.replace(/\b([a-z]{4,})\b/g, (w) => {
     if (SET.has(w) || keep?.has(w)) return w;
     const max = w.length >= 9 ? 2 : w.length >= 6 ? 1 : 0;

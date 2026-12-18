@@ -1768,6 +1768,156 @@
  {
   "q": "longest pass of the game",
   "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "what happened on the last play",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "who scored last",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "scoring summary",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "how many timeouts do the lions have left",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "lions drive right now",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "box score",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "how many sacks today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "lions time of possession today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "lions first downs today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "biggest play of the game",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "how many 4th down tries today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "3rd down conversions today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "who has a touchdown today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "when was the last lions touchdown",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "lions drives today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "when was the last time gibbs had 100 yards",
+  "expect": {
+   "intent": "lastTime"
+  }
+ },
+ {
+  "q": "who is goff throwing to the most today",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "goff passes to st brown today",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "lions run pass split today",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "which side are the lions running to today",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "how many 3 and outs do the lions have",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "lions average starting field position today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "biggest run today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "who has the longest catch today",
+  "expect": {
+   "intent": "game"
+  }
+ },
+ {
+  "q": "how many times have the lions gone no huddle today",
+  "expect": {
    "intent": "stat"
   }
  }
