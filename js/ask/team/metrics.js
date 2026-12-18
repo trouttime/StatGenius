@@ -35,12 +35,12 @@ const RANKY = /\b(per game|a game|allow\w*|give\w* up|given up|defense|defensive
 const m = (id, re, label, value, show, extra = {}) => ({ id, re, label, value, show, ...extra });
 
 export const METRICS = [
-  m('q1', /\b(1st quarter (points|scoring)|points (per game )?in (the )?1st quarter)\b/, '1st quarter points per game', quarters('q1'), one, { nfl: true, only: true }),
-  m('q4', /\b(4th quarter (points|scoring)|points (per game )?in (the )?4th quarter)\b/, '4th quarter points per game', quarters('q4'), one, { nfl: true, only: true }),
-  m('q2', /\b(2nd quarter (points|scoring)|points (per game )?in (the )?2nd quarter)\b/, '2nd quarter points per game', quarters('q2'), one, { nfl: true, only: true }),
-  m('q3', /\b(3rd quarter (points|scoring)|points (per game )?in (the )?3rd quarter)\b/, '3rd quarter points per game', quarters('q3'), one, { nfl: true, only: true }),
-  m('h1', /\b(1st half (points|scoring)|points (per game )?in (the )?1st half)\b/, '1st half points per game', quarters('q1', 'q2'), one, { nfl: true, only: true }),
-  m('h2', /\b(2nd half (points|scoring)|points (per game )?in (the )?2nd half)\b/, '2nd half points per game', quarters('q3', 'q4'), one, { nfl: true, only: true }),
+  m('q1', /\b(1st quarter (points|scoring)|points (scored )?(per game )?in (the )?1st quarter)\b/, '1st quarter points per game', quarters('q1'), one, { nfl: true, only: true }),
+  m('q4', /\b(4th quarter (points|scoring)|points (scored )?(per game )?in (the )?4th quarter)\b/, '4th quarter points per game', quarters('q4'), one, { nfl: true, only: true }),
+  m('q2', /\b(2nd quarter (points|scoring)|points (scored )?(per game )?in (the )?2nd quarter)\b/, '2nd quarter points per game', quarters('q2'), one, { nfl: true, only: true }),
+  m('q3', /\b(3rd quarter (points|scoring)|points (scored )?(per game )?in (the )?3rd quarter)\b/, '3rd quarter points per game', quarters('q3'), one, { nfl: true, only: true }),
+  m('h1', /\b(1st half (points|scoring)|points (scored )?(per game )?in (the )?1st half)\b/, '1st half points per game', quarters('q1', 'q2'), one, { nfl: true, only: true }),
+  m('h2', /\b(2nd half (points|scoring)|points (scored )?(per game )?in (the )?2nd half)\b/, '2nd half points per game', quarters('q3', 'q4'), one, { nfl: true, only: true }),
   m('third', /\b3rd downs? (conversions?( rate| percentage| percent)?|rate|percentage|efficiency|defense|offense)\b/, '3rd down conversion rate',
     over(key('d3c'), key('d3a'), 100), pct, { only: true }),
   m('fourth', /\b4th downs? (conversions?( rate| percentage| percent)?|rate|percentage|efficiency|defense|offense)\b/, '4th down conversion rate',
@@ -79,7 +79,7 @@ export const METRICS = [
     per(key('gry'), games), one, { needs: /\b(per game|a game|allow\w*|give\w* up|defense|rank\w*|which team|what team|team|offense|run game|ground game)\b/ }),
   m('pass', /\b(pass(ing)? yards?|pass(ing)? defense|pass(ing)? game|pass(ing)? offense|yards passing)\b/, 'net passing yards per game',
     per(key('npyds'), games), one, { needs: /\b(per game|a game|allow\w*|give\w* up|defense|rank\w*|which team|what team|team|offense|pass game|passing game)\b/ }),
-  m('fd', /\b1st downs?\b(?! and)/, 'first downs per game', per(key('fd'), games), one, { needs: /^(?!.*\b(carr|catch|target|touch|receiv|rush))/ }),
+  m('fd', /\b1st downs?\b(?! and)/, 'first downs per game', per(key('fd'), games), one, { needs: /^(?!.*\b(carr|catch|target|touch|receiv|rush|per play|on (1st|first) down))/ }),
   m('yards', /\b(total yards|total offense|yards allowed|total defense|best (offense|defense)|worst (offense|defense)|yards (given up|per game|a game)|(allows? |gives? up )?(the )?(fewest|most|least) (total )?yards(?! (per|after|from|on)))\b/, 'total yards per game',
     per(key('tyds'), games), one),
   m('ppg', /\b(scoring (offense|defense)|points?( per game| a game| allowed| scored)?)\b/, 'points per game', per(points, games), one,

@@ -135,4 +135,10 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
   - Record conditions: after a win/loss, won/lost by N+ (filters afterWin/afterLoss/marginWin/marginLoss, game-level and play-level via withHistory).
   - Shares: "pass rate on 1st down", "what percent of Goff's throws go deep", "how often Gibbs runs left" (js/ask/share.js, metric 'share').
   - Leaders without "who": "most targets on the team".
-- Still open: last meeting vs opponent, pass-defense rank, honest declines (double team, comeback, punting), CPOE MISSING claim, did-you-mean chips.
+- Round 3b (same day), all general families:
+  - Last meeting / series history / last N vs an opponent (lastN narrows by opponent first).
+  - Comeback (biggest deficit overcome in a win, comeback.js), sack rate (rates.js), record when a player hits a mark (recordwhen.js), "how many games over N yards".
+  - Weekday filter (Thursdays), 1st/2nd and N, "how much do they run", average win/loss margin, defense "give up per play".
+  - Honest declines: double teams, screens/RPOs, starting field position. CPOE removed from the missing list (it is in the data).
+  - STOPWORDS: punt/kick words and weekday names no longer match player names; no cross-league guess after a decline.
+  - "Try next" chips under answers (followups.js); tools/dev/ui_chips.py.

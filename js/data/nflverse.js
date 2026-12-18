@@ -49,7 +49,7 @@ export function conditions(g) {
   const hour = g.time ? Number(g.time.split(':')[0]) : null;
   return {
     roof: g.roof, surface: g.surface, tempF: g.temp, windMph: g.wind,
-    primetime: hour == null ? null : hour >= 19, stadium: g.stadium ?? null, month: g.date ? Number(g.date.slice(5, 7)) : null, division: !!g.div,
+    primetime: hour == null ? null : hour >= 19, stadium: g.stadium ?? null, month: g.date ? Number(g.date.slice(5, 7)) : null, weekday: g.date ? new Date(`${g.date}T12:00:00Z`).getUTCDay() : null, division: !!g.div,
     restDays: { [g.home]: g.hrest, [g.away]: g.arest },
     prevResult: g.prev || null, margin: g.hs == null || g.as == null ? null : { [g.home]: g.hs - g.as, [g.away]: g.as - g.hs },
   };

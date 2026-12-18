@@ -6,7 +6,7 @@ import { scopePhrase, filtersPhrase, filterLabel, theTeam, pct, plural } from '.
 export const WHAT = ['playType', 'passLength', 'passLocation', 'runLocation', 'runGap', 'explosive', 'touchdown', 'yardsMin', 'yardsMax'];
 // Metrics that already mean a rate of their own.
 const OWN_RATE = ['catchRate', 'rzTdRate', 'convRate', 'targetShare', 'rating', 'compPct', 'ypa', 'success', 'epaPerPlay', 'epa', 'cpoe', 'adot', 'yac'];
-const ASKS_SHARE = /\b(percent(age)?|share|rate|ratio|proportion|fraction|how often|how much of)\b/;
+const ASKS_SHARE = /\bhow much (do|does|did) .*\b(run|pass|throw)\b|\b(percent(age)?|share|rate|ratio|proportion|fraction|how often|how much of)\b/;
 export const askedShare = (t) => ASKS_SHARE.test(t);
 export const wantsShare = (q) => q.shareWord && !OWN_RATE.includes(q.metric) && WHAT.some((k) => k in q.filters);
 

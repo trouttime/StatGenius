@@ -20,7 +20,7 @@ const BIO = [
 const METRICS = [
   ['catchRate', /\bcatch (rate|percentage)\b/],
   ['rzTdRate', /\bred ?zone (td|touchdown|scoring) (rate|percentage|efficiency)\b/],
-  ['convRate', /\b(conversion (rate|percentage)|convert(ed|s|ing)?|conversions?)\b/],
+  ['convRate', /\b(conversion (rate|percentage)|convert(ed|s|ing)?|conversions?|(3rd|third|4th|fourth) down (rate|percentage|pct))\b/],
   ['targetShare', /\btarget share\b/], ['rating', /\b(passer rating|rating|qb rating)\b/], ['compPct', /\b(completion (percentage|rate|pct)|completion|comp percentage)\b/],
   ['ypa', /\b(yards per (attempt|pass)|ypa)\b/], ['avg', /\b(yards per (carry|rush|play)|ypc|average|avg)\b/],
   ['success', /\bsuccess( rate)?\b/], ['epaPerPlay', /\bepa (per|a) (play|carry|rush|dropback)\b/], ['epa', /\bepa\b/],
@@ -105,9 +105,9 @@ export function parseQuestion(question, ctx) {
   const smart = detectSmart(t, { first, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
-    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss'];
+    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
     Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => gameFilters.includes(k))));
-    if (['streak', 'starter', 'margin', 'overview'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
+    if (['streak', 'starter', 'margin', 'overview', 'comeback', 'sackRate'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
     return { ...q, intent: 'smart', smart, scope: f.scope, explicitScope: !!f.scope, words: { role: null, defense: false }, hasStatWords: true, compare: null };
   }
 
@@ -160,7 +160,7 @@ export function parseQuestion(question, ctx) {
   q.shareWord = askedShare(t);
   q.words.role = roleWords(t);
   q.perGame = /\b(per|a|each) game\b/.test(t);
-  q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giving up|given up)\b/.test(t);
+  q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giv(e|es|ing|en) up|surrender\w*)\b/.test(t);
 
   // Leader questions.
   const positionLeader = /\b(leading|top|best|lead|number one|no 1|primary|main|go to) (receiver|wideout|wr|rusher|runner|running back|rb|passer|quarterback|qb|target|scorer|tight end|te)s?\b/.test(t);
@@ -281,7 +281,7 @@ export function finalize(q, ctx) {
   if (q.metric === 'rzTdRate') delete q.filters.redZone;
   if (!q.scope) {
     const conditional = q.compare?.by === 'split' && q.compare.name !== 'half' && q.compare.name !== 'score' && q.compare.name !== 'side'
-      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss'].some((k) => k in q.filters);
+      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'].some((k) => k in q.filters);
     q.scope = conditional ? { kind: 'career' } : ctx.hasLive && q.intent === 'stat' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
   }
   if (q.intent !== 'leader' && !q.compare && wantsShare(q)) q.metric = 'share';

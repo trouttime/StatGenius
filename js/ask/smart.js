@@ -4,6 +4,9 @@ import { teamGames, recordAnswer } from './facts/games.js';
 import { teamAnswer } from './team/answer.js';
 import { pick } from './facts/stats.js';
 import { theTeam, plural, scopePhrase } from './describe.js';
+import { COMEBACK, comebackAnswer } from './comeback.js';
+import { SACK_RATE, sackRateAnswer } from './rates.js';
+import { readRecordWhen, recordWhenAnswer } from './recordwhen.js';
 
 const NUMBER = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10 };
 const num = (s) => Number(s) || NUMBER[s] || null;
@@ -15,7 +18,10 @@ const MISSING = [
     'Pressure isn’t marked play by play. Season and game totals are: try “Goff times pressured”.'],
   [/\b(man|zone) coverage\b|\bcover [0-4]\b/, 'coverage schemes', 'Coverage schemes aren’t in the data.'],
   [/\b(formation|personnel|pre ?snap motion|in motion|route tree|routes?)\b/, 'formations or routes', 'Formations and routes aren’t in the data.'],
-  [/\b(time to throw|separation|expected completion|cpoe)\b/, 'tracking data', 'Player-tracking numbers aren’t in the data.'],
+  [/\b(time to throw|separation|expected completion)\b/, 'tracking data', 'Player-tracking numbers aren’t in the data.'],
+  [/\b(double[- ]?team\w*|doubled|chipped|chip block\w*)\b/, 'double teams', 'Double teams and chip blocks aren’t marked play by play. Sacks, QB hits and pressures are.'],
+  [/\b(screen (pass|passes|plays?)|screens|tunnel screen|rpo|rpos|read option|bootleg|naked boot)\b/, 'play types like screens and RPOs', 'Screens, RPOs and bootlegs aren’t marked in the data. Pass and run direction and length are.'],
+  [/\b(starting field position|field position at the start|average start(ing)? (spot|position))\b/, 'starting field position', 'Where drives start isn’t computed here yet.'],
   [/\b(fantasy|snake draft|dfs|bet|betting|spread|parlay)\b/, 'fantasy or betting', 'No fantasy or betting.'],
 ];
 
@@ -26,6 +32,9 @@ export function missingData(t) {
 
 const STREAK = /\b(win(ning)? streak|los(e|ing) streak|streak|in a row|straight (wins|games|losses)|consecutive)\b/;
 const GAMES_WITH = [
+  // "how many games has Gibbs run for over 100 yards", "how many times has Goff thrown at least 3 touchdowns"
+  [/\bhow many (games|times) .*?(over|more than|at least|above|exceeding|with) (\d+)\+? ?(rushing |receiving |passing )?(yards|touchdowns|tds|catches|receptions|sacks|tackles|interceptions|carries|attempts|targets)\b/,
+    (m) => ({ n: Number(m[3]) + (/over|more than|above|exceeding/.test(m[2]) && m[5] === 'yards' ? 1 : 0), what: `${(m[4] || '').trim()} ${m[5]}`.trim() })],
   // "how many 100 yard rushing games", "300 yard passing games"
   [/\b(\d+)\+? ?[- ]?yard (rushing |receiving |passing )?games?\b/, (m) => ({ n: Number(m[1]), what: `${(m[2] || '').trim()} yards`.trim() })],
   // "games with 2 touchdowns", "games of 5+ catches"
@@ -36,7 +45,7 @@ const GAMES_WITH = [
   [/\bhow many times has \w+( \w+)? (rushed|thrown|caught|had) (for )?(\d+)\+? (yards|touchdowns)\b/, (m) => ({ n: Number(m[4]), what: m[5] })],
 ];
 
-const MARGIN = /\b(biggest|largest|worst|closest|narrowest) (win|loss|defeat|blowout|margin|victory)\b|\baverage (margin|point differential)\b|\bmargin of (victory|defeat)\b|\b(blowouts?|one score games?|close games?)\b/;
+const MARGIN = /\b(biggest|largest|worst|closest|narrowest) (win|loss|defeat|blowout|margin|victory)\b|\baverage (win(ning)? |loss |losing )?(margin|point differential)\b|\bmargin of (victory|defeat)\b|\baverage (win|victory|loss) margin\b|\b(blowouts?|one score games?|close games?)\b/;
 // How this app works things out, in its own words. Asked as "what is EPA" or "how is passer rating calculated".
 const GLOSSARY = [
   [/\b(epa|expected points added)\b/, 'EPA (expected points added)', 'How many points a play added compared with the average result from that spot, given down, distance and field position. Above zero helps the offense. The NFL numbers use nflverse’s model; college uses the play-by-play source’s own EPA.'],
@@ -64,9 +73,13 @@ export function detectSmart(t, { first, teams }) {
     if (hit) return { kind: 'define', title: hit[1], text: hit[2] };
   }
   if (!first && teams === 1 && (/\bhow (are|is|have|has) (the )?\w*( \w+)? ?(doing|looking|playing|going|been)\b/.test(t) || /\b(scouting report|overview|snapshot|team profile|season so far|state of the)\b/.test(t) || /^(the )?(detroit )?(lions|team|us|we)( stats| numbers| season)?( this (season|year))?$/.test(t.trim()))) return { kind: 'overview' };
+  if (!first && SACK_RATE.test(t)) return { kind: 'sackRate', said: t };
+  if (!first && COMEBACK.test(t)) return { kind: 'comeback', said: t };
   if (!first && MARGIN.test(t)) return { kind: 'margin', said: t };
   if (STREAK.test(t) && !first && (teams || true)) return { kind: 'streak', losing: /\b(los(e|ing|s)|lost|losses)\b/.test(t), longest: /\b(longest|best|most|record|ever|since)\b/.test(t), current: /\b(current|right now|now|in a row|straight|consecutive|active)\b/.test(t) };
   if (first) {
+    const rw = readRecordWhen(t);
+    if (rw) return { kind: 'recordWhen', ...rw, said: t };
     for (const [re, read] of GAMES_WITH) {
       const m = t.match(re);
       if (m) return { kind: 'gamesWith', ...read(m) };
@@ -150,11 +163,11 @@ function marginAnswer(q, { meta, team, season }) {
   } else if (/\b(worst|biggest|largest) (loss|defeat)\b/.test(t)) {
     const x = [...losses].sort((a, b) => diff(a) - diff(b))[0];
     headline = x ? `${label}’ worst loss ${when} was ${show(x)} (by ${-diff(x)}).` : `${label} haven’t lost ${when}.`;
-  } else if (/\baverage (margin|point differential)|margin of (victory|defeat)/.test(t)) {
-    const pool = /defeat/.test(t) ? losses : /victory/.test(t) ? wins : games;
+  } else if (/\baverage (win(ning)? |loss |losing )?(margin|point differential)|margin of (victory|defeat)|average (win|victory|loss) margin/.test(t)) {
+    const pool = /defeat|loss|losing/.test(t) ? losses : /victory|win/.test(t) ? wins : games;
     const avg = pool.length ? pool.reduce((a, x) => a + diff(x), 0) / pool.length : 0;
-    const word = /defeat/.test(t) ? 'loss' : /victory/.test(t) ? 'win' : 'game';
-    headline = pool.length ? `${label}’ average margin ${/defeat|victory/.test(t) ? `in ${word}s` : 'per game'} ${when} is ${avg > 0 ? '+' : ''}${avg.toFixed(1)} points.` : `${label} have no ${word}s ${when}.`;
+    const word = /defeat|loss|losing/.test(t) ? 'loss' : /victory|win/.test(t) ? 'win' : 'game';
+    headline = pool.length ? `${label}’ average margin ${/defeat|victory|loss|win/.test(t) ? `in ${word}s` : 'per game'} ${when} is ${avg > 0 ? '+' : ''}${avg.toFixed(1)} points.` : `${label} have no ${word === 'loss' ? 'losses' : 'wins'} ${when}.`;
   } else if (/\b(blowouts?)\b/.test(t)) {
     const big = games.filter((x) => Math.abs(diff(x)) >= 21);
     headline = `${label} have been in ${plural(big.length, 'game')} decided by 21 or more ${when}: ${big.filter((x) => x.result === 'W').length} wins, ${big.filter((x) => x.result === 'L').length} losses.`;
@@ -218,6 +231,9 @@ export async function smartAnswer(q, env) {
   if (q.smart.kind === 'overview') return overviewAnswer(q, env);
   if (q.smart.kind === 'streak') return streakAnswer(q, env);
   if (q.smart.kind === 'margin') return marginAnswer(q, env);
+  if (q.smart.kind === 'sackRate') return sackRateAnswer(q, env);
+  if (q.smart.kind === 'comeback') return comebackAnswer(q, env);
+  if (q.smart.kind === 'recordWhen') return recordWhenAnswer(q, env, counter, val);
   if (q.smart.kind === 'gamesWith') return gamesWithAnswer(q, env);
   return starterAnswer(q, env);
 }

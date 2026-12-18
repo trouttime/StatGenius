@@ -86,7 +86,7 @@ export function makeAsk(env) {
     let out = await read(question, sport, followed);
     // A college player asked about while following an NFL team (or the reverse): try the other league's names.
     const unsure = !out.q.subject || (out.q.subject.kind === 'player' && out.q.confidence < 0.8);
-    if (!named && unsure && !/\b(us|our|we)\b/.test(question.toLowerCase())) {
+    if (!named && unsure && out.q.topic !== 'none' && !/\b(us|our|we)\b/.test(question.toLowerCase())) {
       const other = sport === 'cfb' ? 'nfl' : 'cfb';
       try {
         const alt = await read(question, other, followed);

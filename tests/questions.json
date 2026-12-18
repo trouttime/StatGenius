@@ -1262,5 +1262,94 @@
     "playType": "pass"
    }
   }
+ },
+ {
+  "q": "how did the lions do against the chiefs last time",
+  "expect": {
+   "filters": {
+    "opponent": "KC"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "lions vs vikings last 5 games",
+  "expect": {
+   "filters": {
+    "opponent": "MIN"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "lions offense vs packers history",
+  "expect": {
+   "filters": {
+    "opponent": "GB"
+   }
+  }
+ },
+ {
+  "q": "lions record on thursday",
+  "expect": {
+   "filters": {
+    "weekday": 4
+   }
+  }
+ },
+ {
+  "q": "what does goff do on 4th and 1",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "down": 4,
+    "toGoMin": 1,
+    "toGoMax": 1
+   }
+  }
+ },
+ {
+  "q": "how much do the lions run on 1st and 10",
+  "expect": {
+   "metric": "share",
+   "filters": {
+    "down": 1,
+    "toGoMin": 10,
+    "toGoMax": 10,
+    "playType": "run"
+   }
+  }
+ },
+ {
+  "q": "lions biggest comeback",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "lions sack rate",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "lions record when goff throws 2 interceptions",
+  "expect": {
+   "intent": "smart",
+   "player": "Jared Goff"
+  }
+ },
+ {
+  "q": "how many games has gibbs run for over 100 yards",
+  "expect": {
+   "intent": "smart",
+   "player": "Jahmyr Gibbs"
+  }
+ },
+ {
+  "q": "lions screen passes",
+  "expect": {
+   "intent": "fact"
+  }
  }
 ]

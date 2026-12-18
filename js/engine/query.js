@@ -60,7 +60,7 @@ const TESTS = {
   windMin: (p, v) => p.windMph != null && p.windMph >= v,
   opponent: (p, v, side) => (side === 'defense' ? p.offense : p.defense) === v,
   division: (p) => p.division,
-  primetime: (p) => p.primetime === true,
+  primetime: (p) => p.primetime === true, weekday: (p, v) => p.weekday === v,
   month: (p, v) => p.month === v,
   afterBye: (p, v, side) => (p.restDays?.[side === 'defense' ? p.defense : p.offense] ?? 0) >= 13,
   playoffs: (p) => p.seasonType !== 'REG',
@@ -132,7 +132,10 @@ export function leaders(plays, stat, who) {
 }
 
 export function runQuery(plays, q, ctx) {
-  const scoped = applyScope(rolePlays(plays, q.subject, q.role), q.scope, ctx);
+  let base = rolePlays(plays, q.subject, q.role);
+  // "The last 5 games vs the Vikings" means the last five meetings, so the opponent narrows the games first.
+  if (q.scope.kind === 'lastN' && q.filters.opponent) base = applyFilters(base, { opponent: q.filters.opponent }, q.role);
+  const scoped = applyScope(base, q.scope, ctx);
   const list = applyFilters(scoped, q.filters, q.role);
   const line = statLine(list, q.role);
   return {

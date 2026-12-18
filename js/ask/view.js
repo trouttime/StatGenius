@@ -2,6 +2,7 @@
 import { el, fold, table, playList, card } from '../live/dom.js';
 import { smartModeRow } from './smartmode.js';
 import { getAsk } from './instance.js';
+import { followUps } from './followups.js';
 import { trackPrompt } from './trackprompt.js';
 import { interpretation } from './interpret.js';
 import { logMiss } from './misslog.js';
@@ -55,6 +56,15 @@ function answerCard(id, question, result, handlers) {
   }
   for (const n of answer.notes || []) body.push(el('p', 'note', n));
   body.push(trackPrompt(question, result, handlers.rerun));
+  const next = followUps(query, answer);
+  if (next.length) {
+    body.push(el('div', 'chips next', next.map((text) => {
+      const b = el('button', 'chip', text);
+      b.type = 'button';
+      b.onclick = () => handlers.ask(text);
+      return b;
+    })));
+  }
   if (answer.groups) answer.groups.forEach((g, i) => { if (g.plays.length) body.push(plays(`${id}-${i}`, g.plays, g.label)); });
   else if (answer.plays?.length) body.push(plays(`${id}-p`, answer.plays, 'Show plays'));
   return card(null, ...body);
@@ -83,6 +93,7 @@ export function renderAsk(root, { onScreen, teamKey }) {
     const id = replacing?.dataset.id || String(++count);
     const node = answerCard(id, question, result, {
       rerun: (query) => ask.rerun(query, { quiet: true }),
+      ask: (text) => submit(text),
       change: async (query) => {
         logMiss({ question, was: result.query, now: query, why: 'changed' });
         await work(async () => show(question, await ask.rerun(query), node));

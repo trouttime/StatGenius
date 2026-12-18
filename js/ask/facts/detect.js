@@ -55,7 +55,9 @@ export function detectFact(t, { subject, role }) {
   if (logStat) return { topic: 'log', stat: logStat, leader: LEADER.test(t) };
   if (role === 'defender') return { topic: 'log', stat: 'defense' };
 
-  if (/\b(did .*(win|lose|beat)|who won|final score|score of|what was the score|result)\b/.test(t)) return { topic: 'result' };
+  if (!/\d/.test(t) && /\b(last (time|meeting|matchup|game)|last played)\b/.test(t) && !/\b(did|do|does|has|have|had)\b.*\b(yards|touchdowns?|catches|carries|sacks?|interceptions?|score[sd]?)\b/.test(t) && /\b(vs|versus|against|beat|play(ed)?|face[sd]?|meet|met)\b/.test(t)) return { topic: 'result' };
+  if (/\b(did .*(win|lose|beat)|who won|final score|score of|what was the score|result)\b|\b(most recent (game|meeting|matchup))\b|\bwhen did .* last (play|face|meet)\b|\bhow did .* (do|fare|play|go) (against|vs|versus)\b/.test(t)) return { topic: 'result' };
+  if (/\b(history|series|head to head|h2h|all ?time)\b/.test(t) && !/\b(yards|touchdowns|catches|carries|rating)\b/.test(t)) return { topic: 'record' };
   if (/\b(record|wins|losses|how many games .*(won|lost))\b/.test(t)) return { topic: 'record' };
   if (/\b(points|ppg|scoring)\b/.test(t)) return { topic: 'points', allowed: /\b(allow\w*|give up|giving up|given up|defense|against them)\b/.test(t) };
   return null;

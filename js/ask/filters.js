@@ -52,6 +52,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\blast (\d+|two|three|four|five) games?\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
   on(/\blast (\d+|two|three|four|five) (weeks|matchups)\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
   on(/\b(last (week|weekend|night|sunday|monday|thursday|saturday)|yesterday|(his |their )?(most )?recent game|(this )?past (week|weekend)|last time out)\b/, () => { scope = { kind: 'lastN', n: 1 }; });
+  on(/\b(last (time|meeting|matchup)|last played|when did .* last (play|face|meet)|how did .* do against .* last time)\b/, () => { if (!/\d/.test(text)) scope = { kind: 'lastN', n: 1 }; });
   on(/\blast game\b/, () => { scope = { kind: 'lastN', n: 1 }; });
   on(/\b(lately|recently|of late)\b/, () => { scope = { kind: 'lastN', n: 3 }; });
   on(/\bsince (20\d\d)\b/, (m) => { scope = { kind: 'seasons', from: Number(m[1]) }; });
@@ -73,7 +74,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\bgoal to go\b/, () => { filters.goalToGo = true; });
   on(/\b3rd (and|&)? ?long\b/, () => { filters.down = 3; filters.toGoMin = 7; });
   on(/\b3rd (and|&)? ?short\b/, () => { filters.down = 3; filters.toGoMax = 3; });
-  on(/\b(3rd|4th) and (\d+)\b/, (m) => { filters.down = m[1] === '3rd' ? 3 : 4; filters.toGoMin = Number(m[2]); filters.toGoMax = Number(m[2]); });
+  on(/\b(1st|2nd|3rd|4th|first|second|third|fourth) and (\d+)\b/, (m) => { filters.down = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3 }[m[1]] || 4; filters.toGoMin = Number(m[2]); filters.toGoMax = Number(m[2]); });
   on(/\b([1-4])(st|nd|rd|th) (quarter|qtr)\b/, (m) => { filters.quarter = Number(m[1]); });
   on(/\b(1st|2nd) half\b/, (m) => { filters.half = m[1] === '1st' ? 1 : 2; });
   on(/\bovertime\b/, () => { filters.quarter = 5; });
@@ -93,6 +94,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(on the road|road games?|away games?|away from home)\b/, () => { filters.home = false; });
   on(/\b(on )?grass\b/, () => { filters.surface = 'grass'; });
   on(/\b(on )?turf\b/, () => { filters.surface = 'turf'; });
+  on(/\b(on|in|during) (a |the )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?( games?| night)?\b(?! (night|afternoon|morning) football)/, (m) => { filters.weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(m[3]); });
   on(/\b(prime ?time|night games?|under the lights)\b/, () => { filters.primetime = true; });
   on(/\b(in the )?division(al)?( games?)?\b/, () => { filters.division = true; });
   on(/\b(after (a |the )?bye)\b/, () => { filters.afterBye = true; });

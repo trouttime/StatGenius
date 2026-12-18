@@ -26,7 +26,7 @@ export function side(g, team) {
 const TESTS = {
   opponent: (s, v) => s.opp === v, home: (s, v) => s.home === v, week: (s, v) => s.g.week === v,
   month: (s, v) => Number(s.g.date?.slice(5, 7)) === v, holiday: (s, v) => isHoliday(s.g.date, v),
-  stadium: (s, v) => atStadium(s.g.stadium, v), primetime: (s) => Number(s.g.time?.split(':')[0]) >= 19,
+  stadium: (s, v) => atStadium(s.g.stadium, v), weekday: (s, v) => new Date(`${s.g.date}T12:00:00Z`).getUTCDay() === v, primetime: (s) => Number(s.g.time?.split(':')[0]) >= 19,
   roof: (s, v) => (v === 'indoor' ? ['dome', 'closed'] : ['outdoors', 'open']).includes(s.g.roof),
   surface: (s, v) => (v === 'grass') === /grass/.test(s.g.surface || ''), division: (s) => !!s.g.div,
   tempMax: (s, v) => s.g.temp != null && s.g.temp <= v, tempMin: (s, v) => s.g.temp != null && s.g.temp >= v,
