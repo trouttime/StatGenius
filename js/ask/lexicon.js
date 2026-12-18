@@ -24,7 +24,7 @@ export const NICKNAMES = {
   knight: 'David Montgomery', monty: 'David Montgomery', dmo: 'David Montgomery', hutch: 'Aidan Hutchinson', jamo: 'Jameson Williams',
 };
 
-export const STOPWORDS = new Set(`a an and sunday sunday monday tuesday wednesday thursday friday saturday sundays mondays thursdays punt punts punter punting kick kicks kickoff kickoffs return returns returner returners comeback comebacks field position are around as at attempt attempts average avg away back bad ball be been before
+export const STOPWORDS = new Set(`a an and leaders leader history ever greatest sunday sunday monday tuesday wednesday thursday friday saturday sundays mondays thursdays punt punts punter punting kick kicks kickoff kickoffs return returns returner returners comeback comebacks field position are around as at attempt attempts average avg away back bad ball be been before
 behind best better between big bomb bombs bye caps career carried carries carry catch catches caught center cold college
 compare compared completion completions conversion convert converted day deep defense degrees did do does doing dome down downs
 draft drafted drive end epa ever every explosive field first for from game games gain gained get gets getting give go goal good

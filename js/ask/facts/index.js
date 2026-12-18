@@ -1,6 +1,7 @@
 // Routes a fact question to the right source.
 import { recordAnswer, pointsAnswer, resultAnswer, nextAnswer, standingsAnswer, GAME_KEYS } from './games.js';
 import { filtersPhrase } from '../describe.js';
+import { historyFor } from '../history.js';
 import { playerLogAnswer, teamStatAnswer, leadersAnswer, playerStatKey, teamRecentAnswer } from './stats.js';
 import { salaryAnswer, injuryAnswer, fetchInjuries } from './people.js';
 
@@ -18,7 +19,11 @@ export async function factAnswer(q, env, { meta, season, player, team, college }
     try { return injuryAnswer(player, player?.team || team, await (env.injuries || fetchInjuries)()); } catch { return no('I couldn’t reach the injury report just now.'); }
   }
   if (meta.noData) return no('That needs the stats files, which aren’t built yet.');
-  const games = meta.games;
+  let games = meta.games;
+  if (['record', 'result', 'points'].includes(q.topic) && !player) {
+    const hist = await historyFor(q, env.store, meta, team);
+    if (hist) { games = hist.games; ctx.firstSeason = hist.first; }
+  }
   const own = player?.team || team;
   // A record or score can only be split by what a game has once: a filter about single plays would be ignored, so say so.
   if (['record', 'result', 'points'].includes(q.topic) && !player) {

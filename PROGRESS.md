@@ -142,3 +142,9 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
   - Honest declines: double teams, screens/RPOs, starting field position. CPOE removed from the missing list (it is in the data).
   - STOPWORDS: punt/kick words and weekday names no longer match player names; no cross-league guess after a decline.
   - "Try next" chips under answers (followups.js); tools/dev/ui_chips.py.
+
+## All-time history (Dec 17)
+- `seed/alltime_leaders.json`: career leader lists (Wikipedia, through week 14 of 2026). Copied to `data/history/leaders.json` by `tools/build_history.py`. Refresh the seed by hand later (or add a parser).
+- `data/history/games.json`: every game 1920-2009 (NFLelo for 1920-1998, nfldata 1999-2009), franchise codes are today's. `js/ask/history.js` joins it with `meta/games` when a team question says all time / ever / history / career.
+- `js/ask/alltime.js`: leaders and "where does X rank all time". Answers always say what the list covers.
+- Not done: player season stats before 2010 (nflverse has them from 1999), so team all-time stat leaders still start at 2010.

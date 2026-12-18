@@ -71,7 +71,7 @@ export function recordAnswer(q, games, team, ctx) {
   const sides = teamGames(games, team, q, ctx);
   if (!sides.length) return none(q, ctx, team);
   const all = tally(sides);
-  const bits = [['Home', sides.filter((x) => x.home)], ['Road', sides.filter((x) => !x.home)], ['Division', sides.filter((x) => x.g.div)]]
+  const bits = [['Home', sides.filter((x) => x.home)], ['Road', sides.filter((x) => !x.home)], ...(sides.some((x) => x.g.div === undefined) ? [] : [['Division', sides.filter((x) => x.g.div)]])]
     .filter(([, l]) => l.length).map(([k, l]) => `${k} ${tally(l).text}`);
   const pf = sides.reduce((a, x) => a + x.us, 0);
   const pa = sides.reduce((a, x) => a + x.them, 0);

@@ -1375,5 +1375,41 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "who has the most career passing yards ever",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "where does Goff rank all time in passing yards",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "all time sacks leader",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "top 5 all time receivers",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "best running back of all time",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "all time quarterbacks",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]

@@ -5,6 +5,8 @@ import { teamAnswer } from './team/answer.js';
 import { pick } from './facts/stats.js';
 import { theTeam, plural, scopePhrase } from './describe.js';
 import { COMEBACK, comebackAnswer } from './comeback.js';
+import { historyFor } from './history.js';
+import { readAllTime, allTimeAnswer } from './alltime.js';
 import { SACK_RATE, sackRateAnswer } from './rates.js';
 import { readRecordWhen, recordWhenAnswer } from './recordwhen.js';
 
@@ -70,6 +72,8 @@ const POSITION = { quarterback: 'QB', qb: 'QB', 'running back': 'RB', rb: 'RB', 
 const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|rb|tight end|te|wide receiver|wr)\b|\bwho (is|s) (the )?(\w+ )?(qb|quarterback)\b|\b(main|number one|no 1|primary|top|leading|best) (qb|quarterback|passer)\b/;
 
 export function detectSmart(t, { first, teams }) {
+  const alltime = readAllTime(t, { first, teams });
+  if (alltime) return { kind: 'allTime', ...alltime, said: t };
   if (!first && !teams && DEFINE.test(t) && !/\bas\b/.test(t)) {
     const hit = GLOSSARY.find(([re]) => re.test(t));
     if (hit) return { kind: 'define', title: hit[1], text: hit[2] };
@@ -115,10 +119,12 @@ function counter(kind, pos) {
 
 const val = (s, key) => (typeof key === 'function' ? key(s) : s[key] || 0);
 
-function streakAnswer(q, { meta, team, season }) {
+async function streakAnswer(q, { meta, team, season, store }) {
   const ctx = { season, firstSeason: meta.manifest.seasons[0] };
+  const hist = await historyFor(q, store, meta, team);
+  if (hist) ctx.firstSeason = hist.first;
   const scope = q.explicitScope && q.scope && ['season', 'seasons'].includes(q.scope.kind) ? q.scope : { kind: 'career' };
-  const games = teamGames(meta.games, team, { filters: q.filters, scope }, ctx);
+  const games = teamGames(hist?.games || meta.games, team, { filters: q.filters, scope }, ctx);
   if (!games.length) return { headline: `I have no finished games for ${theTeam(team, false)}.`, notes: [], plays: [], empty: true };
   const want = q.smart.losing ? 'L' : 'W';
   // Runs of the same result.
@@ -145,10 +151,12 @@ function streakAnswer(q, { meta, team, season }) {
   return { headline, line: plural(games.length, 'game'), notes: [other, 'Regular season and playoffs.'].filter(Boolean), plays: [] };
 }
 
-function marginAnswer(q, { meta, team, season }) {
+async function marginAnswer(q, { meta, team, season, store }) {
   const ctx = { season, firstSeason: meta.manifest.seasons[0] };
+  const hist = await historyFor(q, store, meta, team);
+  if (hist) ctx.firstSeason = hist.first;
   const scope = q.explicitScope && q.scope && ['season', 'seasons', 'lastN', 'career'].includes(q.scope.kind) ? q.scope : { kind: 'season', season };
-  const games = teamGames(meta.games, team, { filters: q.filters, scope }, ctx);
+  const games = teamGames(hist?.games || meta.games, team, { filters: q.filters, scope }, ctx);
   if (!games.length) return { headline: `I have no finished games for ${theTeam(team, false)} ${scopePhrase(scope, ctx)}.`, notes: [], plays: [], empty: true };
   const t = q.smart.said;
   const diff = (x) => x.us - x.them;
@@ -237,6 +245,7 @@ export async function smartAnswer(q, env) {
   if (q.smart.kind === 'overview') return overviewAnswer(q, env);
   if (q.smart.kind === 'streak') return streakAnswer(q, env);
   if (q.smart.kind === 'margin') return marginAnswer(q, env);
+  if (q.smart.kind === 'allTime') return allTimeAnswer(q, env);
   if (q.smart.kind === 'sackRate') return sackRateAnswer(q, env);
   if (q.smart.kind === 'comeback') return comebackAnswer(q, env);
   if (q.smart.kind === 'recordWhen') return recordWhenAnswer(q, env, counter, val);
