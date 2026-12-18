@@ -7,11 +7,13 @@ const STATS = '(yards|touchdowns|tds|catches|receptions|sacks|tackles|intercepti
 export const RECORD_WHEN = new RegExp(`\\b(record|win|wins|won|lose|lost|losses|undefeated|unbeaten)\\b.*\\b(when|if|in games (where|in which|with))\\b.*?(over |more than |at least |above )?(\\d+)\\+? ?(or more )?(rushing |receiving |passing )?${STATS}\\b`);
 
 // "the Lions record when Gibbs scores a touchdown", "do we win when Goff throws an interception": a single event, so a mark of 1.
-const ONCE = /\b(record|win|wins|won|lose|lost|losses)\b.*\b(when|if)\b.*\b(scores?|scored|has|had|catch(es)?|caught|throws?|threw|gets?|got|records?|rush(es)? for)\b (an? |one |at least one |a )?(touchdown|td|interception|pick|sack)\b/;
+const ONCE = /\b(record|win|wins|won|lose|lost|losses)\b.*\b(when|if)\b.*\b(scores?|scored|has|had|catch(es)?|caught|throws?|threw|gets?|got|records?|(runs?|ran|rush(es)?|scampers?) for)\b (an? |one |at least one |a )?(touchdown|td|interception|pick|sack)\b/;
 
 export function readRecordWhen(t) {
   const once = t.match(ONCE);
-  if (once) return { n: 1, what: once[7] === 'td' ? 'touchdowns' : once[7] === 'pick' ? 'interceptions' : `${once[7]}s` };
+  if (once && once[5]) return { n: 1, what: 'rushing touchdowns' };
+  if (once && /^(throws?|threw)$/.test(once[3]) && once[8] !== 'interception') return { n: 1, what: 'passing touchdowns' };
+  if (once) return { n: 1, what: once[8] === 'td' ? 'touchdowns' : once[8] === 'pick' ? 'interceptions' : `${once[8]}s` };
   const m = t.match(RECORD_WHEN);
   if (!m) return null;
   const strict = /over|more than|above/.test(m[4] || '') && /yards/.test(m[8]);

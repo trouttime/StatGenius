@@ -13,8 +13,8 @@ const nicksOf = (abbr) => NICK[abbr] || [TEAMS.find((t) => t.abbr === abbr)?.nam
 
 export function readContext(t, { first, teams, text } = {}) {
   if (!first || !CTX.test(text || t)) return null;
-  const stat = statOf(t);
-  if (!stat || !SEASON_KEY[stat]) return null;
+  const stat = statOf(t) || (/\b(league leaders?|leaders?)\b|\bcompare/.test(t) ? 'byPos' : null);
+  if (!stat || (stat !== 'byPos' && !SEASON_KEY[stat])) return null;
   // “1,800 yards” (commas are already stripped) names the bar; otherwise it is the player’s own season.
   const num = (t.match(/\b(\d{1,5})\+? ?(?:\w+ )?(yards?|yds|touchdowns?|tds?|receptions?|catches|sacks?|interceptions?|points)\b/) || [])[1];
   return { kind: 'context', stat, n: num ? Number(num) : null, since: Number((t.match(/\bsince (1[89]\d\d|20[0-2]\d)\b/) || [])[1]) || null, said: t };
@@ -39,7 +39,9 @@ const ord = (n) => `${n}${[, 'st', 'nd', 'rd'][(n % 100 >> 3) ^ 1 && n % 10] || 
 
 export async function contextAnswer(q, env) {
   const { store, meta, player } = env;
-  const { stat, since } = q.smart;
+  const { since } = q.smart;
+  const POSSTAT = { QB: 'passing_yards', RB: 'rushing_yards', FB: 'rushing_yards', WR: 'receiving_yards', TE: 'receiving_yards' };
+  const stat = q.smart.stat === 'byPos' ? (POSSTAT[player.pos] || 'sacks') : q.smart.stat;
   const label = LABEL[stat], key = SEASON_KEY[stat];
   const fail = (headline) => ({ headline, notes: [], plays: [], empty: true });
   const year = q.scope?.kind === 'season' ? q.scope.season : env.season;
@@ -64,7 +66,7 @@ export async function contextAnswer(q, env) {
   if (abbr) {
     const all = (await teamSeasons(stat, abbr, env, key)).filter((r) => !(r.season === year && r.name === name));
     const seen = [...new Map(all.map((r) => [`${r.name}${r.season}`, r])).values()].sort((a, b) => b.value - a.value || b.season - a.season);
-    mates = seen.filter((r) => r.name !== name);
+    mates = bar ? seen : seen.filter((r) => r.name !== name);
     selfBest = seen.find((r) => r.name === name) || null;
   }
   const teamReached = mates.filter((r) => r.value >= v).sort((a, b) => b.season - a.season);

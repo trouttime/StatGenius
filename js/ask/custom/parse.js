@@ -78,12 +78,14 @@ export function parseExpression(text) {
   const twin = t.match(/^ (.+?) - (.+?)((?: (?:in |for |during )?\d{4})?) $/);
   if (twin && twin[1].trim() === twin[2].trim()) { t = ` ${twin[1]}${twin[3]} `; spec.diff = true; }
 
+  // "rushing yards per attempt" counts carries, "passing yards per attempt" counts pass attempts.
+  t = t.replace(/\b(rush(?:ing)?|run(?:ning)?) (yards?|touchdowns?|tds?) (per|a|each) (rush )?(attempt|rush)\b/g, '$1 $2 per carry');
   const by = t.match(/\b(by season|each season|season by season|year by year|by year|every season|by game|game by game|week by week|by week)\b/);
   if (by) { spec.by = /game|week/.test(by[1]) ? 'game' : 'season'; t = t.replace(by[0], ' '); }
   if (/\b(on pace|pace|projected|projection)\b/.test(t)) { spec.pace = true; t = t.replace(/\b(on pace (for)?|pace (for|of)?|projected|projection)\b/g, ' '); }
 
   // Share of the team's total.
-  const share = t.match(/\b((percentage|percent|share) of (the |his |our |their )?(team|teams|offense|lions|squad)( total)?|(team|teams) share of)\b/)
+  const share = t.match(/\b((percentage|percent|share) of (the |his |our |their )?(team|teams|offense|lions|squad|(?!rushing|receiving|passing|total|his|their|the|our)[a-z]+(?= (rushing |receiving |passing |total )?(yards|carries|targets|touches|touchdowns|receptions|catches|attempts)))( total)?|(team|teams) share of)\b/)
     || t.match(/(?<!as a )\bshare of (?=(the )?(carries|targets|touches|touchdowns|yards|receptions)\b)/)
     || t.match(/\b(carry|rushing|rush|touchdown|yardage|yards|touch|reception|catch|opportunity) share\b/);
   if (share) {

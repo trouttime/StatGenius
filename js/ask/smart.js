@@ -120,6 +120,7 @@ export function detectSmart(t, { first, second, teams, text }) {
 function counter(kind, pos) {
   const k = kind.toLowerCase();
   const by = pos === 'QB' ? 'pass' : ['WR', 'TE'].includes(pos) ? 'rec' : 'rush';
+  if (/^(passing|rushing|receiving) (touchdown|td)/.test(k)) { const x = k.split(' ')[0]; return [{ passing: 'ptd', rushing: 'rtd', receiving: 'rectd' }[x], `${x} touchdowns`]; }
   if (/passing/.test(k)) return ['pyds', 'passing yards'];
   if (/receiving/.test(k)) return ['recyds', 'receiving yards'];
   if (/rushing/.test(k) && /yards/.test(k)) return ['ryds', 'rushing yards'];

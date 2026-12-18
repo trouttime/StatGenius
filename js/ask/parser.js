@@ -227,6 +227,8 @@ function custom(q, spec, t, { ctx, first, teams, ours }) {
   const leaders = /\b(who|whos|which|what (player|team|back|receiver|qb)|leaders?|leads?|rank\w*|top \d+)\b/.test(t);
   Object.assign(q, { intent: 'custom', spec, scope: f.scope, saidScope: !!f.scope, dir: f.dir, gap: f.gap, mode: leaders ? 'leaders' : 'value',
     league: /\b(nfl|league|which team|what team)\b/.test(t) || !!conferenceNamed(t), words: { role: roleWords(t), defense: false }, hasStatWords: true });
+  // "Kelce's share of Chiefs yards" names his own team, not an opponent.
+  if (spec.share && first && q.filters.opponent && !/\b(vs|versus|against|at)\b/.test(q.said)) delete q.filters.opponent;
   q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);
   q.role = q.subject ? inferRole(q) : null;
   q.side = q.subject?.kind !== 'player' && /\b(allow\w*|give\w* up|given up|defense|defensive|opponents)\b/.test(t) ? 'defense' : 'offense';

@@ -1602,5 +1602,35 @@
   "expect": {
    "intent": "fact"
   }
+ },
+ {
+  "q": "Kelce share of Chiefs receiving yards",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "Bills record when Allen runs for a touchdown",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "how does Goff compare to the league leader",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "is Patrick Mahomes the first to throw 5000 yards since 2022",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "Henry rushing yards per attempt",
+  "expect": {
+   "intent": "custom"
+  }
  }
 ]
