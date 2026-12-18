@@ -15,27 +15,29 @@ export function toSummaryPlay(p) {
   return { ...rest, priority: !!priority, start: spot(p.start), end: spot(p.end), teamParticipants: p.teamParticipants };
 }
 
-const allPlays = (drives) => [...(drives.previous || []), ...(drives.current ? [drives.current] : [])].flatMap((d) => d.plays || []);
+const allPlays = (drives) => [...new Set([...(drives.previous || []), ...(drives.current ? [drives.current] : [])])].flatMap((d) => d.plays || []);
 
 // Returns a copy of the summary with any plays it is missing added, scores and clock brought up to date.
-// `items` are play-by-play list items. `gap` is true when a play is missing that these items can't fill.
+// `items` are play-by-play list items. `gap` is true when the list holds more plays than the summary plus these items (the coin toss is allowed for).
 export function mergeCorePlays(summary, items, total = null) {
-  const copy = (d) => ({ ...d, plays: [...(d.plays || [])] });
+  // ESPN lists the drive in progress in both `previous` and `current`: keep one copy of each drive and point both at it.
+  const copies = new Map();
+  const copy = (d) => { if (!copies.has(d.id)) copies.set(d.id, { ...d, plays: [...(d.plays || [])] }); return copies.get(d.id); };
   const drives = { previous: (summary.drives?.previous || []).map(copy), current: summary.drives?.current ? copy(summary.drives.current) : null };
   const have = new Set(allPlays(drives).map((p) => p.id));
-  const fresh = items.filter((p) => !have.has(p.id)).sort((a, b) => num(a.sequenceNumber) - num(b.sequenceNumber));
-  if (!fresh.length) return { summary, added: 0, gap: total != null && have.size < total };
-  const find = (id) => [...drives.previous, drives.current].find((d) => d?.id === id);
+  // Plays with no drive (the coin toss) are not scrimmage plays; the summary already carries them.
+  const fresh = items.filter((p) => !have.has(p.id) && idIn(p.drive, 'drives')).sort((a, b) => num(a.sequenceNumber) - num(b.sequenceNumber));
+  if (!fresh.length) return { summary, added: 0, gap: total != null && have.size < total - 1 };
   for (const p of fresh) {
     const id = idIn(p.drive, 'drives');
-    let d = find(id);
+    let d = copies.get(id);
     if (!d) {
-      // A new drive: the one that was current is finished.
-      if (drives.current) drives.previous.push(drives.current);
       d = { id, description: '', team: { id: idIn(p.start?.team, 'teams') || p.start?.team?.id }, isScore: false, offensivePlays: 0, plays: [] };
+      copies.set(id, d);
+      drives.previous.push(d);
       drives.current = d;
     }
-    d.plays = [...d.plays, toSummaryPlay(p)];
+    d.plays.push(toSummaryPlay(p));
     if (p.scoringPlay) d.isScore = true;
   }
   const last = fresh.at(-1);
@@ -44,7 +46,7 @@ export function mergeCorePlays(summary, items, total = null) {
   const status = { ...comp.status, period: last.period?.number ?? comp.status.period, displayClock: last.clock?.displayValue ?? comp.status.displayClock };
   const header = { ...summary.header, competitions: [{ ...comp, competitors, status }, ...summary.header.competitions.slice(1)] };
   const out = { ...summary, drives, header };
-  return { summary: out, added: fresh.length, gap: total != null && allPlays(drives).length < total };
+  return { summary: out, added: fresh.length, gap: total != null && allPlays(drives).length < total - 1 };
 }
 
 // One fast poll. `last` is how many plays the list had last time, so only the page it ends on (and the next) is fetched:

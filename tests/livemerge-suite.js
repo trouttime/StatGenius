@@ -23,11 +23,18 @@ export async function run(load) {
   eq('original untouched', base.drives.previous.at(-1).plays.length, lastDrive.plays.length);
   // A play on a drive the summary hasn't got starts a new drive.
   const b = mergeCorePlays(base, [mk('9002', 1000000, '99999')]);
-  eq('new drive', [b.summary.drives.current?.id, b.summary.drives.current?.plays.length, b.summary.drives.previous.length], ['99999', 1, base.drives.previous.length]);
+  eq('new drive', [b.summary.drives.current?.id, b.summary.drives.current?.plays.length, b.summary.drives.previous.length], ['99999', 1, base.drives.previous.length + 1]);
   // Nothing of the list's extra fields leaks into the summary shape.
   eq('trimmed', Object.keys(toSummaryPlay(mk('1', 1, 'd'))).includes('participants'), false);
   // A gap is flagged when the list says there are more plays than we hold.
   eq('gap flagged', mergeCorePlays(base, [mk('9003', 1000001, lastDrive.id)], 9999).gap, true);
+  // A play with no drive (coin toss) never makes a drive.
+  const c = mergeCorePlays(base, [mk('9004', 5, 'x', { drive: undefined })]);
+  eq('driveless play ignored', [c.added, c.summary.drives.previous.length], [0, base.drives.previous.length]);
+  // The drive in progress listed in both previous and current stays one drive and takes the new play once.
+  const live = { ...base, drives: { previous: base.drives.previous, current: base.drives.previous.at(-1) } };
+  const d = mergeCorePlays(live, [mk('9005', 999999, lastDrive.id)]);
+  eq('shared drive stays shared', [d.summary.drives.previous.length, d.summary.drives.previous.at(-1) === d.summary.drives.current, d.summary.drives.current.plays.length], [base.drives.previous.length, true, lastDrive.plays.length + 1]);
   // Tail polling: a fake play list of 21 plays, 8 to a page.
   const calls = [];
   const fake = async (url) => {
