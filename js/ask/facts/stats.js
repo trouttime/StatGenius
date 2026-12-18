@@ -11,6 +11,7 @@ export const points = (s) => 6 * (n(s, 'rtd') + n(s, 'rectd') + n(s, 'sttd') + n
 
 // stat → { columns: [label, fn(rows)], sentence(rows) }
 const LOGS = {
+  turnovers: { cols: [['INT', (r) => sum(r, 'int')], ['Fum lost', (r) => sum(r, 'fuml')], ['Total', (r) => sum(r, 'int') + sum(r, 'fuml')]], say: (r) => `has ${plural(sum(r, 'int') + sum(r, 'fuml'), 'turnover')} (${sum(r, 'int')} interceptions, ${plural(sum(r, 'fuml'), 'fumble')} lost)` },
   fumbles: { cols: [['Fumbles', (r) => sum(r, 'fum')], ['Lost', (r) => sum(r, 'fuml')]], say: (r) => `has ${plural(sum(r, 'fum'), 'fumble')} (${sum(r, 'fuml')} lost)` },
   penalties: { cols: [['Penalties', (r) => sum(r, 'pen')], ['Yards', (r) => sum(r, 'penyds')]], say: (r) => `has ${plural(sum(r, 'pen'), 'penalty', 'penalties')}${sum(r, 'penyds') ? ` for ${sum(r, 'penyds')} yards` : ''}` },
   fg: { cols: [['FG', (r) => `${sum(r, 'fgm')}/${sum(r, 'fga')}`], ['Long', (r) => max(r, 'fglong') || '—'], ['XP', (r) => `${sum(r, 'xpm')}/${sum(r, 'xpa')}`]], say: (r) => `is ${sum(r, 'fgm')} of ${sum(r, 'fga')} on field goals, long of ${max(r, 'fglong') || '—'}` },

@@ -1,5 +1,6 @@
 // Routes a fact question to the right source.
-import { recordAnswer, pointsAnswer, resultAnswer, nextAnswer, standingsAnswer } from './games.js';
+import { recordAnswer, pointsAnswer, resultAnswer, nextAnswer, standingsAnswer, GAME_KEYS } from './games.js';
+import { filtersPhrase } from '../describe.js';
 import { playerLogAnswer, teamStatAnswer, leadersAnswer, playerStatKey, teamRecentAnswer } from './stats.js';
 import { salaryAnswer, injuryAnswer, fetchInjuries } from './people.js';
 
@@ -19,6 +20,11 @@ export async function factAnswer(q, env, { meta, season, player, team, college }
   if (meta.noData) return no('That needs the stats files, which aren’t built yet.');
   const games = meta.games;
   const own = player?.team || team;
+  // A record or score can only be split by what a game has once: a filter about single plays would be ignored, so say so.
+  if (['record', 'result', 'points'].includes(q.topic) && !player) {
+    const bad = Object.keys(q.filters || {}).filter((k) => !GAME_KEYS.includes(k) && k !== 'playType' && k !== 'team');
+    if (bad.length) return no(`I can’t split ${q.topic === 'points' ? 'points' : 'a record'} ${filtersPhrase(Object.fromEntries(bad.map((k) => [k, q.filters[k]])))} yet. Records can be split by home or road, opponent, month, weekday, division, playoffs, rest and weather.`);
+  }
   if (q.topic === 'record') return recordAnswer(q, games, team, ctx);
   if (q.topic === 'result') return resultAnswer(q, games, team, ctx);
   if (q.topic === 'next') return nextAnswer(q, games, own, ctx);

@@ -22,7 +22,9 @@ const MISSING = [
   [/\b(double[- ]?team\w*|doubled|chipped|chip block\w*)\b/, 'double teams', 'Double teams and chip blocks aren’t marked play by play. Sacks, QB hits and pressures are.'],
   [/\b(screen (pass|passes|plays?)|screens|tunnel screen|rpo|rpos|read option|bootleg|naked boot)\b/, 'play types like screens and RPOs', 'Screens, RPOs and bootlegs aren’t marked in the data. Pass and run direction and length are.'],
   [/\b(starting field position|field position at the start|average start(ing)? (spot|position))\b/, 'starting field position', 'Where drives start isn’t computed here yet.'],
-  [/\b(fantasy|snake draft|dfs|bet|betting|spread|parlay)\b/, 'fantasy or betting', 'No fantasy or betting.'],
+  [/\b(wins? (do|does) .* need|need to (make|clinch)|clinch\w*|playoff (picture|odds|chances|scenarios?)|magic number|tiebreakers?)\b/, 'playoff scenarios', 'Scenarios and tiebreakers aren’t worked out. The standings and the record are.'],
+  [/\b(vs|against|beat|beats) (teams )?(over|above|under|below) \.?500\b|\b(winning|losing) (teams|records?)\b/, 'records against winning or losing teams', 'Opponent records at the time of each game aren’t worked out here yet.'],
+  [/\b(against the spread|ats|covers?|cover the spread|point spread|over under|parlay|snake draft|dfs|fantasy)\b/, 'fantasy or betting records', 'Past betting records and fantasy advice aren’t covered. For this week’s odds, ask “Lions win probability this week”.'],
 ];
 
 export function missingData(t) {
@@ -45,7 +47,7 @@ const GAMES_WITH = [
   [/\bhow many times has \w+( \w+)? (rushed|thrown|caught|had) (for )?(\d+)\+? (yards|touchdowns)\b/, (m) => ({ n: Number(m[4]), what: m[5] })],
 ];
 
-const MARGIN = /\b(biggest|largest|worst|closest|narrowest) (win|loss|defeat|blowout|margin|victory)\b|\baverage (win(ning)? |loss |losing )?(margin|point differential)\b|\bmargin of (victory|defeat)\b|\baverage (win|victory|loss) margin\b|\b(blowouts?|one score games?|close games?)\b/;
+const MARGIN = /\b(biggest|largest|worst|closest|narrowest) (win|loss|defeat|blowout|margin|victory)\b|\baverage (win(ning)? |loss |losing )?(margin|point differential)\b|\bmargin of (victory|defeat)\b|\baverage (win|victory|loss) margin\b|\b(blowouts?|one (score|possession) games?|close games?|shut ?outs?|shut out)\b|\b(biggest|worst|largest) \w+ (loss|defeat)\b/;
 // How this app works things out, in its own words. Asked as "what is EPA" or "how is passer rating calculated".
 const GLOSSARY = [
   [/\b(epa|expected points added)\b/, 'EPA (expected points added)', 'How many points a play added compared with the average result from that spot, given down, distance and field position. Above zero helps the offense. The NFL numbers use nflverse’s model; college uses the play-by-play source’s own EPA.'],
@@ -145,7 +147,7 @@ function streakAnswer(q, { meta, team, season }) {
 
 function marginAnswer(q, { meta, team, season }) {
   const ctx = { season, firstSeason: meta.manifest.seasons[0] };
-  const scope = q.explicitScope && q.scope && ['season', 'seasons', 'lastN'].includes(q.scope.kind) ? q.scope : { kind: 'season', season };
+  const scope = q.explicitScope && q.scope && ['season', 'seasons', 'lastN', 'career'].includes(q.scope.kind) ? q.scope : { kind: 'season', season };
   const games = teamGames(meta.games, team, { filters: q.filters, scope }, ctx);
   if (!games.length) return { headline: `I have no finished games for ${theTeam(team, false)} ${scopePhrase(scope, ctx)}.`, notes: [], plays: [], empty: true };
   const t = q.smart.said;
@@ -160,7 +162,7 @@ function marginAnswer(q, { meta, team, season }) {
   if (/\b(closest|narrowest)\b/.test(t)) {
     const x = [...games].sort((a, b) => Math.abs(diff(a)) - Math.abs(diff(b)))[0];
     headline = `${label}’ closest game ${when} was ${show(x)}.`;
-  } else if (/\b(worst|biggest|largest) (loss|defeat)\b/.test(t)) {
+  } else if (/\b(worst|biggest|largest) (\w+ )?(loss|defeat)\b/.test(t)) {
     const x = [...losses].sort((a, b) => diff(a) - diff(b))[0];
     headline = x ? `${label}’ worst loss ${when} was ${show(x)} (by ${-diff(x)}).` : `${label} haven’t lost ${when}.`;
   } else if (/\baverage (win(ning)? |loss |losing )?(margin|point differential)|margin of (victory|defeat)|average (win|victory|loss) margin/.test(t)) {
@@ -168,10 +170,14 @@ function marginAnswer(q, { meta, team, season }) {
     const avg = pool.length ? pool.reduce((a, x) => a + diff(x), 0) / pool.length : 0;
     const word = /defeat|loss|losing/.test(t) ? 'loss' : /victory|win/.test(t) ? 'win' : 'game';
     headline = pool.length ? `${label}’ average margin ${/defeat|victory|loss|win/.test(t) ? `in ${word}s` : 'per game'} ${when} is ${avg > 0 ? '+' : ''}${avg.toFixed(1)} points.` : `${label} have no ${word === 'loss' ? 'losses' : 'wins'} ${when}.`;
-  } else if (/\b(blowouts?)\b/.test(t)) {
+  } else if (/\bshut ?outs?|shut out\b/.test(t)) {
+    const mine = games.filter((x) => x.us === 0);
+    const theirs = games.filter((x) => x.them === 0);
+    headline = `${label} have been shut out ${plural(mine.length, 'time')} and have shut out opponents ${plural(theirs.length, 'time')} ${when}.`;
+  } else if (/\b(blowouts?)\b/.test(t) && !/\b(loss|defeat)\b/.test(t)) {
     const big = games.filter((x) => Math.abs(diff(x)) >= 21);
     headline = `${label} have been in ${plural(big.length, 'game')} decided by 21 or more ${when}: ${big.filter((x) => x.result === 'W').length} wins, ${big.filter((x) => x.result === 'L').length} losses.`;
-  } else if (/\b(one score|close)\b/.test(t)) {
+  } else if (/\b(one (score|possession)|close)\b/.test(t)) {
     const close = games.filter((x) => Math.abs(diff(x)) <= 8);
     headline = `${label} are ${tallyText(close)} in one-score games (8 points or fewer) ${when}.`;
   } else {

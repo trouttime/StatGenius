@@ -1351,5 +1351,29 @@
   "expect": {
    "intent": "fact"
   }
+ },
+ {
+  "q": "lions overtime record",
+  "expect": {
+   "intent": "fact"
+  }
+ },
+ {
+  "q": "goff turnovers",
+  "expect": {
+   "player": "Jared Goff"
+  }
+ },
+ {
+  "q": "who caught the most passes for the lions",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "how many times have the lions been shut out",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]

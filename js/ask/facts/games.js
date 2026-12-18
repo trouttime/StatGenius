@@ -36,6 +36,8 @@ const TESTS = {
 };
 
 // A team's finished games that match the question, oldest first.
+export const GAME_KEYS = Object.keys(TESTS);
+
 export function teamGames(games, team, q, ctx) {
   let list = [...games.values()].filter((g) => (g.home === team || g.away === team) && played(g)).sort(byDate);
   // How the team did the game before, across seasons, so "after a loss" works for week 1 as well.
