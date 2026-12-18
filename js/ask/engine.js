@@ -1,4 +1,5 @@
 import { teamAnswer } from './team/answer.js';
+import { histAnswer } from './histstats.js';
 import { smartAnswer } from './smart.js';
 // The whole Ask pipeline: parse, apply follow-up context, pick the league, compute the answer.
 import { SCHOOLS, removed } from '../data/schools.js';
@@ -141,6 +142,13 @@ export function makeAsk(env) {
     if (q.intent !== 'bio' && removed.has(conf) && !(q.scope.kind === 'game' && live?.state === 'in')) {
       return { headline: `${conf} history was removed to save space. Live games still work.`, notes: [], plays: [], empty: true };
     }
+
+    // Retired players, seasons before 2010 and careers that began before 2010 come from the older season lines.
+    if (player && !college && !meta.noData && (q.intent === 'stat' || (q.intent === 'fact' && q.topic === 'log'))) {
+      const old = await histAnswer(q, { store, meta, player, firstSeason });
+      if (old) return old;
+    }
+    if (player?.leaderOnly) return { headline: `I only have ${player.name}’s career totals on the all-time lists, nothing game by game.`, notes: ['Season lines start in 1999.'], plays: [], empty: true };
 
     if (q.intent === 'smart') {
       const team = q.subject?.kind === 'team' ? q.subject.id : player?.team || followed;

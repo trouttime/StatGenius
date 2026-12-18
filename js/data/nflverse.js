@@ -64,10 +64,28 @@ export function makeStore(read, base = 'data') {
     const v = `?v=${encodeURIComponent(manifest.built)}`;
     const names = base === 'data' ? ['games', 'players', 'ep_table'] : ['games', 'players'];
     const [games, players, ep = null] = await Promise.all(names.map((n) => read(`${base}/meta/${n}.json${v}`)));
+    // Players from 1999-2009 who never appear in the play-by-play, so retired stars can still be found by name.
+    const old = base === 'data' ? await read(`${base}/history/players.json${v}`).catch(() => null) : null;
+    const known = new Set(players.rows.map((r) => r[0]));
+    const retired = old ? toObjects(old).filter((p) => !known.has(p.id)).map((p) => ({ ...p, hist: true, vol: 0, teams: [], jersey: null, exp: 0 })) : [];
+    // Career leaders from earlier eras who have no season lines here: findable by name, answered from the leader lists.
+    const lead = base === 'data' ? await read(`${base}/history/leaders.json${v}`).catch(() => null) : null;
+    const have = new Set([...players.rows.map((r) => r[1]), ...retired.map((p) => p.name)].map((n) => String(n).toLowerCase().replace(/[^a-z]/g, '')));
+    const gone = new Map();
+    for (const raw of Object.values(lead?.lists || {})) {
+      for (const row of raw.split(';')) {
+        const [, name, , , pos] = row.split('|');
+        const key = String(name).toLowerCase().replace(/[^a-z]/g, '');
+        if (!name || have.has(key) || gone.has(key)) continue;
+        const [first, ...rest] = name.split(' ');
+        gone.set(key, { id: `L:${name}`, name, first, lname: rest.join(' ') || first, pos: pos || null, team: null, last: 0, hist: true, leaderOnly: true, vol: 0, teams: [], jersey: null, exp: 0 });
+      }
+    }
+    retired.push(...gone.values());
     return {
       manifest, version: v, ep,
       games: withHistory(new Map(toObjects(games).map((g) => [g.id, g]))),
-      players: toObjects(players),
+      players: [...toObjects(players), ...retired],
     };
   }
   const files = new Map();

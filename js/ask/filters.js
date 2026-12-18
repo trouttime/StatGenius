@@ -55,10 +55,13 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(last (time|meeting|matchup)|last played|when did .* last (play|face|meet)|how did .* do against .* last time)\b/, () => { if (!/\d/.test(text)) scope = { kind: 'lastN', n: 1 }; });
   on(/\blast game\b/, () => { scope = { kind: 'lastN', n: 1 }; });
   on(/\b(lately|recently|of late)\b/, () => { scope = { kind: 'lastN', n: 3 }; });
-  on(/\bsince (20\d\d)\b/, (m) => { scope = { kind: 'seasons', from: Number(m[1]) }; });
+  on(/\bsince (19[2-9]\d|20\d\d)\b/, (m) => { scope = { kind: 'seasons', from: Number(m[1]) }; });
   on(/\b(this (year|season)|on the (year|season))\b/, () => { scope = { kind: 'season', season }; });
   on(/\b(last (year|season))\b/, () => { scope = { kind: 'season', season: season - 1 }; });
   on(/\b(in |during )?(20[12]\d)\b/, (m) => { scope = { kind: 'season', season: Number(m[2]) }; });
+  // Seasons before 2010 (the lists and season lines go back to 1999 for players, 1920 for games). Needs "in", "during" or similar so a number like 2000 yards stays a stat.
+  on(/\b(?:in|during|of|for|from|back in|the) (19[2-9]\d|200\d)\b(?! (?:rushing |receiving |passing |total )?(?:yards?|yds|touchdowns?|tds?|receptions?|catches|sacks?|carries|points|attempts|targets|tackles|interceptions))/, (m) => { scope = { kind: 'season', season: Number(m[1]) }; });
+  on(/\b(?:19[2-9]\d|200\d) (?:season|campaign)\b/, (m) => { scope = { kind: 'season', season: Number(m[0].slice(0, 4)) }; });
   on(/\b(career|all time|ever|lifetime)\b/, () => { scope = { kind: 'career' }; });
   on(/\bas a (lion|detroit lion)\b/, () => { scope = { kind: 'career' }; filters.team = 'DET'; });
 

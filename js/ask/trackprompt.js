@@ -20,7 +20,7 @@ export function trackPrompt(question, result, rerun) {
       addTracked(question.replace(/\b(this|last) (season|year)\b|\bcareer\b|\bsince 20\d\d\b/gi, '').replace(/\s+/g, ' ').trim(), result.query);
       paint();
     };
-    box.replaceChildren(btn, msg ? el('p', 'note', msg) : null);
+    box.replaceChildren(...[btn, msg ? el('p', 'note', msg) : null].filter(Boolean));
   };
   paint();
   return box;

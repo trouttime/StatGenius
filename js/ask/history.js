@@ -8,7 +8,7 @@ const cache = new WeakMap();
 export async function historyFor(q, store, meta, team) {
   const scope = q.scope || {};
   const first = meta.manifest.seasons[0];
-  const wants = WANTS_HISTORY.test(q.said || '') || (scope.kind === 'seasons' && scope.from < first);
+  const wants = WANTS_HISTORY.test(q.said || '') || (scope.kind === 'seasons' && scope.from < first) || (scope.kind === 'season' && scope.season < first);
   if (!wants || meta.noData) return null;
   let all = cache.get(meta);
   if (!all) {

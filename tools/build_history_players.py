@@ -13,7 +13,7 @@ FIRST, LAST = 1999, 2009
 def build_history_players(out, cache):
     rows = []
     for s in range(FIRST, LAST + 1):
-        d = pd.read_csv(fetch(f"{REL}/stats_player/stats_player_regpost_{s}.csv", cache))
+        d = pd.read_csv(fetch(f"{REL}/stats_player/stats_player_reg_{s}.csv", cache))
         d = d[d.season_type == "REG"]
         for r in d.to_dict("records"):
             pid = r.get("player_id")
@@ -29,6 +29,19 @@ def build_history_players(out, cache):
     if len(rows) < 10000:
         sys.exit(f"history players look wrong ({len(rows)}); not publishing")
     write(f"{out}/history/seasons.json", {"cols": ["id", "name", "pos", "team", "season", "stats"], "rows": rows})
+    # A directory of everyone in those seasons, so the app can find retired players by name.
+    seen = {}
+    for pid, name, pos, team, season, _ in rows:
+        if not name:
+            continue
+        r = seen.setdefault(pid, [pid, name, pos, team, season])
+        if season >= r[4]:
+            r[2], r[3], r[4] = pos or r[2], team, season
+    people = []
+    for pid, name, pos, team, last in seen.values():
+        first, _, lname = name.partition(" ")
+        people.append([pid, name, first, lname or first, pos, team, last])
+    write(f"{out}/history/players.json", {"cols": ["id", "name", "first", "lname", "pos", "team", "last"], "rows": people})
     print("history players", len(rows), flush=True)
 
 
