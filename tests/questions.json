@@ -1740,5 +1740,35 @@
   "expect": {
    "intent": "stat"
   }
+ },
+ {
+  "q": "whats the lions score",
+  "expect": {
+   "intent": "fact"
+  }
+ },
+ {
+  "q": "top 5 rushers in the nfl",
+  "expect": {
+   "intent": "fact"
+  }
+ },
+ {
+  "q": "who is leading the nfl in rushing",
+  "expect": {
+   "intent": "fact"
+  }
+ },
+ {
+  "q": "who caught the most passes in the game",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "longest pass of the game",
+  "expect": {
+   "intent": "stat"
+  }
  }
 ]

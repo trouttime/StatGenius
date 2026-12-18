@@ -32,8 +32,18 @@ function gameLeaderRewrite(t) {
   return `${stripped.replace(/\s+/g, ' ').trim()} who is the leading ${hit[0]}${PAST.test(t) ? '' : ' in the game today'}`.replace(/^\s+/, '');
 }
 
+// "Who is leading the NFL in rushing", "top 5 rushers in the league": the league leaderboard, said the way the leaderboard is asked for.
+const LEAGUE_STAT = [[/^(rush(ers?|ing)|running backs?|rbs?)$/, 'rushing yards'], [/^(receiv(ers?|ing)|wrs?|wide receivers?|tight ends?)$/, 'receiving yards'], [/^(passers?|passing|quarterbacks?|qbs?)$/, 'passing yards'], [/^(sackers|pass rushers?)$/, 'sacks']];
+function leagueRewrite(t) {
+  let m = t.match(/^(?:who is|who s|whos|who) (?:currently )?(?:leading|leads?|the leader of|top in) (?:the )?(?:nfl|league)(?: in)? (?:the )?(.+?)(?: this season| so far| in 20\d\d)?$/);
+  if (!m) m = t.match(/^top (?:\d+ )?(.+?) in the (?:nfl|league)$/);
+  if (!m) return t;
+  const stat = LEAGUE_STAT.find(([re]) => re.test(m[1]))?.[1] || m[1];
+  return `who leads the nfl in ${stat}`;
+}
+
 export function normalize(text) {
-  return leaderRewrite(gameLeaderRewrite(normalizeRaw(repair(String(text).toLowerCase()))));
+  return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(repair(String(text).toLowerCase())))));
 }
 
 function normalizeRaw(text) {

@@ -11,7 +11,7 @@ import { factAnswer } from './facts/index.js';
 import { customAnswer } from './custom/answer.js';
 import { manageDefs, expandDefs } from './custom/defs.js';
 import { bioAnswer, defenderAnswer, rosterBio } from './bio.js';
-import { useTeamNames, schoolGrammar } from './describe.js';
+import { useTeamNames, schoolGrammar, teamName } from './describe.js';
 import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
@@ -169,6 +169,13 @@ export function makeAsk(env) {
     }
 
     const onNow = live?.state === 'in' && (!player || live.teams.includes(player.team));
+    if (q.intent === 'fact' && q.topic === 'score') {
+      if (!live) return { headline: failed ? 'I couldn’t reach the live feed.' : 'There’s no game in progress or finished in the last few days for that team.', notes: [], plays: [], empty: true };
+      const [a, b] = live.scores;
+      const win = a.score === b.score ? 'tied' : null;
+      const status = live.state === 'in' ? `${['', '1st', '2nd', '3rd', '4th', 'OT'][live.period] || `Q${live.period}`} quarter, ${live.clock} left` : 'final';
+      return { headline: `${teamName(a.code)} ${a.score}, ${teamName(b.code)} ${b.score}${win ? ' (tied)' : ''}: ${status}.`, line: live.label, notes: [], plays: [] };
+    }
     if (q.intent === 'fact') {
       // A defender's numbers for the current game come from the live play-by-play.
       if (q.topic === 'log' && player && q.scope.kind === 'game' && live && live.teams.includes(player.team)

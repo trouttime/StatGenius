@@ -174,3 +174,5 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 ## Breakdowns and broken English (Dec 17)
 - "49ers rushes left middle right", "runs by quarter / down / half / direction / gap", "passes by length": one column per value (`parseBreakdown` in filters.js, handled in answer.js). With no time words it means this season, or this game if that team is playing now.
 - `js/ask/repair.js`: filler ("pls gimme", "can u tell me"), chat-speak (yds, tds, rn, tonite) and typos (recievers, pasing, intercptions) fixed before parsing. Deliberately conservative: only words close to a football vocabulary, never plurals/endings, never names.
+- Live score: "what's the Lions score / who's winning the 49ers game" reads the live game (`live.scores`, period, clock). "In/of the game" sets game scope. "Who is leading the NFL in rushing", "top 5 rushers in the nfl" go to the league leaderboard.
+- Known weak spots from the 30-question sweep: "who is better X or Y" shows only yards per carry; "most interceptions this season" with no team defaults to the followed team.

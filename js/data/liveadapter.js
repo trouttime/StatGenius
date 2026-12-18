@@ -36,5 +36,6 @@ export function adaptLive(game, meta) {
   for (const d of game.drives) { drive += 1; for (const p of d.plays) driveOf.set(p.id, drive); }
   for (const p of plays) p.drive = driveOf.get(p.id);
   return { plays, teams: Object.values(code), gameId: hist?.id || game.id, inHistory: false, state: game.state,
-    label: `${g.away} at ${g.home}`, date: g.date };
+    label: `${g.away} at ${g.home}`, date: g.date,
+    scores: [game.away, game.home].map((x) => ({ code: toCode(x.abbr), score: x.score })), period: game.period, clock: game.clock };
 }

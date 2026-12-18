@@ -65,7 +65,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(vs|versus|compared? (that )?(to|with)|than) (his |their |the |our )?(season average|average this season|season avg)\b/, () => { baseline = { kind: 'season', season }; });
   on(/\b(vs|versus|compared? (that )?(to|with)|than) (last (season|year))\b/, () => { baseline = { kind: 'season', season: season - 1 }; });
 
-  on(/\b(this game|today|tonight|right now|so far)\b/, () => { scope = { kind: 'game' }; });
+  on(/\b(this game|today|tonight|right now|so far|(in|of|during|for) the game|the game (so far|right now))\b/, () => { scope = { kind: 'game' }; });
   on(/\blast (\d+|two|three|four|five) games?\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
   on(/\blast (\d+|two|three|four|five) (weeks|matchups)\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
   on(/\b(last (week|weekend|night|sunday|monday|thursday|saturday)|yesterday|(his |their )?(most )?recent game|(this )?past (week|weekend)|last time out)\b/, () => { scope = { kind: 'lastN', n: 1 }; });
