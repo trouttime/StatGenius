@@ -179,6 +179,7 @@ export function parseQuestion(question, ctx) {
     q.compare = null;
     if (/\b(receiver|wideout|wr|tight end|te)s?\b/.test(t)) q.leaderWho = 'receiver';
     if (/\bbest receiver\b/.test(t)) q.leaderWho = 'receiver';
+    if (/\b(leading|top|best) (passer|quarterback|qb)\b/.test(t)) q.leaderWho = 'passer';
     if (/\bbest (rusher|running back|back)\b/.test(t)) q.leaderWho = 'rusher';
   }
 

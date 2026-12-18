@@ -124,7 +124,8 @@ export function leaders(plays, stat, who) {
     row.plays.push(p);
   };
   for (const p of plays) {
-    if (who !== 'receiver' && isRushPlay(p) && p.playType !== 'kneel') add(p.rusher, p);
+    if (who !== 'receiver' && who !== 'passer' && isRushPlay(p) && p.playType !== 'kneel') add(p.rusher, p);
+    if (who === 'passer') { if (p.playType === 'pass') add(p.passer, p); continue; }
     if (who !== 'rusher' && p.playType === 'pass') add(p.receiver, p);
   }
   return [...map.values()].map((r) => ({ ...r, value: LEADER_STATS[stat](r.plays) }))

@@ -109,7 +109,7 @@ export function detectSmart(t, { first, second, teams, text }) {
       if (m) return { kind: 'gamesWith', ...read(m) };
     }
   }
-  if (!first && STARTER.test(t)) {
+  if (!first && STARTER.test(t) && !/\b(in the game|right now|today|tonight|so far|this game)\b/.test(t)) {
     const word = Object.keys(POSITION).find((w) => new RegExp(`\\b${w}\\b`).test(t));
     return { kind: 'starter', pos: POSITION[word] };
   }

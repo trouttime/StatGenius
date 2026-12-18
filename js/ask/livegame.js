@@ -1,6 +1,7 @@
 // Finds the game Ask should treat as "this game": in progress now, or finished in the last few days.
 import { TEAMS, COLLEGE_TEAMS } from '../data/teams.js';
-import { getSchedule, getSummary, getRoster } from '../data/espn.js';
+import { getSchedule, getSummary, getRoster, getJSON } from '../data/espn.js';
+import { mergeCorePlays, fetchAll } from '../data/livemerge.js';
 import { normalizeGame } from '../data/schema.js';
 import { adaptLive, toCode, collegeId } from '../data/liveadapter.js';
 import { defenders } from '../engine/gamestats.js';
@@ -83,7 +84,11 @@ export function makeLiveFinder(onScreen = () => null) {
       })
       .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
     if (!event) return null;
-    const data = await getSummary(league, event.id);
+    let data = await getSummary(league, event.id);
+    // The summary runs about 20 s behind ESPN's play list: top it up so answers match the Live tab.
+    if (data.header.competitions[0].status.type.state === 'in') {
+      try { const core = await fetchAll(league, event.id, getJSON); data = mergeCorePlays(data, core.items, core.count).summary; } catch { /* the summary alone is still right, just older */ }
+    }
     const rosters = {};
     await Promise.all(data.header.competitions[0].competitors.map(async (c) => {
       try { rosters[c.id] = await getRoster(league, c.id); } catch { /* names still come from the box score */ }
@@ -102,7 +107,7 @@ export function makeLiveFinder(onScreen = () => null) {
     }
     const hit = cache.get(code);
     const age = hit ? Date.now() - hit.at : Infinity;
-    if (age < (hit?.live ? 15_000 : 300_000)) return hit.raw ? adapt(hit.raw, meta) : null;
+    if (age < (hit?.live ? 4_000 : 300_000)) return hit.raw ? adapt(hit.raw, meta) : null;
     const raw = await fetchFor(team);
     cache.set(code, { at: Date.now(), raw, live: raw?.data.header.competitions[0].status.type.state === 'in' });
     return raw ? adapt(raw, meta) : null;

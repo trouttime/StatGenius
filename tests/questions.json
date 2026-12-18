@@ -1656,5 +1656,47 @@
   "expect": {
    "intent": "custom"
   }
+ },
+ {
+  "q": "leader rushers in the 49ers game right now",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "49ers rushing leaders today",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "top receivers in the lions game so far",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "who is the leading passer in the game right now",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "who has the most rushing yards today",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "Lions rushing leaders last week",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "who is the starting qb",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]

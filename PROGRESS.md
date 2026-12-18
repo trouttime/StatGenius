@@ -165,3 +165,8 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Live polling is now every 2 s (`REFRESH_FAST_MS`), full summary re-read every 8 s (`SUMMARY_MS`). If the play list fails 3 times, it falls back to the old 10 s whole-summary refresh.
 - Honest limit: ESPN's own pipeline still lags the broadcast; this removes our extra lag, not theirs. Substitutions/roster-type events are slow on every feed.
 - Tests: `tests/livemerge-suite.js` (12 cases).
+
+## Ask: game leaders and fresh live data (Dec 17)
+- "Leader rushers in the 49ers LA game right now", "rushing leaders today", "who has the most receiving yards today", "leading passer in the game" all become one leader question (`gameLeaderRewrite` in entities.js). Before, "leader rushers" was read as a team total and "leading" as "while leading". Passer leaders added (`leaders(..., 'passer')`). "Best/top ... right now" without game words still means the league.
+- Ask's own live fetch (`livegame.js`) now tops up ESPN's slow summary with the play list and caches for 4 s, so answers match the Live tab.
+- Still to do: "who has the most X in the game" for both teams at once (it answers for the team named or followed), tackles/sacks leaders for a live game.

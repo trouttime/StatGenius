@@ -16,8 +16,23 @@ function leaderRewrite(t) {
     .replace(/^(?:top|best) (?:\d+ )?(?:running backs|rbs|receivers|wrs|wide receivers|tight ends|quarterbacks|qbs|rushers|backs) (?:in|by|for|at) /, 'who leads the nfl in ');
 }
 
+// "Leader rushers in the 49ers game right now", "rushing leaders today", "who has the most receiving yards in the game": said every way, they are
+// one question: the leading rusher / receiver / passer of a game. Said once, plainly, so "leading" is never read as "while leading".
+const GAME_WORDS = /\b(game|today|tonight|so far|live|last week|last night|yesterday)\b/;
+const PAST = /\b(last|yesterday|previous|week \d+|sunday|monday|thursday|friday|saturday|night)\b/;
+const LEADERISH = /\b(leaders?|leading|leads?|led|top|best|most|highest|who|whos|which)\b/;
+const POS = [['rusher', /\b(rush(ing|ers?)?|runners?|running backs?|rbs?)\b/], ['receiver', /\b(receiv(ing|ers?)|wideouts?|wrs?|tight ends?)\b/], ['passer', /\b(passers?|passing|quarterbacks?|qbs?)\b/]];
+function gameLeaderRewrite(t) {
+  if (!GAME_WORDS.test(t) || !LEADERISH.test(t) || /\b(per|average|rate|percentage|touchdowns?|tds?|carries|targets|catches|receptions|first downs?|explosive|since|career|season|ever)\b/.test(t)) return t;
+  if (/^(how many|how much|what)\b/.test(t)) return t;
+  const hit = POS.find(([, re]) => re.test(t));
+  if (!hit) return t;
+  const stripped = t.replace(/\b(leaders?|leading|leads?|led|top|best|most|highest|who is|who has|who|whos|which|is|has|the|in|of|for)\b/g, ' ').replace(/\b(rush(ing|ers?)?|runners?|running backs?|rbs?|receiv(ing|ers?)|wideouts?|wrs?|tight ends?|passers?|passing|quarterbacks?|qbs?|yards?)\b/g, ' ');
+  return `${stripped.replace(/\s+/g, ' ').trim()} who is the leading ${hit[0]}${PAST.test(t) ? '' : ' in the game today'}`.replace(/^\s+/, '');
+}
+
 export function normalize(text) {
-  return leaderRewrite(normalizeRaw(text));
+  return leaderRewrite(gameLeaderRewrite(normalizeRaw(text)));
 }
 
 function normalizeRaw(text) {
