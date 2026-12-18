@@ -155,3 +155,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Ask round 3 (Dec 17 eve): `best.js` ("best QB/receiver/pass rusher in the NFL" lays out who leads on the numbers, passer rating computed), team points by quarter / best quarter, 1st/2nd-half points phrasing, go-for-it rate on 4th down (exact once data is rebuilt: `d4p`/`d4k` added to build_team.py; until then it uses punts + field goals and says "about"), `franchise.js` (team career leaders from 1999).
 - Team 'minus opponents' differences (3rd down rate etc.), honest decline for league YAC leaders (Dec 17).
 - Generality pass (Dec 17): checked new answers on other teams/players; own-team share no longer becomes an opponent filter, 'rushing yards per attempt' counts carries, record-when 'runs for/throws a touchdown' uses the right counter, compare-with-no-stat uses the player's position.
+- Made-up stats: 'per 100 attempts' style scaling (spec.perN).

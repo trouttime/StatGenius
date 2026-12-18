@@ -1632,5 +1632,11 @@
   "expect": {
    "intent": "custom"
   }
+ },
+ {
+  "q": "Goff interceptions per 100 attempts",
+  "expect": {
+   "intent": "custom"
+  }
  }
 ]

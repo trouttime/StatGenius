@@ -55,8 +55,9 @@ export function valueOf(spec, bag, ctx, teamBag = null) {
   const bottom = total(den, bag, ctx);
   let v = bottom ? top / bottom : NaN;
   if (spec.pct) v *= 100;
+  if (spec.perN) v *= spec.perN;
   if (spec.pace) v *= spec.pace;
-  let working = `${words(spec.num, bag, ctx)} ÷ ${words(den, bag, ctx)}`;
+  let working = `${words(spec.num, bag, ctx)} ÷ ${words(den, bag, ctx)}${spec.perN ? ` × ${spec.perN}` : ''}`;
   if (spec.then) {
     v *= spec.then.ids.reduce((p, id) => p * amount(id, bag, ctx), spec.then.k);
     working = `(${working}) × ${[spec.then.k !== 1 ? spec.then.k : null, ...spec.then.ids.map((id) => word(id, bag, ctx))].filter(Boolean).join(' × ')}`;

@@ -213,7 +213,7 @@ function teamQuery(q, team, t, { ctx, teams, ours }) {
 
 // Things the ready-made answers already do better, with their play lists and baselines.
 function isBuiltIn(spec, q, t) {
-  if (spec.error) return false;
+  if (spec.error || spec.perN) return false;
   if (/\bred ?zone (td|touchdown|scoring) (rate|percentage|efficiency)\b|\bepa (per|a) /.test(t)) return true;
   if (spec.then || spec.num.some((x) => x.k !== 1 || x.mul?.length) || spec.share || spec.pct || spec.pace || spec.by || spec.num.length > 1 || !spec.den || spec.den.length > 1) return false;
   const [n, d] = [spec.num[0].id, spec.den[0].id];

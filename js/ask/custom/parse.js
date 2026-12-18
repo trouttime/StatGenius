@@ -111,6 +111,9 @@ export function parseExpression(text) {
   }
   if (!spec.share && /\b(percentage|percent)\b/.test(t) && / per /.test(t)) spec.pct = true;
 
+  // "interceptions per 100 attempts": the ratio scaled to a round number of chances.
+  const perN = t.match(/ per (10|20|25|50|100|500|1000) (?=[a-z])/);
+  if (perN) { spec.perN = Number(perN[1]); t = t.replace(perN[0], ' per '); }
   t = ` ${t.replace(/\s+/g, ' ').trim()} `;
   const found = mentions(t);
   const cut = t.indexOf(' per ');
@@ -170,8 +173,8 @@ export function specLabel(spec) {
   if (spec.name) return spec.name;
   if (spec.share) return `share of the team’s ${label(spec.num)}`;
   if (!spec.den) return label(spec.num);
-  const per = spec.den.length === 1 && byId[spec.den[0].id] ? byId[spec.den[0].id].one : label(spec.den);
+  const per = spec.den.length === 1 && byId[spec.den[0].id] && !spec.perN ? byId[spec.den[0].id].one : label(spec.den);
   if (spec.num[0].id === 'salary') return `salary per ${per}`;
   if (spec.pct) return `${label(spec.num)} as a share of ${label(spec.den)}`;
-  return `${label(spec.num)} per ${per}`;
+  return `${label(spec.num)} per ${spec.perN || ''}${spec.perN ? ' ' : ''}${per}`;
 }
