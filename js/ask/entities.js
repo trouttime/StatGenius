@@ -5,7 +5,7 @@ import { SCHOOLS } from '../data/schools.js';
 import { STADIUMS } from './filters.js';
 
 // Words that only look like a surname after a typo: ordinary English the typo search must leave alone.
-const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$/;
+const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$|^(well|does|done|good|bad|best|when|what|where|with|they|them|their|game|games|week|home|road|dome|cold|warm|wind|rain|snow|turf|grass|night|team|teams|runs|down|left|right|over|under|after|still|much|most|more|less|than|then|been|have|play|plays|ball|yard|yards|time|year|years|last|next|first|third|fourth|early|late|lead|tied|hot)$/;
 
 // "Who has the best catch rate", "top 5 running backs in yards per carry": league leaderboards of a rate, said as the plain ratio it is.
 const ASKS_LEADER = /^(who|whos|which|top|best|highest|lowest|leaders?)\b/;
@@ -198,7 +198,7 @@ export function makeEntities(players, collegeNames = null) {
     }
 
     // Typos. Only when the question is about stats at all: "tell me a joke" is not about David Oke.
-    const statTalk = /\b(so good|so bad|struggl\w*|best|worst|crazy|interesting|niche|makes|why|clutch|splits?|trends?|surprise|compare[ds]?|comparison|vs|versus|since|better|worse|numbers?|production|performance|stat ?line|line|box ?score|how did|how is|how was|what did|doing|did he|week \d+|yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|stats?|rating|record|season|career|games?|plays?|quarter|half|down|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|how many|age|old|college|drafted|contract|salary|doing|playing|looking|performance|injur\w*|hurt|healthy|starter|starting|rank\w*|better|best|worst|vs|versus|against|touch\w*|snaps?|penalt\w+|bio|from|born|height|weight)\b/.test(text) || text.trim().split(' ').length <= 2;
+    const statTalk = /\b(how does|how do|how has|how have|how well|do when|does he|so good|so bad|struggl\w*|best|worst|crazy|interesting|niche|makes|why|clutch|splits?|trends?|surprise|compare[ds]?|comparison|vs|versus|since|better|worse|numbers?|production|performance|stat ?line|line|box ?score|how did|how is|how was|what did|doing|did he|week \d+|yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|stats?|rating|record|season|career|games?|plays?|quarter|half|down|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|how many|age|old|college|drafted|contract|salary|doing|playing|looking|performance|injur\w*|hurt|healthy|starter|starting|rank\w*|better|best|worst|vs|versus|against|touch\w*|snaps?|penalt\w+|bio|from|born|height|weight)\b/.test(text) || text.trim().split(' ').length <= 2;
     if (!found.players.length && statTalk) {
       for (const w of rest.trim().split(' ')) {
         if (w === '|' || STOPWORDS.has(w) || w.length < 4 || /\d/.test(w) || PLAIN_WORD.test(w)) continue;

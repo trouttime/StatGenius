@@ -34,7 +34,11 @@ export async function addClarify(q, answer, run) {
     }
     if (options.length) { answer.clarify = { question: `I read that as ${q.subject.name}. Did you mean someone else?`, options: options.slice(0, 3) }; return answer; }
   }
-  if (answer.empty && ['stat', 'fact', 'custom', 'leader'].includes(q.intent)) {
+  // Weather never applies to dome games: say so instead of a bare "no plays".
+  if (answer.empty && (q.filters?.tempMax != null || q.filters?.tempMin != null || q.filters?.windMin != null)) {
+    answer.notes = ['Dome and closed-roof games have no temperature or wind, so they never count as cold, hot or windy. A dome team’s home games drop out of weather questions.', ...(answer.notes || [])];
+  }
+  if (answer.empty && ['stat', 'fact', 'custom', 'leader', 'teamboard'].includes(q.intent)) {
     const keys = Object.keys(q.filters || {}).filter((k) => !['playType'].includes(k) || Object.keys(q.filters).length === 1);
     for (const k of keys.slice(0, 6)) {
       const filters = { ...q.filters }; delete filters[k];

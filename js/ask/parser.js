@@ -3,9 +3,10 @@ import { normalize } from './entities.js';
 import { parseFilters, parseSplits, parseBreakdown } from './filters.js';
 import { detectFact } from './facts/detect.js';
 import { detectGame } from './gamebook.js';
-import { readAfter } from './after.js';
+import { readAfter, afterSpan } from './after.js';
 import { detectAnalysis } from './analyze.js';
 import { detectBrain } from './brain.js';
+import { detectTeamBoard } from './teamboard.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
@@ -61,7 +62,7 @@ export function parseQuestion(question, ctx) {
   // and its words ("pass", "completion") must not be read as what is being asked about.
   const after = readAfter(text, found.players);
   // Only the clause itself goes: "... after a sack this season" keeps "this season".
-  const cutAfter = (s0) => s0.replace(/\b((?<!(?:the|to|his) )right after|after|following|coming off( of)?|off of)\b(.*?)(?=\b(this|last|in the|in 20|during|since|vs the|against|today|tonight|so far|on (1st|2nd|3rd|4th))\b|$)/, ' ').replace(/\s+/g, ' ').trim();
+  const cutAfter = (s0) => { const sp = afterSpan(s0); return sp ? `${s0.slice(0, sp.index)} ${s0.slice(sp.end)}`.replace(/\s+/g, ' ').trim() : s0; };
   const tMain = after ? cutAfter(t) : t;
   const textMain = after ? cutAfter(text) : text;
   const followUp = /^(ok |okay )?(and|what about|how about|what if|now|same|compare that|compare it|also)\b/.test(text);
@@ -133,6 +134,21 @@ export function parseQuestion(question, ctx) {
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
   const gap = missingData(t);
   if (gap) return { ...q, intent: 'fact', topic: 'none', what: gap.what, message: `I can’t do ${gap.what}. ${gap.note}`, scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+  // "Which team runs the ball best in the cold on the road": rank every team under every condition.
+  const board0 = detectTeamBoard(t, { first, teams: teams.length });
+  const bf0 = board0 ? parseFilters(tMain, { season: ctx.season, runContext: board0.kind === 'run' }) : null;
+  // Only with conditions to apply (or an "after" clause, or a run direction); plain team ranks and player leaderboards have their own answers.
+  // "3rd down conversion rate", "goes for it on 4th down": the down is the stat itself, which the team ranks answer.
+  const onlyDown = bf0 && Object.keys(bf0.filters).every((k) => ['down', 'toGoMin', 'toGoMax'].includes(k)) && /\b(conver\w*|go(es)? for it|went for it|fourth down attempts|4th down attempts)\b/.test(t);
+  const board = board0 && !onlyDown && (Object.keys(bf0.filters).length || after?.filter || bf0.dir || bf0.gap) && !/^who (has|had) the most\b/.test(t) ? board0 : null;
+  if (board) {
+    const bf = bf0;
+    const filters = { ...bf.filters, ...(after?.filter ? { after: after.filter } : {}) };
+    if (bf.dir) filters.runLocation = bf.dir;
+    if (bf.gap) filters.runGap = bf.gap;
+    for (const k2 of ['explosive', 'touchdown', 'firstDown', 'success', 'sack', 'complete']) delete filters[k2];
+    return { ...q, intent: 'teamboard', board, filters, league: true, subject: null, scope: { kind: 'season', season: ctx.season }, compare: null, hasStatWords: true, confidence: 0.9 };
+  }
   // Reasoning questions: what changed, what makes him good, why they lost, find me something wild.
   const brain = after || detectGame(t) ? null : detectBrain(t, { two: !!second });
   if (brain && (teams.length || first || /\b(offense|defense|defence|we|us|our|they|them|lions?)\b/.test(t) || ['result', 'clutch', 'tendencies'].includes(brain.kind))) {
@@ -152,7 +168,8 @@ export function parseQuestion(question, ctx) {
     return out;
   }
   // Open questions ("why is the offense sucking", "how good has Gibbs been"): measure and explain.
-  const an = after || detectGame(t) ? null : detectAnalysis(t);
+  const condWords = Object.keys(parseFilters(tMain, { season: ctx.season, runContext }).filters).length > 0;
+  const an = after || condWords || detectGame(t) ? null : detectAnalysis(t);
   if (an && (teams.length || first || /\b(offense|defense|defence|we|us|our|they|them)\b/.test(t))) {
     return { ...q, intent: 'analysis', analysis: an, subject: first && !teams.length ? playerSubject(first.player) : teamSubject(teams[0]?.code || ctx.followed),
       scope: { kind: an.when === 'game' ? 'game' : 'season', season: ctx.season }, compare: null, hasStatWords: true, confidence: 0.9 };

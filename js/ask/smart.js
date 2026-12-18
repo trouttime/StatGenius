@@ -99,7 +99,8 @@ export function detectSmart(t, { first, second, teams, text }) {
   if (!first && teams === 1 && (/\bhow (are|is|have|has) (the )?\w*( \w+)? ?(doing|looking|playing|going|been)\b/.test(t) || /\b(scouting report|overview|snapshot|team profile|season so far|state of the)\b/.test(t) || /^(the )?(detroit )?(lions|team|us|we)( stats| numbers| season)?( this (season|year))?$/.test(t.trim()))) return { kind: 'overview' };
   if (!first && SACK_RATE.test(t)) return { kind: 'sackRate', said: t };
   if (!first && COMEBACK.test(t)) return { kind: 'comeback', said: t };
-  if (!first && MARGIN.test(t)) return { kind: 'margin', said: t };
+  // "Yards per play in one-score games" is a play question with a condition, not a record by margin.
+  if (!first && MARGIN.test(t) && !/\b(yards|per (play|carry|attempt|dropback)|success|epa|completion|rushing|passing|run(s|ning)? the ball|rate|big plays|touchdowns per)\b/.test(t)) return { kind: 'margin', said: t };
   if (STREAK.test(t) && !first && (teams || true)) return { kind: 'streak', losing: /\b(los(e|ing|s)|lost|losses)\b/.test(t), longest: /\b(longest|best|most|record|ever|since)\b/.test(t), current: /\b(current|right now|now|in a row|straight|consecutive|active)\b/.test(t) };
   if (first) {
     const rw = readRecordWhen(t);

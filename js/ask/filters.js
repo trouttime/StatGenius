@@ -86,7 +86,8 @@ export function parseFilters(text, { season, runContext }) {
 
   on(/\b(under|below|less than|colder than) (\d+) degrees?\b/, (m) => { filters.tempMax = Number(m[2]); });
   on(/\b(over|above|more than|warmer than) (\d+) degrees?\b/, (m) => { filters.tempMin = Number(m[2]); });
-  on(/\b(in the cold|cold weather|cold games?|when its cold)\b/, () => { filters.tempMax ??= 40; });
+  on(/\b(in the cold|cold weather|cold games?|when its cold|when it s cold|freezing)\b/, () => { filters.tempMax ??= 40; });
+  on(/\b(warm weather|in the heat|hot weather|hot games?|in the warmth|when its hot|when it s hot)\b/, () => { filters.tempMin ??= 75; });
   on(/\bwind (over|above) (\d+)\b/, (m) => { filters.windMin = Number(m[2]); });
   on(/\b(windy|in the wind)\b/, () => { filters.windMin = 15; });
 
@@ -102,7 +103,7 @@ export function parseFilters(text, { season, runContext }) {
   // In-game margins: "when trailing by 7 or more", "up by 10+", "in a one-score game".
   on(/\b(trailing|down|behind|losing) by (at least )?(\d+)\b/, (m) => { filters.trailBy = Number(m[3]); delete filters.marginLoss; });
   on(/\b(leading|ahead|up|winning) by (at least )?(\d+)\b/, (m) => { filters.leadBy = Number(m[3]); delete filters.marginWin; });
-  on(/\b(one|1)[ -](score|possession) game\b|\bclose game\b|\bwithin (one score|8|7)\b/, () => { filters.closeGame = 8; });
+  on(/\b(one|1)[ -](score|possession) games?\b|\bclose games?\b|\bwithin (one score|8|7)\b/, () => { filters.closeGame = 8; });
   on(/\binside (the |their |the opponents? |the opponent s )?(\d+)\b/, (m) => { const n = Number(m[2]); if (n === 20) filters.redZone = true; else filters.insideYd = n; });
   on(/\b(1st|2nd|3rd|4th|first|second|third|fourth) and (\d+)\b/, (m) => { filters.down = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3 }[m[1]] || 4; filters.toGoMin = Number(m[2]); filters.toGoMax = Number(m[2]); });
   on(/\b([1-4])(st|nd|rd|th) (quarter|qtr)\b/, (m) => { filters.quarter = Number(m[1]); });
@@ -116,7 +117,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(lost|lose|loses|losing) by (at least )?(\d+)( points?)?( or more| or higher|\+)?\b/, (m) => { filters.marginLoss = Number(m[3]); });
   on(/\b(trailing|when (they |we |he )?(are |is )?(down|behind|losing)|while (down|behind|losing)|from behind)\b/, () => { filters.scoreState = 'trailing'; });
   on(/\b(with the lead|when (they |we |he )?(are |is )?(leading|ahead|winning|up)|while (leading|ahead|winning)|leading)\b(?! (rusher|receiver|passer|tackler|tacklers|scorer|wideout|target|the))/, () => { filters.scoreState = 'leading'; });
-  on(/\b(tie game|when tied|while tied)\b/, () => { filters.scoreState = 'tied'; });
+  on(/\b(tie game|when tied|while tied|score is tied|tied games?|when it s tied|when its tied)\b/, () => { filters.scoreState = 'tied'; });
   on(/\bshotgun\b/, () => { filters.shotgun = true; });
   on(/\bunder center\b/, () => { filters.shotgun = false; });
   on(/\b(no huddle|hurry up)\b/, () => { filters.noHuddle = true; });
@@ -126,6 +127,9 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(on )?turf\b/, () => { filters.surface = 'turf'; });
   on(/\b(on|in|during) (a |the )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?( games?| night)?\b(?! (night|afternoon|morning) football)/, (m) => { filters.weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(m[3]); });
   on(/\b(prime ?time|night games?|under the lights)\b/, () => { filters.primetime = true; });
+  // Kickoff windows, Eastern time: early (1pm), late afternoon (4:05/4:25).
+  on(/\b(1 ?pm|1 ?o ?clock|noon|early (games?|window|slate|kickoffs?)|in the early window)\b/, () => { filters.kickoff = 'early'; });
+  on(/\b(4 ?pm|4:?05|4:?25|4 ?o ?clock|late afternoon|late (games?|window|slate)|afternoon games?)\b/, () => { filters.kickoff = 'late'; });
   on(/\b(in the )?division(al)?( games?)?\b/, () => { filters.division = true; });
   on(/\b(after (a |the )?bye)\b/, () => { filters.afterBye = true; });
   on(/\b(after|following|coming off|off of|off) (a |the |each |every )?(loss|losses|defeat|defeats)\b|\bbounce ?back\b/, () => { filters.afterLoss = true; });
@@ -158,9 +162,10 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(to (the |his )?)?(left|right)( side)?\b/, (m) => { dir = m[3]; });
 
   // "inside" and "outside" mean the gap next to run words and the roof otherwise.
+  on(/\b(outdoors?|outside stadiums?|open air|in the elements)\b/, () => { filters.roof = 'outdoor'; });
   on(/\b(indoors?|in (a )?(stadium|dome)|inside (a )?(stadium|dome)|domes?|under a roof|with a roof)\b/, () => { filters.roof = 'indoor'; });
   on(/\b(outdoors?|open air|in the elements)\b/, () => { filters.roof = 'outdoor'; });
-  on(/\boutside\b/, () => { if (runContext) gap = 'end'; else filters.roof = 'outdoor'; });
+  on(/\boutside\b(?! stadiums?)/, () => { if (runContext || /\b(runs?|rush\w*|carr\w+|run the ball|running|ypc|yards per carry|big runs|success rate)\b/.test(t)) gap = 'end'; else filters.roof = 'outdoor'; });
   on(/\binside\b(?! (the|their|the opponents?) \d)/, () => { if (runContext) dir = 'middle'; else if (!/\binside (the |their )?\d/.test(t)) filters.roof = 'indoor'; });
 
   return { filters, scope, baseline, dir, gap, rest: t };

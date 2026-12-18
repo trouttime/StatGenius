@@ -1,10 +1,11 @@
 // Stale-while-revalidate for our own files. Cross-origin (ESPN) requests are never intercepted or cached.
-const CACHE = 'statgenius-v33';
+const CACHE = 'statgenius-v34';
 const DATA = 'film-room-data';
 const SHELL = [
   './',
   'index.html',
   'css/app.css',
+  'js/ask/teamboard.js',
   'icons/maskable-512.png',
   'js/ask/motion.js',
   'js/splash.js',

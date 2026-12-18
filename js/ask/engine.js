@@ -17,6 +17,7 @@ import { defenderSplit } from './defsplit.js';
 import { addClarify, fitYear } from './clarify.js';
 import { analysisAnswer } from './analyze.js';
 import { brainAnswer } from './brainanswer.js';
+import { teamBoardAnswer } from './teamboard.js';
 import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
@@ -182,6 +183,10 @@ export function makeAsk(env) {
     }
 
     const onNow = live?.state === 'in' && (!player || live.teams.includes(player.team));
+    if (q.intent === 'teamboard') {
+      if (meta.noData) return { headline: 'I need the season data for that, and it isn’t loaded.', notes: [], plays: [], empty: true };
+      return teamBoardAnswer(q, { store, season, followed });
+    }
     if (q.intent === 'brain') {
       if (meta.noData) return { headline: 'I need the play-by-play data for that, and it isn’t loaded.', notes: [], plays: [], empty: true };
       const subject = q.subject.kind === 'player' ? { ...q.subject, team: player?.team || q.subject.team, pos: player?.pos || q.subject.pos } : q.subject;
