@@ -213,8 +213,8 @@ export function makeAsk(env) {
       if (query.topic !== 'none') last = query;
       return { query, answer, readAs };
     },
-    async rerun(query) {
-      last = query;
+    async rerun(query, { quiet = false } = {}) {
+      if (!quiet) last = query; // quiet reruns (tracked stats) must not change what "and last week?" refers to
       return { query, answer: await run(query) };
     },
     reset() { last = null; },

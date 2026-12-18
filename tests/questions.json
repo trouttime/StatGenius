@@ -1215,5 +1215,52 @@
    "topic": "log",
    "stat": "tackles"
   }
+ },
+ {
+  "q": "lions record after a loss",
+  "expect": {
+   "filters": {
+    "afterLoss": true
+   }
+  }
+ },
+ {
+  "q": "how many games have the lions won by 10 or more",
+  "expect": {
+   "filters": {
+    "marginWin": 10
+   }
+  }
+ },
+ {
+  "q": "goff passer rating after a loss",
+  "expect": {
+   "player": "Jared Goff",
+   "role": "passer",
+   "filters": {
+    "afterLoss": true
+   }
+  }
+ },
+ {
+  "q": "what percentage of goff throws go deep",
+  "expect": {
+   "player": "Jared Goff",
+   "metric": "share",
+   "filters": {
+    "passLength": "deep"
+   }
+  }
+ },
+ {
+  "q": "how often do the lions pass on 3rd and long",
+  "expect": {
+   "metric": "share",
+   "filters": {
+    "down": 3,
+    "toGoMin": 7,
+    "playType": "pass"
+   }
+  }
  }
 ]

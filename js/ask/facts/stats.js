@@ -80,7 +80,7 @@ export function pick(log, games, q, ctx) {
 // Defender events are also stored by quarter (sk_q2 ...), so quarter and half questions can be answered for them.
 const BY_QUARTER = { tackles: ['solo', 'twa', 'ast'], sacks: ['sk'], tfl: ['tfl'], qbh: ['qbh'], dint: ['dint'], pd: ['pd'], forced: ['ff'],
   defense: ['solo', 'twa', 'ast', 'sk', 'tfl', 'qbh', 'dint', 'pd'] };
-const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'team'];
+const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'team'];
 const QUARTER_KEYS = ['sk', 'tfl', 'qbh', 'dint', 'pd', 'ff', 'solo', 'twa', 'ast'];
 
 function inQuarters(stats, quarters) {

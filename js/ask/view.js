@@ -1,23 +1,14 @@
 // The Ask tab: a running list of questions and answers, with the input pinned above the tabs.
 import { el, fold, table, playList, card } from '../live/dom.js';
-import { makeAsk } from './engine.js';
-import { smartModeRow, smartLlm } from './smartmode.js';
-import { makeStore, fetchRead } from '../data/nflverse.js';
-import { makeLiveFinder, teamByKey } from './livegame.js';
+import { smartModeRow } from './smartmode.js';
+import { getAsk } from './instance.js';
+import { trackPrompt } from './trackprompt.js';
 import { interpretation } from './interpret.js';
 import { logMiss } from './misslog.js';
-import { browserDefs } from './custom/defs.js';
 
 const SUGGESTIONS = ['Gibbs touchdowns per touch', 'Gibbs runs left and right this season', 'Goff indoors vs outdoors', 'Lions 3rd down conversion rate',
   'Who’s getting the ball in the red zone?', 'Did Aidan Hutchinson have a sack last week?', 'Hutchinson sacks in the 4th quarter', 'Lions record when scoring first', 'Lions longest winning streak', 'Who is our starting running back?', 'Gibbs yards after contact', 'What is EPA?', 'What round was LaPorta drafted?'];
 const PAGE = 40;
-
-async function hometown(espnId) {
-  try {
-    const res = await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/${espnId}`, { signal: AbortSignal.timeout(8000) });
-    return res.ok ? (await res.json()).athlete?.displayBirthPlace || null : null;
-  } catch { return null; }
-}
 
 const clock = (p) => p.clock || `${Math.floor(p.clockSec / 60)}:${String(p.clockSec % 60).padStart(2, '0')}`;
 const forList = (p) => ({ ...p, clock: clock(p), downText: p.downText || (p.down ? `${['', '1st', '2nd', '3rd', '4th'][p.down]} & ${p.toGo}` : '') });
@@ -63,17 +54,14 @@ function answerCard(id, question, result, handlers) {
       : table(['', ''], answer.table.rows));
   }
   for (const n of answer.notes || []) body.push(el('p', 'note', n));
+  body.push(trackPrompt(question, result, handlers.rerun));
   if (answer.groups) answer.groups.forEach((g, i) => { if (g.plays.length) body.push(plays(`${id}-${i}`, g.plays, g.label)); });
   else if (answer.plays?.length) body.push(plays(`${id}-p`, answer.plays, 'Show plays'));
   return card(null, ...body);
 }
 
 export function renderAsk(root, { onScreen, teamKey }) {
-  const store = makeStore(fetchRead);
-  const cfbStore = makeStore(fetchRead, 'data/cfb');
-  const ask = makeAsk({
-    store, cfbStore, followed: () => teamByKey(teamKey()).code, liveFor: makeLiveFinder(onScreen), hometown, today: () => new Date(), defs: browserDefs(), llm: smartLlm,
-  });
+  const { store, ask } = getAsk({ teamKey, onScreen });
   const list = el('div', 'answers');
   const status = el('p', 'fresh');
   const input = el('input', 'askbox');
@@ -94,6 +82,7 @@ export function renderAsk(root, { onScreen, teamKey }) {
   function show(question, result, replacing) {
     const id = replacing?.dataset.id || String(++count);
     const node = answerCard(id, question, result, {
+      rerun: (query) => ask.rerun(query, { quiet: true }),
       change: async (query) => {
         logMiss({ question, was: result.query, now: query, why: 'changed' });
         await work(async () => show(question, await ask.rerun(query), node));

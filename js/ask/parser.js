@@ -6,6 +6,7 @@ import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
 import { conferenceNamed } from './league.js';
+import { wantsShare, askedShare } from './share.js';
 import { DIVISIONS } from './facts/games.js';
 
 const BIO = [
@@ -104,7 +105,7 @@ export function parseQuestion(question, ctx) {
   const smart = detectSmart(t, { first, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
-    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye'];
+    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss'];
     Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => gameFilters.includes(k))));
     if (['streak', 'starter', 'margin', 'overview'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
     return { ...q, intent: 'smart', smart, scope: f.scope, explicitScope: !!f.scope, words: { role: null, defense: false }, hasStatWords: true, compare: null };
@@ -156,13 +157,15 @@ export function parseQuestion(question, ctx) {
 
   const metric = METRICS.find(([, re]) => re.test(t));
   q.metric = metric?.[0] || null;
+  q.shareWord = askedShare(t);
   q.words.role = roleWords(t);
   q.perGame = /\b(per|a|each) game\b/.test(t);
   q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giving up|given up)\b/.test(t);
 
   // Leader questions.
   const positionLeader = /\b(leading|top|best|lead|number one|no 1|primary|main|go to) (receiver|wideout|wr|rusher|runner|running back|rb|passer|quarterback|qb|target|scorer|tight end|te)s?\b/.test(t);
-  if (positionLeader || (/\b(who|whos|which (player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t))) {
+  const teamMost = /\b(most|highest|best|leads?|leading|top)\b/.test(t) && /\b(on the team|for the \w+|on (the )?(offense|defense)|on our team|among (the|our) \w+)\b/.test(t) && /\b(targets?|carries|touches|catches|receptions|touchdowns?|tds?|yards|explosive|big plays|first downs?)\b/.test(t);
+  if (positionLeader || teamMost || (/\b(who|whos|which (\w+ )?(player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t))) {
     q.intent = 'leader';
     if (!first) q.subject ||= teamSubject(ctx.followed);
     q.leaderStat = q.filters.explosive || /explosive|big plays|chunk/.test(t) ? 'explosive' : /target/.test(t) ? 'targets'
@@ -278,9 +281,10 @@ export function finalize(q, ctx) {
   if (q.metric === 'rzTdRate') delete q.filters.redZone;
   if (!q.scope) {
     const conditional = q.compare?.by === 'split' && q.compare.name !== 'half' && q.compare.name !== 'score' && q.compare.name !== 'side'
-      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye'].some((k) => k in q.filters);
+      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss'].some((k) => k in q.filters);
     q.scope = conditional ? { kind: 'career' } : ctx.hasLive && q.intent === 'stat' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
   }
+  if (q.intent !== 'leader' && !q.compare && wantsShare(q)) q.metric = 'share';
   q.metric ||= q.compare?.by === 'split' ? { passer: 'rating', rusher: 'avg', receiver: 'ypa' }[q.role] || 'avg' : null;
   return q;
 }

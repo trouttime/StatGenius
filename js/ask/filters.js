@@ -81,6 +81,8 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(on )?(3rd|4th|2nd) downs?\b/, (m) => { filters.down = { '2nd': 2, '3rd': 3, '4th': 4 }[m[2]]; });
   on(/\bon 1st downs?\b|\b1st down (carries|runs|rushes|passes|throws)\b/, () => { filters.down = 1; });
 
+  on(/\b(won|win|wins|winning|beat|beating) by (at least )?(\d+)( points?)?( or more| or higher|\+)?\b/, (m) => { filters.marginWin = Number(m[3]); });
+  on(/\b(lost|lose|loses|losing) by (at least )?(\d+)( points?)?( or more| or higher|\+)?\b/, (m) => { filters.marginLoss = Number(m[3]); });
   on(/\b(trailing|when (they |we |he )?(are |is )?(down|behind|losing)|while (down|behind|losing)|from behind)\b/, () => { filters.scoreState = 'trailing'; });
   on(/\b(with the lead|when (they |we |he )?(are |is )?(leading|ahead|winning|up)|while (leading|ahead|winning)|leading)\b(?! (rusher|receiver|passer|tackler|tacklers|scorer|wideout|target|the))/, () => { filters.scoreState = 'leading'; });
   on(/\b(tie game|when tied|while tied)\b/, () => { filters.scoreState = 'tied'; });
@@ -94,6 +96,8 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(prime ?time|night games?|under the lights)\b/, () => { filters.primetime = true; });
   on(/\b(in the )?division(al)?( games?)?\b/, () => { filters.division = true; });
   on(/\b(after (a |the )?bye)\b/, () => { filters.afterBye = true; });
+  on(/\b(after|following|coming off|off of|off) (a |the |each |every )?(loss|losses|defeat|defeats)\b|\bbounce ?back\b/, () => { filters.afterLoss = true; });
+  on(/\b(after|following|coming off|off of|off) (a |the |each |every )?(win|wins|victory|victories)\b/, () => { filters.afterWin = true; });
   on(/\b(playoffs?|postseason)\b/, () => { filters.playoffs = true; scope ??= { kind: 'career' }; });
   // Months, named singly or as a list, and the parts of the season people name instead of months.
   const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];

@@ -9,6 +9,7 @@ import { noGameView, isDone } from './nogame.js';
 import { makePoller, pullToRefresh } from './poller.js';
 import { sliceSummary, sampleRosters, sampleLength } from './sample.js';
 import { settingsPanel } from './settings.js';
+import { onTrackedChange } from './tracked.js';
 
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -102,6 +103,12 @@ function measureDelay() {
   state.seenPlays = last.id;
 }
 
+// Tracked stats use the Ask engine, loaded only once something is tracked.
+async function runTracked(query) {
+  const { getAsk } = await import('../ask/instance.js');
+  return getAsk({ teamKey, onScreen }).ask.rerun(query, { quiet: true });
+}
+
 function draw() {
   drawNote();
   if (home) home.hidden = !state.openId;
@@ -111,7 +118,7 @@ function draw() {
     const game = normalizeGame(data, { league, rosters });
     const want = state.sample ? '8' : split().id;
     followed = [game.home.id, game.away.id].includes(want) ? want : game.home.id;
-    body.replaceChildren(gameView(data, game, followed, draw));
+    body.replaceChildren(gameView(data, game, followed, draw, runTracked));
   } else if (state.events) {
     body.replaceChildren(noGameView(state.events, split().id, (gameId) => { state.openId = gameId; state.events && poller.now(); }));
   } else {
@@ -194,6 +201,7 @@ export function renderLive(container) {
   poller = makePoller(refresh, { busy });
   pullToRefresh(manualRefresh);
   setInterval(drawNote, 1000);
+  onTrackedChange(() => { if (state.summary && !state.settings) draw(); });
   draw();
   poller.now();
 }

@@ -31,17 +31,22 @@ const TESTS = {
   surface: (s, v) => (v === 'grass') === /grass/.test(s.g.surface || ''), division: (s) => !!s.g.div,
   tempMax: (s, v) => s.g.temp != null && s.g.temp <= v, tempMin: (s, v) => s.g.temp != null && s.g.temp >= v,
   playoffs: (s) => isPost(s.g), afterBye: (s) => (s.home ? s.g.hrest : s.g.arest) >= 13,
+  afterLoss: (s) => s.prev === 'L', afterWin: (s) => s.prev === 'W',
+  marginWin: (s, v) => s.result === 'W' && s.us - s.them >= v, marginLoss: (s, v) => s.result === 'L' && s.them - s.us >= v,
 };
 
 // A team's finished games that match the question, oldest first.
 export function teamGames(games, team, q, ctx) {
   let list = [...games.values()].filter((g) => (g.home === team || g.away === team) && played(g)).sort(byDate);
+  // How the team did the game before, across seasons, so "after a loss" works for week 1 as well.
+  const before = new Map();
+  list.forEach((g, i) => before.set(g.id, i ? side(list[i - 1], team).result : null));
   const s = q.scope || { kind: 'season', season: ctx.season };
   if (s.kind === 'season') list = list.filter((g) => g.season === s.season);
   if (s.kind === 'seasons') list = list.filter((g) => g.season >= s.from);
   // A filter value may be a set ("in December and January"): any member counts.
   const passes = (k, x, v) => (Array.isArray(v) ? v.some((one) => TESTS[k](x, one)) : TESTS[k](x, v));
-  let sides = list.map((g) => side(g, team)).filter((x) => Object.entries(q.filters).every(([k, v]) => !TESTS[k] || passes(k, x, v)));
+  let sides = list.map((g) => ({ ...side(g, team), prev: before.get(g.id) })).filter((x) => Object.entries(q.filters).every(([k, v]) => !TESTS[k] || passes(k, x, v)));
   if (s.kind === 'lastN') sides = sides.slice(-s.n);
   if (s.kind === 'game') sides = sides.slice(-1);
   return sides;

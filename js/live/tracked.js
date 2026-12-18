@@ -1,0 +1,73 @@
+// Stats Hayden and his dad want to watch during a game. Saved on this phone; evaluated by the Ask engine
+// against the game on screen, so every number still comes from the play-by-play.
+import { el, card } from './dom.js';
+
+const KEY = 'film-room-tracked';
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
+const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* private mode */ } };
+const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i += 1) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const listeners = new Set();
+export const onTrackedChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+const changed = () => listeners.forEach((fn) => fn());
+
+// Whole-team numbers Ask answers from saved seasons have a play-by-play twin that works on one game.
+const TEAM_TWIN = { third: { metric: 'convRate', filters: { down: 3 } }, fourth: { metric: 'convRate', filters: { down: 4 } },
+  redzone: { metric: 'rzTdRate', filters: {} }, sacked: { metric: 'sacks', filters: {} } };
+export const liveable = (query) => ['stat', 'custom'].includes(query?.intent)
+  || (query?.intent === 'team' && query.team?.kind === 'value' && !!TEAM_TWIN[query.team.metric]);
+
+// A saved stat is the parsed question with its scope pinned to "this game".
+export function liveVersion(query) {
+  const { alternatives, team, ...rest } = query;
+  const twin = query.intent === 'team' ? TEAM_TWIN[team?.metric] : null;
+  if (!twin) return { ...rest, ...(team ? { team } : {}), scope: { kind: 'game' }, alternatives: [] };
+  const defense = team.side === 'defense';
+  return { ...rest, intent: 'stat', role: defense ? 'defense' : 'offense', metric: twin.metric, filters: { ...rest.filters, ...twin.filters },
+    words: { role: null, defense }, perGame: false, scope: { kind: 'game' }, alternatives: [] };
+}
+export const trackedList = () => read();
+export const trackedId = (query) => hash(JSON.stringify({ ...liveVersion(query), said: undefined, confidence: undefined }));
+export const isTracked = (query) => read().some((t) => t.id === trackedId(query));
+export function addTracked(title, query) {
+  const id = trackedId(query);
+  if (!read().some((t) => t.id === id)) write([...read(), { id, title, query: liveVersion(query) }]);
+  changed();
+}
+export function removeTracked(id) { write(read().filter((t) => t.id !== id)); changed(); }
+
+// Only stats that can be worked out from this game's plays are accepted.
+export const LIVE_NOTE = /doesn’t include the game in progress|only arrives after|isn’t built|removed to save space/;
+export const canTrack = (result) => liveable(result.query) && !!result.query.subject;
+
+const last = new Map(); // id → last headline, so the card doesn't flash empty on every redraw
+
+// codes: the team codes playing in the game on screen. runQuery(query) → { answer }.
+export function trackedCard(codes, runQuery) {
+  const items = read().filter((t) => t.query.subject?.kind !== 'team' || codes.includes(t.query.subject.id));
+  const body = el('div', 'tracked');
+  const rows = new Map();
+  for (const t of items) {
+    const value = el('p', 'tvalue', last.get(t.id) || 'Working it out…');
+    const del = el('button', 'tdel', '×');
+    del.setAttribute('aria-label', `Stop tracking ${t.title}`);
+    del.onclick = () => removeTracked(t.id);
+    const row = el('div', 'trow', el('div', 'thead', el('span', 'ttitle', t.title), del), value);
+    rows.set(t.id, value);
+    body.append(row);
+  }
+  if (!items.length) {
+    body.append(el('p', 'muted', 'Ask a stat question, then tap “Add to live game page” under the answer. It will show up here for every game.'));
+    return card('Tracked stats', body);
+  }
+  for (const t of items) {
+    runQuery(t.query).then(({ answer }) => {
+      const node = rows.get(t.id);
+      if (!node.isConnected && !document.contains(node)) return;
+      const text = answer.headline || 'Nothing to show yet.';
+      if (last.has(t.id) && last.get(t.id) !== text) node.classList.add('pulse');
+      last.set(t.id, text);
+      node.textContent = text;
+    }).catch(() => { rows.get(t.id).textContent = last.get(t.id) || 'Couldn’t work that out just now.'; });
+  }
+  return card('Tracked stats', body);
+}

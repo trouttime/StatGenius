@@ -128,3 +128,11 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
   Real data checked 2026-12-17 for DET @ MIN: DraftKings MIN -4.5, ML +179/-215, O/U 44.5; ESPN's FPI predictor showed 49.7/49.9, which disagrees with the market (the answer says so).
 - Finding for the big-download idea: from a github.io page, raw.githubusercontent.com and huggingface.co allow browser downloads (CORS ok);
   GitHub Release assets do NOT (blocked). Files in the repo are capped at 100 MB each.
+
+## Round 3 (Dec 17)
+- Tracked stats: Ask answers get "Add to live game page"; Live shows a Tracked stats card (js/live/tracked.js, trackprompt.js, ask/instance.js). Team metrics use live twins (convRate, rzTdRate, sacks).
+- Smarter Ask, as families rather than one-offs:
+  - Record conditions: after a win/loss, won/lost by N+ (filters afterWin/afterLoss/marginWin/marginLoss, game-level and play-level via withHistory).
+  - Shares: "pass rate on 1st down", "what percent of Goff's throws go deep", "how often Gibbs runs left" (js/ask/share.js, metric 'share').
+  - Leaders without "who": "most targets on the team".
+- Still open: last meeting vs opponent, pass-defense rank, honest declines (double team, comeback, punting), CPOE MISSING claim, did-you-mean chips.

@@ -32,12 +32,26 @@ export function decodeShard(shard, games) {
   return out;
 }
 
+// Adds each team's result in its previous game to every game (prev[team] = 'W' | 'L' | 'T' | null).
+export function withHistory(map) {
+  const last = new Map();
+  const done = (g) => g.hs != null && g.as != null;
+  for (const g of [...map.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+    g.prev = { [g.home]: last.get(g.home) ?? null, [g.away]: last.get(g.away) ?? null };
+    if (!done(g)) continue;
+    last.set(g.home, g.hs > g.as ? 'W' : g.hs < g.as ? 'L' : 'T');
+    last.set(g.away, g.as > g.hs ? 'W' : g.as < g.hs ? 'L' : 'T');
+  }
+  return map;
+}
+
 export function conditions(g) {
   const hour = g.time ? Number(g.time.split(':')[0]) : null;
   return {
     roof: g.roof, surface: g.surface, tempF: g.temp, windMph: g.wind,
     primetime: hour == null ? null : hour >= 19, stadium: g.stadium ?? null, month: g.date ? Number(g.date.slice(5, 7)) : null, division: !!g.div,
     restDays: { [g.home]: g.hrest, [g.away]: g.arest },
+    prevResult: g.prev || null, margin: g.hs == null || g.as == null ? null : { [g.home]: g.hs - g.as, [g.away]: g.as - g.hs },
   };
 }
 
@@ -52,7 +66,7 @@ export function makeStore(read, base = 'data') {
     const [games, players, ep = null] = await Promise.all(names.map((n) => read(`${base}/meta/${n}.json${v}`)));
     return {
       manifest, version: v, ep,
-      games: new Map(toObjects(games).map((g) => [g.id, g])),
+      games: withHistory(new Map(toObjects(games).map((g) => [g.id, g]))),
       players: toObjects(players),
     };
   }

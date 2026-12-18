@@ -1,6 +1,7 @@
 // Query object → computed answer: sentence, stat line, context, definitions and the plays counted.
 import { runQuery, leaders, rolePlays, applyScope, applyFilters, targetShare, gameList } from '../engine/query.js';
 import { statLine, fmt, ratio } from '../engine/metrics.js';
+import { shareAnswer } from './share.js';
 import { filtersPhrase, scopePhrase, teamName, theTeam, pct, plural, signed, METRIC_NAMES, metricValue } from './describe.js';
 
 const short = (s) => (s.kind === 'team' ? theTeam(s.id) : s.name);
@@ -100,6 +101,7 @@ export function buildAnswer(q, data) {
     return { headline: `${lead}.`, table: splitTable(q, columns), notes: notes.filter(Boolean), groups: columns.map((c) => ({ label: c.label, plays: c.plays })), plays: [], lowSample: columns.some((c) => c.lowSample) };
   }
 
+  if (q.metric === 'share') { const out = shareAnswer(q, data, notes); if (out) return out; }
   const res = runQuery(plays, q, ctx);
   if (q.metric === 'targetShare' && data.teamPlays) res.share = targetShare(res.plays, data.teamPlays);
   if (!res.plays.length && q.metric !== 'rzTdRate') {
