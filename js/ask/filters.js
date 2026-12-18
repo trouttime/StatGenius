@@ -69,7 +69,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(in|during|from) the game (?=(against|vs|versus|with|at) )/, () => { scope = { kind: 'lastN', n: 1 }; });
   // Playoff rounds come before "division" ("divisional round") and the plain playoffs.
   on(/\b(in |during )?(the )?(wild ?card)( round| game| weekend| games)?\b/, () => { filters.round = 'WC'; scope ??= { kind: 'career' }; });
-  on(/\b(in |during )?(the )?divisional (round|games?|playoffs?)\b/, () => { filters.round = 'DIV'; scope ??= { kind: 'career' }; });
+  on(/\b(in |during )?(the )?divisional (round|playoffs?|playoff games?)\b|\b(in |during )?the divisional game\b/, () => { filters.round = 'DIV'; scope ??= { kind: 'career' }; });
   on(/\b(in |during )?(the )?((afc|nfc|conference) (championship|title)( games?)?|championship games?|conference finals?)\b/, () => { filters.round = 'CON'; scope ??= { kind: 'career' }; });
   on(/\b(in |during )?(the |a )?super ?bowls?\b/, () => { filters.round = 'SB'; scope ??= { kind: 'career' }; });
   // Broadcast nights: "on Monday Night Football", "SNF".
@@ -156,6 +156,9 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(4 ?pm|4:?05|4:?25|4 ?o ?clock|late afternoon|late (games?|window|slate)|afternoon games?)\b/, () => { filters.kickoff = 'late'; });
   on(/\b(in the )?division(al)?( games?)?\b/, () => { filters.division = true; });
   on(/\b(after (a |the )?bye)\b/, () => { filters.afterBye = true; });
+  // The game's result: "in wins", "in games they lost".
+  on(/\b(in|during) (their |his |our )?(wins|victories|a win|games (they|he|we|the team) (have |has )?won|winning efforts?)\b/, () => { filters.result = 'W'; });
+  on(/\b(in|during) (their |his |our )?(losses|defeats|a loss|games (they|he|we|the team) (have |has )?lost|losing efforts?)\b/, () => { filters.result = 'L'; });
   on(/\b(after|following|coming off|off of|off) (a |the |each |every )?(loss|losses|defeat|defeats)\b|\bbounce ?back\b/, () => { filters.afterLoss = true; });
   on(/\b(after|following|coming off|off of|off) (a |the |each |every )?(win|wins|victory|victories)\b/, () => { filters.afterWin = true; });
   on(/\b(playoffs?|postseason)\b/, () => { filters.playoffs = true; scope ??= { kind: 'career' }; });

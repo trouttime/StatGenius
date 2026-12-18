@@ -9,7 +9,7 @@ import { interpretation } from './interpret.js';
 import { logMiss } from './misslog.js';
 
 const SUGGESTIONS = ['Gibbs touchdowns per touch', 'Gibbs runs left and right this season', 'Goff indoors vs outdoors', 'Lions 3rd down conversion rate',
-  'Who’s getting the ball in the red zone?', 'Did Aidan Hutchinson have a sack last week?', 'Hutchinson sacks in the 4th quarter', 'Lions record when scoring first', 'Lions longest winning streak', 'Who is our starting running back?', 'Gibbs yards after contact', 'What is EPA?', 'What round was LaPorta drafted?'];
+  'Who’s getting the ball in the red zone?', 'Did Aidan Hutchinson have a sack last week?', 'Hutchinson sacks in the 4th quarter', 'Lions record when scoring first', 'Lions longest winning streak', 'How many games has Gibbs had 100+ rushing yards at home?', 'Who is our starting running back?', 'Gibbs yards after contact', 'What is EPA?', 'What round was LaPorta drafted?'];
 const PAGE = 40;
 
 const clock = (p) => p.clock || `${Math.floor(p.clockSec / 60)}:${String(p.clockSec % 60).padStart(2, '0')}`;

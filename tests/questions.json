@@ -221,9 +221,10 @@
  {
   "q": "when was the last time gibbs had 100 yards rushing",
   "expect": {
-   "intent": "lastTime",
+   "intent": "smart",
    "player": "Jahmyr Gibbs",
-   "role": "rusher"
+   "scope": "career",
+   "smart": "last ge 100 yards rushing"
   }
  },
  {
@@ -1864,7 +1865,10 @@
  {
   "q": "when was the last time gibbs had 100 yards",
   "expect": {
-   "intent": "lastTime"
+   "intent": "smart",
+   "player": "Jahmyr Gibbs",
+   "scope": "career",
+   "smart": "last ge 100 yards"
   }
  },
  {
@@ -2376,6 +2380,144 @@
   "expect": {
    "intent": "fact",
    "topic": "result"
+  }
+ },
+ {
+  "q": "how many games has Gibbs had 100+ rushing yards at home",
+  "expect": {
+   "intent": "smart",
+   "player": "Jahmyr Gibbs",
+   "filters": {
+    "home": true
+   },
+   "scope": "career",
+   "smart": "count ge 100 rushing yards"
+  }
+ },
+ {
+  "q": "Goff longest streak with a touchdown pass on the road",
+  "expect": {
+   "intent": "smart",
+   "player": "Jared Goff",
+   "filters": {
+    "home": false
+   },
+   "smart": "streak ge 1 touchdown pass"
+  }
+ },
+ {
+  "q": "when was the last time the lions scored 40 points on the road",
+  "expect": {
+   "intent": "smart",
+   "team": "DET",
+   "filters": {
+    "home": false
+   },
+   "smart": "last ge 40 points"
+  }
+ },
+ {
+  "q": "how many games have the lions had 3+ sacks in prime time",
+  "expect": {
+   "intent": "smart",
+   "team": "DET",
+   "filters": {
+    "primetime": true
+   },
+   "smart": "count ge 3 sacks"
+  }
+ },
+ {
+  "q": "how many games in a row has St. Brown had a touchdown",
+  "expect": {
+   "intent": "smart",
+   "player": "Amon-Ra St. Brown",
+   "smart": "current ge 1 touchdown"
+  }
+ },
+ {
+  "q": "how many times have the lions held opponents under 17 points since 2023",
+  "expect": {
+   "intent": "smart",
+   "team": "DET",
+   "scope": "seasons",
+   "smart": "count lt 17 points"
+  }
+ },
+ {
+  "q": "when was the first time the lions had 5+ sacks last year",
+  "expect": {
+   "intent": "smart",
+   "team": "DET",
+   "scope": "season",
+   "season": 2025,
+   "smart": "first ge 5 sacks"
+  }
+ },
+ {
+  "q": "how many games has Gibbs had 50+ rushing yards in the 4th quarter in wins",
+  "expect": {
+   "intent": "smart",
+   "player": "Jahmyr Gibbs",
+   "filters": {
+    "quarter": 4,
+    "result": "W"
+   },
+   "smart": "count ge 50 rushing yards"
+  }
+ },
+ {
+  "q": "Hutchinson games with 2+ sacks in divisional games",
+  "expect": {
+   "intent": "smart",
+   "player": "Aidan Hutchinson",
+   "filters": {
+    "division": true
+   },
+   "smart": "count ge 2 sacks"
+  }
+ },
+ {
+  "q": "Goff games without an interception in december",
+  "expect": {
+   "intent": "smart",
+   "player": "Jared Goff",
+   "filters": {
+    "month": 12
+   },
+   "smart": "count zero 0 interception"
+  }
+ },
+ {
+  "q": "lions record in the divisional round",
+  "expect": {
+   "filters": {
+    "round": "DIV"
+   }
+  }
+ },
+ {
+  "q": "Goff games with 3 touchdowns and no interceptions",
+  "expect": {
+   "intent": "smart",
+   "player": "Jared Goff",
+   "smart": "count zero 0 interceptions"
+  }
+ },
+ {
+  "q": "when was the last time the lions had a 100 yard rusher",
+  "expect": {
+   "intent": "smart",
+   "team": "DET",
+   "smart": "last ge 100 top rusher"
+  }
+ },
+ {
+  "q": "has Gibbs scored in 5 straight games",
+  "expect": {
+   "intent": "smart",
+   "player": "Jahmyr Gibbs",
+   "smart": "current ge 1 touchdown"
   }
  }
 ]

@@ -23,7 +23,7 @@ export async function runAskSuite(load) {
       filters: q.filters, scope: q.scope?.kind, season: q.scope?.season, metric: q.metric, leaderStat: q.leaderStat, leaderWho: q.leaderWho, bio: q.bioField,
       compare: q.compare ? (q.compare.by === 'split' ? q.compare.name : q.compare.by) : null,
       teamStat: q.team?.metric, side: q.team?.side, kind: q.team?.kind,
-      jersey: player ? [player.team, player.jersey] : undefined, position: player?.pos,
+      jersey: player ? [player.team, player.jersey] : undefined, position: player?.pos, smart: q.smart?.kind === 'threshold' ? `${q.smart.mode} ${q.smart.cmp} ${q.smart.n} ${q.smart.stat}` : undefined,
     };
     const sorted = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
     const bad = Object.entries(c.expect).filter(([k, v]) => sorted(got[k]) !== sorted(v));

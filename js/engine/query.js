@@ -109,6 +109,7 @@ const TESTS = {
   afterWin: (p, v, side) => p.prevResult?.[side === 'defense' ? p.defense : p.offense] === 'W',
   marginWin: (p, v, side) => (p.margin?.[side === 'defense' ? p.defense : p.offense] ?? -Infinity) >= v,
   marginLoss: (p, v, side) => (p.margin?.[side === 'defense' ? p.defense : p.offense] ?? Infinity) <= -v,
+  result: (p, v, side) => { const m = p.margin?.[side === 'defense' ? p.defense : p.offense]; return m != null && (v === 'W' ? m > 0 : v === 'L' ? m < 0 : m === 0); },
   yardsMin: (p, v) => (p.playType !== 'pass' || p.complete) && p.yards >= v,
   yardsMax: (p, v) => p.yards <= v,
   explosive: (p) => isExplosive(p),
@@ -176,7 +177,7 @@ export function leaders(plays, stat, who) {
 // Conditions on the whole game. "The last 5 games vs the Vikings" means the last five meetings, and "the last time they played on
 // Thanksgiving" the last Thanksgiving game, so these narrow the games before the last N are taken.
 const GAME_KEYS = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division',
-  'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday', 'kickoff'];
+  'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday', 'kickoff', 'result'];
 export function scopedPlays(plays, q, ctx) {
   let base = rolePlays(plays, q.subject, q.role);
   if (q.scope.kind === 'lastN') base = applyFilters(base, Object.fromEntries(Object.entries(q.filters).filter(([k]) => GAME_KEYS.includes(k))), q.role);

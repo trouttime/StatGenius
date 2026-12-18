@@ -3,7 +3,7 @@ import { METRICS } from './metrics.js';
 import { parseFilters } from '../filters.js';
 
 // Filters that pick whole games. Anything else (3rd down, red zone ...) is answered from the plays instead.
-const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss'];
+const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'result'];
 const DEFENSE = /\b(allow\w*|give\w* up|given up|defense|defensive|against them|opponents?)\b/;
 const RANK = /\b(which|what) teams?\b|\bteams? (with|that)\b|\bin the (nfl|league|sec|big ten|big 10|big 12|acc)\b|\b(best|worst)\b|\bleague\b|\bnfl\b|\bleaders?\b/;
 const SHEET = /\b(team stats|team numbers|team rankings?|stat sheet|(offense|offensive|defense|defensive) (stats|numbers|rankings?)|scouting report)\b/;

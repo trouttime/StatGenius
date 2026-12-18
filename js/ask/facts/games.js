@@ -31,7 +31,9 @@ const TESTS = {
   surface: (s, v) => (v === 'grass') === /grass/.test(s.g.surface || ''), division: (s) => !!s.g.div,
   tempMax: (s, v) => s.g.temp != null && s.g.temp <= v, tempMin: (s, v) => s.g.temp != null && s.g.temp >= v,
   playoffs: (s) => isPost(s.g), round: (s, v) => s.g.type === v, afterBye: (s) => (s.home ? s.g.hrest : s.g.arest) >= 13,
-  afterLoss: (s) => s.prev === 'L', afterWin: (s) => s.prev === 'W',
+  afterLoss: (s) => s.prev === 'L', afterWin: (s) => s.prev === 'W', result: (s, v) => s.result === v,
+  windMin: (s, v) => s.g.wind != null && s.g.wind >= v,
+  kickoff: (s, v) => { const h = Number(s.g.time?.split(':')[0]); return Number.isFinite(h) && (v === 'early' ? h < 15 : v === 'late' ? h >= 15 && h < 19 : h >= 19); },
   marginWin: (s, v) => s.result === 'W' && s.us - s.them >= v, marginLoss: (s, v) => s.result === 'L' && s.them - s.us >= v,
 };
 

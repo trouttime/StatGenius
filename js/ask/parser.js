@@ -10,6 +10,7 @@ import { detectTeamBoard } from './teamboard.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
+import { readThreshold, thresholdQuery } from './threshold.js';
 import { conferenceNamed } from './league.js';
 import { wantsShare, askedShare } from './share.js';
 import { DIVISIONS } from './facts/games.js';
@@ -139,6 +140,9 @@ export function parseQuestion(question, ctx) {
     if (list.length) { q.filters.opponent = list; q.subject ||= teamSubject(ctx.followed); }
   }
 
+  // Games that reach a mark: "how many games with 100+ yards at home", "longest streak with a TD", "last time they scored 40".
+  const th = after?.filter ? null : readThreshold(tMain);
+  if (th) return thresholdQuery(q, th, ctx, teamSubject);
   // One game as it is being played: last play, who scored, this drive, box score, conversions...
   const gameQ = after ? null : detectGame(t);
   if (gameQ) {
@@ -194,7 +198,7 @@ export function parseQuestion(question, ctx) {
   const smart = detectSmart(tMain, { first, second: after?.actor === second ? null : second, text: textMain, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
-    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
+    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday', 'result'];
     // Pair and target questions work play by play, so situations (3rd down, red zone, trailing) apply too.
     Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => smart.kind === 'pair' || gameFilters.includes(k))));
     if (['streak', 'starter', 'margin', 'overview', 'comeback', 'sackRate', 'franchise'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
@@ -385,7 +389,7 @@ export function finalize(q, ctx) {
   if (q.metric === 'rzTdRate') delete q.filters.redZone;
   if (!q.scope) {
     const conditional = q.compare?.by === 'split' && q.compare.name !== 'half' && q.compare.name !== 'score' && q.compare.name !== 'side'
-      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'].some((k) => k in q.filters);
+      || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye', 'afterLoss', 'afterWin', 'result', 'marginWin', 'marginLoss', 'weekday'].some((k) => k in q.filters);
     // A week number names one game of this season, whatever else is said ("in week 3 against the Bears").
     q.scope = conditional && q.filters.week == null ? { kind: 'career' } : ctx.hasLive && q.intent === 'stat' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
   }

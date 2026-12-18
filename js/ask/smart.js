@@ -14,6 +14,7 @@ import { readFranchise, franchiseAnswer } from './franchise.js';
 import { readPair, pairAnswer } from './pair.js';
 import { SACK_RATE, sackRateAnswer } from './rates.js';
 import { readRecordWhen, recordWhenAnswer } from './recordwhen.js';
+import { thresholdAnswer } from './thresholdanswer.js';
 
 const NUMBER = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10 };
 const num = (s) => Number(s) || NUMBER[s] || null;
@@ -262,6 +263,7 @@ async function overviewAnswer(q, env) {
 }
 
 export async function smartAnswer(q, env) {
+  if (q.smart.kind === 'threshold') return thresholdAnswer(q, env);
   if (q.smart.kind === 'define') return { headline: `${q.smart.title}: ${q.smart.text}`, notes: [], plays: [] };
   if (q.smart.kind === 'overview') return overviewAnswer(q, env);
   if (q.smart.kind === 'streak') return streakAnswer(q, env);

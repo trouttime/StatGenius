@@ -53,7 +53,7 @@ const FAN_NAMES = [
   [/\bpuka\b(?! nacua)/g, 'puka nacua'], [/\bcj2k\b/g, 'chris johnson'], [/\bmegatron\b/g, 'calvin johnson'], [/\bjj\b(?! (watt|mccarthy))/g, 'justin jefferson'],
   [/\bjjettas\b/g, 'justin jefferson'], [/\bcee ?dee\b(?! lamb)/g, 'ceedee lamb'], [/\bja ?marr\b(?! chase)/g, 'ja marr chase'], [/\bpat ?mahomes\b/g, 'patrick mahomes'],
   [/\bjosh allen\b/g, 'josh allen'], [/\bjoe burrow\b|\bjoey b\b|\bjoe cool\b/g, 'joe burrow'], [/\blamar\b(?! jackson)/g, 'lamar jackson'], [/\bkelce\b/g, 'travis kelce'],
-  [/\bderrick henry\b|\bking henry\b/g, 'derrick henry'], [/\bthe gronk\b|\bgronk\b/g, 'rob gronkowski'], [/\bsweetness\b/g, 'walter payton'], [/\bprime time\b|\bneon deion\b/g, 'deion sanders'],
+  [/\bderrick henry\b|\bking henry\b/g, 'derrick henry'], [/\bthe gronk\b|\bgronk\b/g, 'rob gronkowski'], [/\bsweetness\b/g, 'walter payton'], [/(?<!\b(in|on|during|under|of|for) )\bprime time\b(?! (games?|football|window|slot|kickoffs?|matchups?|tv))|\bneon deion\b/g, 'deion sanders'],
   [/\bt\.?j\.? watt\b/g, 'tj watt'], [/\bobj\b/g, 'odell beckham'], [/\bbijan\b(?! robinson)/g, 'bijan robinson'], [/\bjahmyr\b(?! gibbs)/g, 'jahmyr gibbs'], [/\bkittle\b/g, 'george kittle'],
 ];
 // "When the Lions are losing", "while Detroit is up by 7": the score situation, not a game against that team.
@@ -126,7 +126,7 @@ export function makeEntities(players, collegeNames = null) {
     // A stat word says which position is meant: "Wright rushing yards" is a running back, not the tight end.
         const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 300 * Math.min(1, (p.vol || 0) / 60) : 0)
       + (p.last >= ctx.season ? 300 : p.last >= ctx.season - 1 ? 150 : 0) + Math.min(p.vol || 0, 2000) / 4
-      + (ctx.posHint && ctx.posHint.includes(p.pos) ? 450 : 0) + (ctx.posHint?.includes('CB') && ctx.posHint.includes('DE') ? defVol(p, ctx.season) : 0);
+      + (ctx.posHint && ctx.posHint.includes(p.pos) ? (ctx.weakHint ? 150 : 450) : 0) + (ctx.posHint?.includes('CB') && ctx.posHint.includes('DE') ? defVol(p, ctx.season) : 0);
     return list.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || b.p.last - a.p.last);
   }
 
@@ -138,7 +138,8 @@ export function makeEntities(players, collegeNames = null) {
     const posHint = /\b(sacks?|tackles?|pressures?|qb hits?|tfls?|rush(es|ing)? the (passer|qb|quarterback)|pass rush\w*|against the (run|pass)|run defense|defend\w*)\b/.test(own) ? DEF
       : /\b(rush\w*|carr(y|ies)|ypc|running backs?|rbs?)\b/.test(text) ? ['RB', 'FB'] : /\b(pass(ing|er|es)?|complet\w*|throw\w*|qbs?|quarterbacks?|passer rating)\b/.test(text) ? ['QB']
       : /\b(receiv\w*|catch\w*|targets?|recept\w*)\b/.test(text) ? ['WR', 'TE', 'RB'] : /\b(interceptions?|picks?|pass breakups?)\b/.test(text) && !/\bthr(ew|own|ows)\b/.test(text) ? ['CB', 'S', 'FS', 'SS', 'DB', 'LB'] : null;
-    const ctx = { ...ctx0, posHint };
+    // "Had an interception" is said of quarterbacks too, so it only leans toward a defensive back.
+    const ctx = { ...ctx0, posHint, weakHint: posHint?.[0] === 'CB' && !posHint.includes('DE') };
     let rest = ` ${text} `;
     const found = { players: [], teams: [] };
     const take = (phrase) => { rest = rest.replace(` ${phrase} `, ' | '); };

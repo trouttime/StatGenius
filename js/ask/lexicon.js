@@ -49,4 +49,5 @@ winter summer autumn spring early late lately later latest stretch january febru
 months division divisional opponent opponents probability chances odds predict prediction forecast streak streaks blowout mascot explain
 quarters halves overtime period periods weather warm warmer colder cool freezing snow snowy rain rainy wind elements primetime
 opportunities opportunity explosive difference minus plus divided combined percentage percent per each every carries success conversion
-round fourth second half given gave give record points score lions fumble fumbles rate per ahead losing still right now currently this season average today red third long short medium`.split(/\s+/));
+round fourth second half given gave give record points score lions fumble fumbles rate per ahead losing still right now currently this season average today red third long short medium
+least recorded straight consecutive fewer held hold victories victory wins losses row lights put allowing allowed prime`.split(/\s+/));

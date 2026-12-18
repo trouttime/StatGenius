@@ -7,7 +7,7 @@ import { playerBoxRows, teamBoxRows, playRows, merge } from './data.js';
 import { leaderboard } from './leaders.js';
 import { theTeam, filtersPhrase, scopePhrase } from '../describe.js';
 
-const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss'];
+const GAME_LEVEL = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'result'];
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 const possessive = (name) => `${name}${name.endsWith('s') ? '’' : '’s'}`;
 
