@@ -101,22 +101,28 @@ export function parseFilters(text, { season, runContext }) {
     if (m[3] === 'short') filters.toGoMax = 3; else if (m[3] === 'long') filters.toGoMin = 7; else { filters.toGoMin = 4; filters.toGoMax = 6; }
   });
   // In-game margins: "when trailing by 7 or more", "up by 10+", "in a one-score game".
-  on(/\b(trailing|down|behind|losing) by (at least )?(\d+)\b/, (m) => { filters.trailBy = Number(m[3]); delete filters.marginLoss; });
-  on(/\b(leading|ahead|up|winning) by (at least )?(\d+)\b/, (m) => { filters.leadBy = Number(m[3]); delete filters.marginWin; });
+  on(/\b(trailing|trails?|down|behind|losing) by (at least )?(\d+)\b/, (m) => { filters.trailBy = Number(m[3]); delete filters.marginLoss; });
+  on(/\b(leading|leads?|ahead|up|winning) by (at least )?(\d+)\b/, (m) => { filters.leadBy = Number(m[3]); delete filters.marginWin; });
   on(/\b(one|1)[ -](score|possession) games?\b|\bclose games?\b|\bwithin (one score|8|7)\b/, () => { filters.closeGame = 8; });
   on(/\binside (the |their |the opponents? |the opponent s )?(\d+)\b/, (m) => { const n = Number(m[2]); if (n === 20) filters.redZone = true; else filters.insideYd = n; });
   on(/\b(1st|2nd|3rd|4th|first|second|third|fourth) and (\d+)\b/, (m) => { filters.down = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3 }[m[1]] || 4; filters.toGoMin = Number(m[2]); filters.toGoMax = Number(m[2]); });
   on(/\b([1-4])(st|nd|rd|th) (quarter|qtr)\b/, (m) => { filters.quarter = Number(m[1]); });
   on(/\b(1st|2nd) half\b/, (m) => { filters.half = m[1] === '1st' ? 1 : 2; });
+  on(/\b(after (the )?half ?time|after the (half|break)|coming out of (the )?half ?time)\b/, () => { filters.half = 2; });
+  on(/\b(before (the )?half ?time|before the half)\b/, () => { filters.half = 1; });
+  // "in the 4th" alone is the quarter ("4th and 2", "4th down" are not).
+  on(/\b(in|during) the ([1-4])(st|nd|rd|th)\b(?! (and|&|down|downs|half|quarter|qtr|round|pick|week|game|string|year|season|place|best|most))/, (m) => { filters.quarter ??= Number(m[2]); });
   on(/\bovertime\b/, () => { filters.quarter = 5; });
   on(/\b(two|2) minute (drill|warning|offense)?\b/, () => { filters.twoMinute = true; });
   on(/\b(on )?(3rd|4th|2nd) downs?\b/, (m) => { filters.down = { '2nd': 2, '3rd': 3, '4th': 4 }[m[2]]; });
   on(/\bon 1st downs?\b|\b1st down (carries|runs|rushes|passes|throws)\b/, () => { filters.down = 1; });
+  on(/\b(on )?early downs?\b/, () => { filters.down = [1, 2]; });
+  on(/\b(on )?late downs?\b/, () => { filters.down = [3, 4]; });
 
   on(/\b(won|win|wins|winning|beat|beating) by (at least )?(\d+)( points?)?( or more| or higher|\+)?\b/, (m) => { filters.marginWin = Number(m[3]); });
   on(/\b(lost|lose|loses|losing) by (at least )?(\d+)( points?)?( or more| or higher|\+)?\b/, (m) => { filters.marginLoss = Number(m[3]); });
   on(/\b(trailing|when (they |we |he )?(are |is )?(down|behind|losing)|while (down|behind|losing)|from behind)\b/, () => { filters.scoreState = 'trailing'; });
-  on(/\b(with the lead|when (they |we |he )?(are |is )?(leading|ahead|winning|up)|while (leading|ahead|winning)|leading)\b(?! (rusher|receiver|passer|tackler|tacklers|scorer|wideout|target|the))/, () => { filters.scoreState = 'leading'; });
+  on(/\b(with (the|a) lead|when (they |we |he )?(are |is )?(leading|ahead|winning|up)|while (leading|ahead|winning)|leading)\b(?! (rusher|receiver|passer|tackler|tacklers|scorer|wideout|target|the))/, () => { filters.scoreState = 'leading'; });
   on(/\b(tie game|when tied|while tied|score is tied|tied games?|when it s tied|when its tied)\b/, () => { filters.scoreState = 'tied'; });
   on(/\bshotgun\b/, () => { filters.shotgun = true; });
   on(/\bunder center\b/, () => { filters.shotgun = false; });

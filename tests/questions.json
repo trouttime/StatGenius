@@ -2152,5 +2152,90 @@
   "expect": {
    "intent": "stat"
   }
+ },
+ {
+  "q": "how do the lions defend the run after halftime on early downs",
+  "expect": {
+   "team": "DET",
+   "role": "defense",
+   "filters": {
+    "half": 2,
+    "down": [
+     1,
+     2
+    ],
+    "playType": "run"
+   }
+  }
+ },
+ {
+  "q": "lions D on 3rd and short in the 4th how good",
+  "expect": {
+   "team": "DET",
+   "role": "defense",
+   "filters": {
+    "down": 3,
+    "toGoMax": 3,
+    "quarter": 4
+   }
+  }
+ },
+ {
+  "q": "lions run defense in close games on 3rd down",
+  "expect": {
+   "intent": "stat",
+   "team": "DET",
+   "role": "defense",
+   "filters": {
+    "closeGame": 8,
+    "down": 3,
+    "playType": "run"
+   }
+  }
+ },
+ {
+  "q": "lions defensive success rate when the score is tied",
+  "expect": {
+   "intent": "stat",
+   "team": "DET",
+   "role": "defense",
+   "filters": {
+    "scoreState": "tied"
+   }
+  }
+ },
+ {
+  "q": "how many yards per carry do the lions allow when they lead by 7+",
+  "expect": {
+   "team": "DET",
+   "role": "defense",
+   "filters": {
+    "leadBy": 7,
+    "playType": "run"
+   }
+  }
+ },
+ {
+  "q": "jack campbell tackles in the 4th after a big play",
+  "expect": {
+   "player": "Jack Campbell",
+   "filters": {
+    "quarter": 4,
+    "after": {
+     "explosive": true,
+     "label": "after a big play"
+    }
+   }
+  }
+ },
+ {
+  "q": "how does Karl Brooks rush the passer on 3rd down",
+  "expect": {
+   "player": "Karl Brooks",
+   "stat": "dpressure",
+   "filters": {
+    "down": 3
+   }
+  }
  }
 ]

@@ -62,6 +62,7 @@ export function linkPrevious(plays) {
   return plays;
 }
 
+const sd = (p, side) => (side === 'defense' ? -p.scoreDiff : p.scoreDiff);
 const TESTS = {
   after: (p, v) => afterMatch(p.prev, v),
   week: (p, v) => p.week === v,
@@ -80,13 +81,14 @@ const TESTS = {
   half: (p, v) => (v === 1 ? p.quarter <= 2 : p.quarter === 3 || p.quarter === 4),
   redZone: (p) => p.yardline100 <= 20,
   insideYd: (p, v) => p.yardline100 <= v,
-  trailBy: (p, v) => p.scoreDiff != null && p.scoreDiff <= -v,
-  leadBy: (p, v) => p.scoreDiff != null && p.scoreDiff >= v,
+  // Plays store the offense's score difference; a defense leads when the offense trails.
+  trailBy: (p, v, side) => p.scoreDiff != null && sd(p, side) <= -v,
+  leadBy: (p, v, side) => p.scoreDiff != null && sd(p, side) >= v,
   closeGame: (p, v) => p.scoreDiff != null && Math.abs(p.scoreDiff) <= v,
   goalLine: (p) => p.yardline100 <= 5,
   goalToGo: (p) => p.toGo >= p.yardline100,
   twoMinute: (p) => (p.quarter === 2 || p.quarter === 4) && p.clockSec <= 120,
-  scoreState: (p, v) => (v === 'leading' ? p.scoreDiff > 0 : v === 'trailing' ? p.scoreDiff < 0 : p.scoreDiff === 0),
+  scoreState: (p, v, side) => p.scoreDiff != null && (v === 'leading' ? sd(p, side) > 0 : v === 'trailing' ? sd(p, side) < 0 : p.scoreDiff === 0),
   shotgun: (p, v) => p.shotgun === v,
   noHuddle: (p, v) => p.noHuddle === v,
   home: (p, v, side) => (side === 'defense' ? !p.isHome : p.isHome) === v,

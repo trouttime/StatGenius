@@ -59,9 +59,8 @@ async function board(q, { store, season, followed }, span) {
   for (const [code, list] of lists) {
     let mine = list.filter((p) => (b.side === 'defense' ? p.defense === code : p.offense === code) && scrim(p) && p.seasonType !== 'POST');
     if (filters.after) linkPrevious(mine);
-    // Score words are said from the team's side; a defense's plays carry the offense's score.
-    const f = b.side === 'defense' ? flip(filters) : filters;
-    mine = applyFilters(mine, f, 'offense').filter((p) => (!m.only || m.only(p)) && (!m.need || m.need(p)));
+    // Score and venue words are said from the team's side; applyFilters reads them from the defense's side when asked.
+    mine = applyFilters(mine, filters, b.side === 'defense' ? 'defense' : 'offense').filter((p) => (!m.only || m.only(p)) && (!m.need || m.need(p)));
     considered += mine.length;
     if (!mine.length) continue;
     const v = mine.reduce((a, p) => a + m.of(p), 0) / mine.length;
@@ -89,14 +88,6 @@ async function board(q, { store, season, followed }, span) {
     notes: [`${considered} plays across the league match every condition. Teams with fewer than ${m.min} are left out${thin ? ` (${thin} of them)` : ''}. Ranked with small samples pulled toward the league average.`, b.side === 'defense' ? 'Defense = what opponents did against them.' : null].filter(Boolean),
     plays: [],
   };
-}
-function flip(f) {
-  const out = { ...f };
-  if (f.scoreState) out.scoreState = { leading: 'trailing', trailing: 'leading', tied: 'tied' }[f.scoreState];
-  if (f.trailBy != null) { out.leadBy = f.trailBy; delete out.trailBy; }
-  if (f.leadBy != null) { out.trailBy = f.leadBy; delete out.leadBy; }
-  if (f.home != null) out.home = !f.home;
-  return out;
 }
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

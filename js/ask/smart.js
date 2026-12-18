@@ -100,7 +100,8 @@ export function detectSmart(t, { first, second, teams, text }) {
   if (!first && SACK_RATE.test(t)) return { kind: 'sackRate', said: t };
   if (!first && COMEBACK.test(t)) return { kind: 'comeback', said: t };
   // "Yards per play in one-score games" is a play question with a condition, not a record by margin.
-  if (!first && MARGIN.test(t) && !/\b(yards|per (play|carry|attempt|dropback)|success|epa|completion|rushing|passing|run(s|ning)? the ball|rate|big plays|touchdowns per)\b/.test(t)) return { kind: 'margin', said: t };
+  // Defense words and in-game situations make it a play question too ("run defense in close games on 3rd down").
+  if (!first && MARGIN.test(t) && !/\b(yards|per (play|carry|attempt|dropback)|success|epa|completion|rushing|passing|run(s|ning)? the ball|rate|big plays|touchdowns per|defen[sc]e|defensive|defend\w*|d|stop the (run|pass)|allow\w*|give up|giv\w+ up|sacks?|tackles?|pressures?|quarter|half|half ?time|downs?|red ?zone|inside the \d+|shotgun|after an? \w+)\b|\b(in the [1-4](st|nd|rd|th))\b/.test(t)) return { kind: 'margin', said: t };
   if (STREAK.test(t) && !first && (teams || true)) return { kind: 'streak', losing: /\b(los(e|ing|s)|lost|losses)\b/.test(t), longest: /\b(longest|best|most|record|ever|since)\b/.test(t), current: /\b(current|right now|now|in a row|straight|consecutive|active)\b/.test(t) };
   if (first) {
     const rw = readRecordWhen(t);

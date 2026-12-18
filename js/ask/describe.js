@@ -48,6 +48,7 @@ export const andList = (items) => (items.length < 2 ? items.join('') : `${items.
 function setLabel(k, vs) {
   if (k === 'opponent') return `vs the ${andList(vs.map((v) => teamName(v)))}`;
   if (k === 'month') return `in ${andList(vs.map((v) => MONTHS[v]))}`;
+  if (k === 'down') return vs.join() === '1,2' ? 'on early downs' : vs.join() === '3,4' ? 'on 3rd and 4th down' : `on ${andList(vs.map((v) => ORD[v]))} down`;
   if (k === 'week') return `in Weeks ${andList(vs.map(String))}`;
   if (k === 'quarter') return `in the ${andList(vs.map((v) => ORD[v]))} ${vs.includes(5) ? 'periods' : 'quarters'}`;
   return andList(vs.map((v) => filterLabel(k, v)));

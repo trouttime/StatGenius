@@ -207,8 +207,10 @@ export function parseQuestion(question, ctx) {
   }
 
   if (fact) {
-    const f = parseFilters(t, { season: ctx.season, runContext: false });
+    // The "after …" clause is a condition on the play before, not "big plays" or "sacks" as such.
+    const f = parseFilters(tMain, { season: ctx.season, runContext: false });
     Object.assign(q.filters, f.filters);
+    if (after?.filter) q.filters.after = after.filter;
     Object.assign(q, fact, { intent: 'fact', scope: f.scope, words: { role: roleWords(t), defense: false } });
     q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);
     q.role = q.subject ? inferRole(q) : null;
@@ -242,7 +244,7 @@ export function parseQuestion(question, ctx) {
   q.shareWord = askedShare(t);
   q.words.role = roleWords(tMain);
   q.perGame = /\b(per|a|each) game\b/.test(t);
-  q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|defend(s|ed|ing)?|giv(e|es|ing|en) up|surrender\w*|against the (run|pass)|stop the (run|pass))\b/.test(t);
+  q.words.defense = (teams.length > 0 && /\b(d|run d|pass d)\b/.test(t.replace(/\b(\d(st|nd|rd|th)|and) d\b/g, ' '))) || /\b(allow(ed|s|ing)?|defense|defence|defensive|defend(s|ed|ing)?|giv(e|es|ing|en) up|surrender\w*|against the (run|pass)|stop the (run|pass))\b/.test(t);
 
   // Leader questions.
   const positionLeader = /\b(leading|top|best|lead|number one|no 1|primary|main|go to) (\d+ )?(receiver|wideout|wr|rusher|runner|running back|rb|passer|quarterback|qb|target|scorer|tight end|te)s?\b/.test(t);

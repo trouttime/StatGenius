@@ -14,7 +14,7 @@ const OUTCOMES = [
 // The "after …" clause is exactly: after + article + up to three words (a name) + an outcome, optionally "or/vs" + another outcome.
 // Everything past it ("in road games", "when it is windy") belongs to the rest of the question.
 const OUTCOME = "(?:(?:\\d+\\+? ?(?:yards?|yd) )?(?:completed pass(?:es)?|complet\\w*|incomplet\\w*(?: pass(?:es)?)?|caught pass(?:es)?|catch(?:es)?|drops?|dropped pass(?:es)?|missed pass(?:es)?|sacks?|sacked|(?:1st|first) downs?|big plays?|explosive(?: plays?)?|chunk plays?|tackles? for (?:a )?loss|tfl|negative plays?|stuff(?:ed)?(?: runs?)?|loss of yards|plays? for (?:a )?loss|runs?|rush(?:es)?|carry|carries|handoffs?|pass(?:es)?|throws?|pass attempts?|dropbacks?|gains?|plays?))";
-const SPAN = new RegExp(`\\b((?<!(?:the|to|his) )right after|after|following|coming off(?: of)?|off of)\\s+(?:an? |the |his |their )?((?:[a-z.'-]+ ){0,3}?)${OUTCOME}(?:\\s+(?:or|vs|versus|compared to|and)\\s+(?:an? |the |his |their )?(?:[a-z.'-]+ ){0,2}?${OUTCOME})?\\b`);
+const SPAN = new RegExp(`\\b((?<!(?:the|to|his) )right after|after|following|coming off(?: of)?|off of)\\s+(?:an? |the |his |their )?((?:(?!(?:after|following|halftime|half|in|on|when|while|at|vs|against|with)\\b)[a-z.'-]+ ){0,3}?)${OUTCOME}(?:\\s+(?:or|vs|versus|compared to|and)\\s+(?:an? |the |his |their )?(?:[a-z.'-]+ ){0,2}?${OUTCOME})?\\b`);
 export function afterSpan(text) {
   const m = SPAN.exec(text);
   return m ? { index: m.index, text: m[0], end: m.index + m[0].length } : null;

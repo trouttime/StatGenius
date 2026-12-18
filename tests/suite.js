@@ -4,6 +4,7 @@ import { parseCollegeText } from '../js/parse/playtext-cfb.js';
 import { normalizeGame } from '../js/data/schema.js';
 import { teamStats, receivers, rushers, runMap, timeoutsLeft } from '../js/engine/gamestats.js';
 import { passerRating } from '../js/engine/metrics.js';
+import { applyFilters } from '../js/engine/query.js';
 import { sliceSummary, sampleRosters, sampleLength } from '../js/live/sample.js';
 import { NFL, CFB } from './cases.js';
 
@@ -66,6 +67,15 @@ export async function runSuite(load) {
   eq('score', [game.home.score, game.away.score], [31, 24]);
   eq('timeouts left, DET and TEN', [timeoutsLeft(game, '8'), timeoutsLeft(game, '10')], [3, 1]);
   eq('Goff passer rating', Number(passerRating({ att: 33, cmp: 24, yds: 286, td: 2, int: 0 }).toFixed(1)), 119.0);
+
+  // Score and venue words are said from the subject's side: a defense leads when the offense on the field trails.
+  const snaps = [{ offense: 'GB', defense: 'DET', isHome: false, scoreDiff: -7 }, { offense: 'GB', defense: 'DET', isHome: true, scoreDiff: 3 }, { offense: 'GB', defense: 'DET', isHome: false, scoreDiff: 0 }];
+  const idx = (list) => list.map((p) => snaps.indexOf(p));
+  eq('defense leading = offense trailing', idx(applyFilters(snaps, { scoreState: 'leading' }, 'defense')), [0]);
+  eq('defense up by 7+', idx(applyFilters(snaps, { leadBy: 7 }, 'defense')), [0]);
+  eq('offense leading', idx(applyFilters(snaps, { scoreState: 'leading' }, 'offense')), [1]);
+  eq('defense at home = offense away', idx(applyFilters(snaps, { home: true }, 'defense')), [0, 2]);
+  eq('tied either side', idx(applyFilters(snaps, { scoreState: 'tied' }, 'defense')), [2]);
 
   // Every step of the sample replay must build, and the last one must equal the real final.
   const rosters = sampleRosters(summary);

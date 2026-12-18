@@ -9,15 +9,17 @@ const possessive = (s) => (s.kind === 'team' ? `${theTeam(s.id)}${teamName(s.id)
 const join = (...parts) => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
 // The stat line under the headline.
-function detail(line, role) {
+function detail(line, role, type = null) {
   const bits = [];
   if (role === 'passer') {
     bits.push(`${line.cmp}/${line.att}`, `${line.yards} yds`, `${line.tds} TD`, `${line.ints} INT`, `${fmt(line.rating)} rating`, `${fmt(line.ypa)} per att`);
     if (line.sacks) bits.push(plural(line.sacks, 'sack'));
   } else if (role === 'receiver') {
     bits.push(`${plural(line.rec, 'catch', 'catches')} on ${plural(line.targets, 'target')}`, `${line.yards} yds`, `${line.tds} TD`, `${fmt(ratio(line.yards, line.targets))} per target`);
+  } else if (role === 'defense' && type === 'pass') {
+    bits.push(`${line.cmp}/${line.att} allowed`, `${line.yards} yds`, `${line.tds} TD`, `${line.ints} INT`, plural(line.sacks, 'sack'));
   } else {
-    bits.push(role === 'rusher' ? plural(line.n, 'carry', 'carries') : plural(line.n, 'play'), `${line.yards} yds`, `${fmt(line.avg)} avg`, `${line.tds} TD`);
+    bits.push(role === 'rusher' || (role === 'defense' && type === 'run') ? plural(line.n, 'carry', 'carries') : plural(line.n, 'play'), `${line.yards} yds`, `${fmt(line.avg)} avg`, `${line.tds} TD`);
   }
   if (line.success != null) bits.push(`${pct(line.success)} success`);
   if (line.epaPerPlay != null) bits.push(`${signed(line.epaPerPlay)} EPA/play`);
@@ -34,6 +36,7 @@ function headline(q, res, when) {
   if (m === 'rzTdRate') return `${possessive(q.subject)} red zone TD rate ${when} is ${pct(res.redZone.rate)} (${res.redZone.tds} of ${res.redZone.trips} trips).`;
   if (m === 'targetShare') return join(`${possessive(q.subject)} target share`, what, when, `is ${pct(res.share)} (${plural(line.targets, 'target')}).`);
   if (m === 'convRate') return join(`${possessive(q.subject)} conversion rate`, what, when, `is ${pct(line.convRate)} (${line.conversions} of ${line.n}).`);
+  if (q.role === 'defense' && q.subject.kind === 'team' && m !== 'sacks' && !q.perGame) return defenseHeadline(q, line, what, when);
   const onType = ['epaPerPlay', 'epa', 'success'].includes(m) && q.filters.playType ? (q.filters.playType === 'run' ? 'on runs' : 'on passes') : '';
   if (METRIC_NAMES[m] && m !== 'avg') return join(`${possessive(q.subject)} ${METRIC_NAMES[m]}${onType ? ` ${onType}` : ''}`, what, when, `is ${metricValue(line, m)}.`);
   const verb = q.subject.kind === 'team' ? 'have' : 'has';
@@ -50,6 +53,19 @@ function headline(q, res, when) {
   const unit = q.role === 'rusher' ? plural(line.n, 'carry', 'carries') : plural(line.n, 'play');
   const note = q.role === 'defense' ? 'allowed' : '';
   return join(who, verb, note, unit, what, when, `for ${line.yards} yards (${fmt(line.avg)} avg).`);
+}
+
+// A team defense is told from the offense's side: what opponents did against them.
+function defenseHeadline(q, line, what, when) {
+  const them = theTeam(q.subject.id, false);
+  const type = q.filters.playType;
+  // "Opponents ran 50 plays … when leading" would be read as the opponents leading: name the side.
+  what = what.replace(/\bwhen (leading|trailing)( by (\d+)\+)?/, (x, v, by, n) => `while they ${v === 'leading' ? 'led' : 'trailed'}${n ? ` by ${n}+` : ''}`);
+  const ok = line.success != null ? `, ${pct(line.success)} of them successful for the offense` : '';
+  if (METRIC_NAMES[q.metric] && !['avg', 'long', 'ypa'].includes(q.metric)) return join(`Opponents’ ${METRIC_NAMES[q.metric]}${type ? ` ${type === 'run' ? 'on runs' : 'on passes'}` : ''} against ${them}`, what, when, `is ${metricValue(line, q.metric)} (${['compPct', 'rating', 'cpoe', 'adot'].includes(q.metric) ? plural(line.att, 'attempt') : plural(line.n, type === 'run' ? 'carry' : type === 'pass' ? 'dropback' : 'play', type === 'run' ? 'carries' : null)}).`);
+  if (type === 'pass') return join(`Opponents went ${line.cmp} of ${line.att} for ${line.yards} yards against ${them}`, what, when, `(${fmt(line.ypa)} per attempt), with ${plural(line.sacks, 'sack')} and ${plural(line.ints, 'interception')}.`);
+  if (type === 'run') return join(`Opponents ran ${plural(line.n, 'time')} against ${them}`, what, when, `for ${line.yards} yards (${fmt(line.avg)} a carry${ok}).`);
+  return join(`Opponents ran ${plural(line.n, 'play')} against ${them}`, what, when, `for ${line.yards} yards (${fmt(line.avg)} a play${ok}).`);
 }
 
 const basis = (line) => (line.successBasis === 'epa' ? 'Success = EPA above zero.'
@@ -156,7 +172,7 @@ export function buildAnswer(q, data) {
   if (res.lowSample && q.metric !== 'rzTdRate') notes.push(`Small sample (${plural(res.sample, 'play')}).`);
   if (res.unknown) notes.push(`${plural(res.unknown, 'game')} with no recorded temperature or wind left out.`);
   notes.push(basis(res.line));
-  return { headline: headline(q, res, when), line: detail(res.line, q.role), context, notes: notes.filter(Boolean), plays: res.plays, lowSample: res.lowSample };
+  return { headline: headline(q, res, when), line: detail(res.line, q.role, q.filters.playType), context, notes: notes.filter(Boolean), plays: res.plays, lowSample: res.lowSample };
 }
 
 function leaderAnswer(q, data, when, notes) {
