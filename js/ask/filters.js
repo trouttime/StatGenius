@@ -39,7 +39,8 @@ export function parseSplits(t, runContext) {
   if (runContext && has(/\boutside\b/) && has(/\binside\b|up the middle/)) {
     return make('gap', 'Outside', { runGap: 'end' }, 'Inside', { runLocation: 'middle' });
   }
-  if (has(/\b(indoors?|inside|stadium|dome|under a roof)\b/) && has(/\b(outdoors?|outside|open air)\b/)) {
+  // "Inside the 10" and "outside the red zone" are field position, not the roof.
+  if (has(/\b(indoors?|inside(?! (the |their |the opponents? )?(\d|red ?zone))|stadium|dome|under a roof)\b/) && has(/\b(outdoors?|outside(?! (the |of )?(\d|red ?zone))|open air)\b/)) {
     return make('roof', 'Indoors', { roof: 'indoor' }, 'Outdoors', { roof: 'outdoor' });
   }
   if (has(/\bhome\b/) && has(/\b(road|away)\b/)) return make('home', 'Home', { home: true }, 'Road', { home: false });
@@ -63,6 +64,28 @@ export function parseFilters(text, { season, runContext }) {
     if (m) { fn(m); t = t.replace(m[0], ' '); }
     return !!m;
   };
+
+  // Negated conditions: "not in primetime", "outside the red zone", "excluding garbage time", "except on 3rd down".
+  // Each negated chunk is read on its own, and the plays must fail it.
+  for (let guard = 0; guard < 3; guard++) {
+    const m = t.match(/\b(not|except|excluding|excepting|other than|outside( of)?(?= (the )?(red ?zone|10|20|5)\b)|apart from)( (in|on|at|from|during|when|for))?\s+((?:(?!\b(and|but|vs|versus|since|this|last|in 20\d\d|over the)\b)[\w'+-]+ ?){1,5})/);
+    if (!m) break;
+    // Take the fewest words that make a condition, then grow only while it stays the same condition ("the 4th" → "the 4th quarter").
+    const words = m[7].trim().split(/\s+/); const lead = m[6] ? `${m[6]} ` : '';
+    const read = (k) => parseFilters(`${lead}${words.slice(0, k).join(' ')}`, { season, runContext }).filters;
+    let k = 1; while (k <= words.length && !Object.keys(read(k)).length) k++;
+    if (k > words.length) break;
+    const keys = Object.keys(read(k)).sort().join();
+    while (k < words.length && Object.keys(read(k + 1)).sort().join() === keys && Object.keys(read(k + 1)).length) k++;
+    // Give back trailing words that add nothing ("the 4th quarter under" → "under center" stays for the next filter).
+    while (k > 1 && Object.keys(read(k - 1)).sort().join() === keys) k--;
+    while (k < words.length && /^(quarter|half|down|zone|games?|time|degrees)$/.test(words[k])) k++;
+    const inner = read(k);
+    const used = `${m[0].slice(0, m[0].length - m[7].length)}${words.slice(0, k).join(' ')}`;
+    if (m[2] || /^outside/.test(m[1])) { delete inner.runGap; delete inner.runLocation; if (!Object.keys(inner).length) inner.redZone = true; }
+    filters.not = { ...(filters.not || {}), ...inner };
+    t = t.replace(used, ' ');
+  }
 
   // Week ranges: "since week 10", "weeks 5 through 9", "before week 8", "after the bye week" handled elsewhere.
   on(/\b(since|from|after) week (\d+)\b/, (m) => { filters.weekMin = Number(m[2]) + (m[1] === 'after' ? 1 : 0); });

@@ -27,3 +27,7 @@ done here with the before/after pass rate. Rules for every run: see "Rules" at t
 - Families: trend, formula, college, messy wording, head-to-head, why-with-condition, kitchen-sink.
 - First run 84.1% → 99.9%. Regression lock (golden.mjs) held 5,736/5,736 readings unchanged; golden set now includes the fuzz3 questions.
 - Remaining: genuinely ambiguous surnames (Willis, Ward, Murphy, Hughes, Jones).
+
+## 2026-12-18 harder round (fuzz4.mjs, 1,200)
+- Families: stack, order, negate, defender, followup, honest, compare2, cfbplayer. First run 83.2% → 99.8%.
+- The regression check caught 23 changed readings mid-round (Tomlinson 2006, Mahomes vs Stroud, "rush the passer" defenders); all fixed before shipping.

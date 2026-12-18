@@ -17,6 +17,12 @@ export function fitYear(q, players = []) {
   const me = rec(q.subject.id);
   const said = String(q.said || '').toLowerCase();
   const pool = players.filter((p) => p.lname && me?.lname && p.lname.toLowerCase() === me.lname.toLowerCase() && fits(p, y) && (!p.first || !said.includes(' ') || said.includes(p.first.toLowerCase()) || !said.includes((me.first || '').toLowerCase())));
+  // The stat named must suit the new player: "Goff passing yards in 2008" can't become a 2008 linebacker named Goff.
+  const DEF = /^(DE|DT|DL|LB|OLB|ILB|MLB|EDGE|NT|CB|S|SAF|FS|SS|DB)$/;
+  const suits = (p) => (/\b(pass\w*|throw\w*|complet\w*|qb rating|passer)\b/.test(said) ? p.pos === 'QB'
+    : /\b(rush\w*|carr\w+|ypc)\b/.test(said) ? /^(RB|FB|QB)$/.test(p.pos) : /\b(receiv\w*|catch\w*|targets?|recept\w*)\b/.test(said) ? /^(WR|TE|RB)$/.test(p.pos)
+      : /\b(sacks?|tackles?|qb hits?)\b/.test(said) ? DEF.test(p.pos || '') : true);
+  pool.splice(0, pool.length, ...pool.filter(suits));
   const better = pool.sort((a, b) => (b.vol || 0) - (a.vol || 0) || (b.hist ? 0 : 1) - (a.hist ? 0 : 1))[0];
   if (!better) return q;
   return { ...q, subject: { ...q.subject, id: better.id, name: better.name, team: better.team, pos: better.pos }, alternatives: [q.subject, ...(q.alternatives || [])], confidence: Math.min(q.confidence, 0.8) };

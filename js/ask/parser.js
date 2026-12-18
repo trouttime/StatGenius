@@ -71,7 +71,8 @@ export function parseQuestion(question, ctx) {
   const cutAfter = (s0) => { const sp = afterSpan(s0); return sp ? `${s0.slice(0, sp.index)} ${s0.slice(sp.end)}`.replace(/\s+/g, ' ').trim() : s0; };
   const tMain = after ? cutAfter(t) : t;
   const textMain = after ? cutAfter(text) : text;
-  const followUp = /^(ok |okay )?(and|what about|how about|what if|now|same|compare that|compare it|also)\b/.test(text);
+  // The raw question too: the typo layer drops a leading "and", which is what marks "and Trey McBride?" as a follow-up.
+  const followUp = /^(ok |okay )?(and|what about|how about|what if|now|same|compare that|compare it|also)\b/.test(text) || /^\W*(ok |okay )?(and|same for|also)\b/i.test(String(question).trim());
   const [first, second] = found.players;
   const ours = /\b(us|our|we|the team)\b/.test(t) || /\bon the team\b/.test(t);
   const runContext = roleWords(t) === 'rusher' || (!!first && ['RB', 'FB'].includes(first.player.pos) && !/\b(stadium|dome|indoors?|outdoors?|roof|weather|play(s|ing)? better)\b/.test(t));

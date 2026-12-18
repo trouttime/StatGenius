@@ -83,6 +83,8 @@ function leaderOnlyAnswer(q, player, board) {
   const label = (k) => k.replace(/_/g, ' ');
   const note = ['From the all-time career leader lists. I don’t have season-by-season lines before 1999.'];
   const own = asked && board[LIST_OF[asked.key]];
+  const yr = q.scope?.kind === 'season' && /\b(19|20)\d\d\b/.test(said) ? q.scope.season : null;
+  if (own && yr) return { headline: `I don’t have ${player.name}’s ${yr} season (season lines start in 1999). His career total was ${fmt(own)} ${asked.label}, per the all-time list.`, notes: note, plays: [] };
   if (own) return { headline: `${player.name} has ${fmt(own)} ${asked.label} in his career, per the all-time list.`, notes: note, plays: [] };
   if (asked) return { headline: `${player.name} isn’t on my all-time ${asked.label} list, and I don’t have his season lines from before 1999.`, notes: note, plays: [], empty: true };
   const rows = Object.entries(board).map(([k, v]) => [label(k), fmt(v)]);
@@ -125,6 +127,8 @@ export async function histAnswer(q, { store, meta, player, firstSeason }) {
   if (q.metric && !rate && !['yards', 'tds', 'rec', 'sacks', 'ints', 'tackles', 'targets', 'count', null].includes(q.metric)) return null;
   const asked = rate ? null : statOf(said, player.pos);
   const pick = sc.kind === 'season' ? rows.filter((r) => r.season === sc.season) : sc.kind === 'seasons' ? rows.filter((r) => r.season >= sc.from) : rows;
+  if (!pick.length && sc.kind === 'season' && rows[0].season > sc.season) return { headline: `${player.name} wasn’t in the NFL in ${sc.season}; his first season in my data is ${rows[0].season}.`, notes: [], plays: [], empty: true };
+  if (!pick.length && sc.kind === 'season' && rows.at(-1).season < sc.season) return { headline: `${player.name} didn’t play in ${sc.season}; his last season was ${rows.at(-1).season}.`, notes: [], plays: [], empty: true };
   if (!pick.length) return { headline: `${player.name} has no regular-season line ${sc.kind === 'season' ? `for ${sc.season}` : 'in that stretch'} in my data (I have 1999 onward).`, notes: [], plays: [], empty: true };
   const span = sc.kind === 'season' ? `in ${sc.season}` : `${pick[0].season}-${pick.at(-1).season}`;
   if (rate) {

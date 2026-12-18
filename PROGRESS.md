@@ -259,3 +259,12 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Why-with-condition reasoning ("why do the Lions run better on 3rd and long", "why does Hill struggle in night games"): compares the condition with all other plays, checks the premise, names what drives the gap.
 - Made-up stats over splits (month by month, first vs second half of season); week ranges (since/after/through week N); short forms (dec, qtr, redzone, in cold); one-score per-game stats; college team rows no longer read as players.
 - Results: fuzz3 84.1% → 99.9%; all older suites ≥99.5%; golden 0 changed readings.
+
+## 2026-12-18 (b) — Harder 1,200 round (fuzz4)
+- New `tools/dev/fuzz4.mjs`: stacked conditions in any order, condition-first wording, negation, defenders, follow-ups, honest limits, two-player comparisons with conditions, college players.
+- Negated conditions: "not in primetime", "outside the red zone", "excluding the 4th quarter", "except on 3rd down" (`filters.not`).
+- Honest limits: future seasons, combine numbers, snow/rain (not in the data), players asked about before they entered the league, pre-1999 seasons.
+- Typo layer no longer "fixes" real surnames (Hunter ≠ punter). Pass-rush stats lean to players who get sacks.
+- College players named in full win over an NFL player matching only the surname or only a misfit position (Joe Jackson rushing → the college back).
+- "and Trey McBride?" keeps the earlier conditions. "inside the 10 outdoors" is no longer an indoors-vs-outdoors split.
+- fuzz4 83.2% → 99.8%; golden set 7,140 → see tests/golden.json, 0 changed readings apart from 2 accepted fixes.

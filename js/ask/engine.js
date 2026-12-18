@@ -95,12 +95,24 @@ export function makeAsk(env) {
     // A surname that matches a current NFL player stays in the NFL ("Williams" is Jameson before a college Williams).
     const pro = sport === 'nfl' && out.q.subject?.kind === 'player' ? (out.meta.players || []).find((p) => p.id === out.q.subject.id) : null;
     const activePro = !!pro && !/\b(college|ncaa|cfb|university|freshman|sophomore|junior|senior)\b/i.test(question) && (pro.last >= out.ctx.season - 1 || pro.hist);
-    const unsure = !out.q.subject || (out.q.subject.kind === 'player' && out.q.confidence < 0.8 && !activePro);
+    const low = question.toLowerCase().replace(/[.']/g, '');
+    const fullIn = (sub) => sub?.kind === 'player' && low.includes(String(sub.name).toLowerCase().replace(/[.']/g, '').replace(/ (jr|sr|ii|iii|iv)$/, ''));
+    // Only the surname matched here ("Mason" in "Mason Heintschel"): the other league may have the whole name.
+    const second0 = out.q.compare?.subject || out.q.other || (out.q.compare?.values || []).map((v) => v.subject).find(Boolean);
+    // An offensive stat asked of a defender ("Joe Jackson rushing yards") fits a college back of the same name better.
+    const offWord = !/\b(rush(es|ing)? the (passer|qb|quarterback)|pass rush\w*|against the (run|pass)|sacks?|tackles?|pressures?|qb hits?|interceptions?|picks?|coverage|defend\w*|pass breakups?)\b/.test(low)
+      && /\b(rush\w*|carr(y|ies)|pass(ing|er)?|throw\w*|complet\w*|receiv\w*|catch\w*|targets?)\b/.test(low);
+    const suits = (sub) => !offWord || /^(QB|RB|FB|WR|TE)$/.test(sub?.pos || '');
+    const misfit = out.q.subject?.kind === 'player' && !suits(out.q.subject);
+    const partial = out.q.subject?.kind === 'player' && ((!fullIn(out.q.subject) && !(second0 && fullIn(second0))) || misfit);
+    const unsure = !out.q.subject || partial || (out.q.subject.kind === 'player' && out.q.confidence < 0.8 && !activePro);
     if (!named && unsure && out.q.topic !== 'none' && !['seasonRec', 'allTime'].includes(out.q.smart?.kind) && !/\b(us|our|we)\b/.test(question.toLowerCase())) {
       const other = sport === 'cfb' ? 'nfl' : 'cfb';
       try {
         const alt = await read(question, other, followed);
-        if (alt.q.subject?.kind === 'player' && (alt.q.confidence >= 0.8 || alt.q.alternatives.length) && (out.q.subject || question.toLowerCase().includes(alt.q.subject.name.split(' ').at(-1).toLowerCase()))) { out = alt; sport = other; }
+        const surIn = (sub) => sub?.kind === 'player' && new RegExp(`\\b${String(sub.name).toLowerCase().replace(/[.']/g, '').replace(/ (jr|sr|ii|iii|iv)$/, '').split(' ').at(-1)}\\b`).test(low);
+        const better = partial ? (misfit && alt.q.subject?.kind === 'player' && suits(alt.q.subject) && (fullIn(alt.q.subject) || surIn(alt.q.subject))) || fullIn(alt.q.subject) || (surIn(alt.q.subject) && !surIn(out.q.subject)) : alt.q.subject?.kind === 'player' && (alt.q.confidence >= 0.8 || alt.q.alternatives.length) && (out.q.subject || question.toLowerCase().includes(alt.q.subject.name.split(' ').at(-1).toLowerCase()));
+        if (better) { out = alt; sport = other; }
         else await read(question, sport, followed);
       } catch { /* the other league's files aren't there */ }
     }
@@ -147,6 +159,12 @@ export function makeAsk(env) {
     // A breakdown asked with no time words, while that team is playing, means this game.
     if (q.scopeDefault && live?.state === 'in' && live.teams.includes(subjectTeam)) q = { ...q, scope: { kind: 'game' } };
     const player = q.subject?.kind === 'player' ? entities.byId.get(q.subject.id) : null;
+    // Honest limits: a season that hasn't been played, or measurements that aren't in the data.
+    const said0 = String(q.said || '').toLowerCase();
+    const future = said0.match(/\b(20[2-9]\d)\b/);
+    if (future && Number(future[1]) > season && !/\b(since|from|through|until|contract|signed|draft\w*|free agen\w*|class)\b/.test(said0)) return { headline: `The ${future[1]} season hasn’t been played yet, so there are no stats for it. My latest is ${season}.`, notes: [], plays: [], empty: true };
+    if (q.subject && /\b(in|during) (the )?(snow|rain|sleet|downpour|mud)\w*\b|\b(snow|rain)y? games?\b/.test(said0)) return { headline: 'I don’t have snow or rain in my data. I do have temperature and wind, so try “in the cold” (40° or colder) or “in the wind”.', notes: [], plays: [], empty: true };
+    if (q.subject && /\b(40[ -]?(yard|yd)?[ -]?(dash|time)|forty|combine|bench press|vertical( jump)?|broad jump|wingspan|arm length|hand size|three[ -]cone|shuttle time)\b/.test(said0)) return { headline: 'I don’t have combine measurements, only game stats and bio details (height, weight, college, draft).', notes: [], plays: [], empty: true };
 
     if (q.intent === 'bio') {
       if (!player) return { headline: 'Which player do you mean?', notes: ['Try a full name, or “#87 on the Packers”.'], plays: [], empty: true };

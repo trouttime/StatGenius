@@ -65,8 +65,9 @@ function situationRewrite(t) {
 // C.J. → cj, the way names are keyed.
 function nicknames(t) { let out = t.replace(/\b([a-z])\. ?([a-z])\.(?=\s|$)/g, '$1$2'); for (const [re, to] of FAN_NAMES) out = out.replace(re, to); return out; }
 
+export const NAME_WORDS = new Set();
 export function normalize(text) {
-  return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(situationRewrite(nicknames(repair(String(text).toLowerCase())))))));
+  return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(situationRewrite(nicknames(repair(String(text).toLowerCase(), NAME_WORDS)))))));
 }
 
 function normalizeRaw(text) {
@@ -115,6 +116,9 @@ export function makeEntities(players, collegeNames = null) {
   const push = (map, key, p) => { if (key) (map.get(key) || map.set(key, []).get(key)).push(p); };
   // Box-score team rows that slipped into college data as "players" ("TEAM", "Indiana") are not people.
   const person = (p) => !(String(p.id).startsWith('c-') && ((String(p.name).match(/[A-Za-z]{2,}/g) || []).length < 2 || /\bteam\b|^\W|recovered|marks\./i.test(p.name)));
+  // Surnames of current, regular players are never "typos" ("Hunter" is not "punter"). Filled before any name is keyed.
+  const newest = players.reduce((m, p) => Math.max(m, p.last || 0), 0);
+  for (const p of players) if (person(p) && p.last >= newest - 1 && ((p.vol || 0) >= 100 || Object.keys(p.def || {}).length)) for (const w of String(p.lname || '').toLowerCase().replace(/[^a-z\s-]/g, '').split(/[\s-]+/)) if (w.length >= 4) NAME_WORDS.add(w);
   for (const p of players) {
     if (!person(p)) continue;
     push(maps.full, nameKey(p.name), p);
@@ -129,7 +133,7 @@ export function makeEntities(players, collegeNames = null) {
     // A stat word says which position is meant: "Wright rushing yards" is a running back, not the tight end.
         const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 300 * Math.min(1, (p.vol || 0) / 60) : 0)
       + (p.last >= ctx.season ? 300 : p.last >= ctx.season - 1 ? 150 : 0) + Math.min(p.vol || 0, 2000) / 4
-      + (ctx.posHint && ctx.posHint.includes(p.pos) ? (ctx.weakHint ? 150 : 450) : 0) + (ctx.posHint?.includes('CB') && ctx.posHint.includes('DE') ? defVol(p, ctx.season) : 0);
+      + (ctx.posHint && ctx.posHint.includes(p.pos) ? (ctx.weakHint ? 150 : 450) : 0) + (ctx.posHint?.includes('DE') ? defVol(p, ctx.season) : 0) + (ctx.rushHint ? Math.min(((p.def?.[ctx.season] || p.def?.[ctx.season - 1] || [])[2] || 0) * 20, 250) : 0);
     return list.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || b.p.last - a.p.last);
   }
 
@@ -138,11 +142,13 @@ export function makeEntities(players, collegeNames = null) {
     const DEF = ['DE', 'DT', 'DL', 'LB', 'OLB', 'ILB', 'MLB', 'EDGE', 'NT', 'CB', 'S', 'SAF', 'FS', 'SS', 'DB'];
     // "after a sack" describes the play before, not what he does.
     const own = text.replace(/\b(after|following|off of|coming off) (an? |the )?(\S+ )?(sacks?|tackles? for (a )?loss)\b/g, ' ');
-    const posHint = /\b(sacks?|tackles?|pressures?|qb hits?|tfls?|rush(es|ing)? the (passer|qb|quarterback)|pass rush\w*|against the (run|pass)|run defense|defend\w*)\b/.test(own) ? DEF
+    const RUSHERS = ['DE', 'DT', 'DL', 'LB', 'OLB', 'ILB', 'MLB', 'EDGE', 'NT'];
+    const rushHint = /\b(sacks?|pressures?|qb hits?|tfls?|tackles? for (a )?loss|rush(es|ing)? the (passer|qb|quarterback)|pass rush\w*)\b/.test(own);
+    const posHint = rushHint || /\b(tackles?|against the (run|pass)|run defense|defend\w*)\b/.test(own) ? DEF
       : /\b(rush\w*|carr(y|ies)|ypc|running backs?|rbs?)\b/.test(text) ? ['RB', 'FB'] : /\b(pass(ing|er|es)?|complet\w*|throw\w*|qbs?|quarterbacks?|passer rating)\b/.test(text) ? ['QB']
       : /\b(receiv\w*|catch\w*|targets?|recept\w*)\b/.test(text) ? ['WR', 'TE', 'RB'] : /\b(interceptions?|picks?|pass breakups?)\b/.test(text) && !/\bthr(ew|own|ows)\b/.test(text) ? ['CB', 'S', 'FS', 'SS', 'DB', 'LB'] : null;
     // "Had an interception" is said of quarterbacks too, so it only leans toward a defensive back.
-    const ctx = { ...ctx0, posHint, weakHint: posHint?.[0] === 'CB' && !posHint.includes('DE') };
+    const ctx = { ...ctx0, posHint, rushHint: rushHint ? RUSHERS : null, weakHint: posHint?.[0] === 'CB' && !posHint.includes('DE') };
     let rest = ` ${text} `;
     const found = { players: [], teams: [] };
     const take = (phrase) => { rest = rest.replace(` ${phrase} `, ' | '); };

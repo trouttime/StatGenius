@@ -26,6 +26,7 @@ const ORD = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: 'overtime' };
 const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export function filterLabel(k, v) {
+  if (k === 'not') return `excluding plays ${filtersPhrase(v)}`.replace('excluding plays in primetime', 'outside primetime').replace('excluding plays in the red zone', 'outside the red zone');
   return {
     after: v?.label || 'after that play', playType: v === 'run' ? 'on runs' : 'on passes', runLocation: v === 'middle' ? 'up the middle' : `to the ${v}`,
     runGap: `at ${v}`, passLength: `on ${v} passes`, passLocation: v === 'middle' ? 'over the middle' : `to the ${v}`,

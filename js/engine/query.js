@@ -119,6 +119,7 @@ const TESTS = {
 
 // A filter value may be a set ("against the Packers, Bears and Vikings"): any member counts.
 const passes = (test, p, v, role) => (Array.isArray(v) ? v.some((one) => test(p, one, role)) : test(p, v, role));
+TESTS.not = (p, v, role) => !Object.entries(v).every(([k, val]) => TESTS[k] && passes(TESTS[k], p, val, role));
 
 export function applyFilters(plays, filters, role) {
   return Object.entries(filters).reduce((list, [k, v]) => list.filter((p) => passes(TESTS[k], p, v, role)), plays);
