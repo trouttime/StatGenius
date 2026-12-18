@@ -1,5 +1,5 @@
 export const CONFIG = {
-  APP_NAME: 'Film Room',
+  APP_NAME: 'StatGenius',
   HOME_TEAM: 'nfl:8',          // Detroit Lions (verified 2026-12-17)
   REFRESH_LIVE_MS: 10_000,     // whole-summary refresh when the faster play list can't be reached
   REFRESH_FAST_MS: 2_000,      // during a live game: newest plays from ESPN's play-by-play list

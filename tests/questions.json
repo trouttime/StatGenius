@@ -1920,5 +1920,47 @@
   "expect": {
    "intent": "stat"
   }
+ },
+ {
+  "q": "how successful is a jahmyr gibbs run to the right after a goff completed pass or goff incomplete pass",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "gibbs runs after a goff completion",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "after a goff incompletion how does gibbs do",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "lions runs after a run",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "goff passes after a big play",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "lions success rate after an incomplete pass vs a completed pass this season",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "gibbs runs to the right after a goff completed pass today",
+  "expect": {
+   "intent": "stat"
+  }
  }
 ]

@@ -27,7 +27,7 @@ const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'Jul
 
 export function filterLabel(k, v) {
   return {
-    playType: v === 'run' ? 'on runs' : 'on passes', runLocation: v === 'middle' ? 'up the middle' : `to the ${v}`,
+    after: v?.label || 'after that play', playType: v === 'run' ? 'on runs' : 'on passes', runLocation: v === 'middle' ? 'up the middle' : `to the ${v}`,
     runGap: `at ${v}`, passLength: `on ${v} passes`, passLocation: v === 'middle' ? 'over the middle' : `to the ${v}`,
     down: `on ${ORD[v]} down`, toGoMin: `with ${v}+ to go`, toGoMax: `with ${v} or fewer to go`,
     quarter: v === 5 ? 'in overtime' : `in the ${ORD[v]} quarter`, half: `in the ${ORD[v]} half`, redZone: 'in the red zone',

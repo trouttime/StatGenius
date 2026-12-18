@@ -1,22 +1,40 @@
 import { CONFIG } from './config.js';
-import { renderLive, openSettings, teamKey, onScreen } from './live/tracker.js';
+import { renderLive, openSettings, teamKey, onScreen, openTeam, goHome } from './live/tracker.js';
 import { renderAsk } from './ask/view.js';
+import { renderBoard } from './live/board.js';
+import { favoritesBar } from './live/favs.js';
 
 document.title = CONFIG.APP_NAME;
 const title = document.querySelector('#title');
-title.textContent = CONFIG.APP_NAME;
 
-let askReady = false;
+let askReady = false; let boardReady = false;
 const tabs = [...document.querySelectorAll('[data-tab]')];
+const pill = document.querySelector('nav .pill');
+let current = null;
 function show(name) {
-  for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === name));
-  for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== name;
+  if (name === current) return;
+  current = name;
+  tabs.forEach((t, i) => {
+    const on = t.dataset.tab === name;
+    t.setAttribute('aria-selected', String(on));
+    if (on) pill.style.transform = `translateX(${i * 100}%)`;
+  });
+  for (const v of document.querySelectorAll('.view')) {
+    v.hidden = v.id !== name;
+    if (!v.hidden) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); setTimeout(() => v.classList.remove('enter'), 700); }
+  }
   if (name === 'ask' && !askReady) { askReady = true; renderAsk(document.querySelector('#ask'), { teamKey, onScreen }); }
+  if (name === 'board' && !boardReady) { boardReady = true; renderBoard(document.querySelector('#board'), { goLive: () => show('live') }); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 for (const t of tabs) t.onclick = () => show(t.dataset.tab);
 
-show('live');
 renderLive(document.querySelector('#live'));
+show('live');
+document.querySelector('#favslot').replaceWith(favoritesBar({
+  open: (key, eventId) => { openTeam(key, eventId); if (current === 'ask') show('live'); },
+  home: () => { goHome(); show('live'); },
+}));
 
 // Five quick taps on the title open the hidden settings.
 let taps = [];

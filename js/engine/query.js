@@ -30,7 +30,40 @@ export function atStadium(stadium, said) {
   return !!stadium && names.some((n) => stadium.toLowerCase().includes(n));
 }
 
+// "After a Goff completion": each play is linked to the snap before it on the same drive (see linkPrevious).
+export function afterMatch(prev, v) {
+  if (!prev) return false;
+  if (v.type === 'pass' && !['pass', 'sack', 'spike'].includes(prev.playType)) return false;
+  if (v.type === 'passOnly' && prev.playType !== 'pass') return false;
+  if (v.type === 'run' && !isRushPlay(prev)) return false;
+  if (v.type === 'sack' && prev.playType !== 'sack') return false;
+  if (v.complete != null && (prev.playType !== 'pass' || !!prev.complete !== v.complete || prev.interception)) return false;
+  if (v.by && ![prev.passer?.id, prev.rusher?.id, prev.receiver?.id].includes(v.by)) return false;
+  if (v.firstDown && !prev.firstDown) return false;
+  if (v.explosive && !isExplosive(prev)) return false;
+  if (v.negative && !((prev.yards ?? 0) <= 0 && prev.playType !== 'pass' || prev.playType === 'sack' || prev.playType === 'pass' && !prev.complete)) return false;
+  if (v.loss && !((prev.yards ?? 0) < 0)) return false;
+  if (v.minYards != null && !((prev.yards ?? 0) >= v.minYards && (prev.playType !== 'pass' || prev.complete))) return false;
+  return true;
+}
+
+// Sets p.prev to the play just before p by the same offense on the same drive (null for a drive's first snap).
+export function linkPrevious(plays) {
+  const games = new Map();
+  plays.forEach((p, i) => { const k = `${p.gameId}|${p.offense}`; if (!games.has(k)) games.set(k, []); games.get(k).push([p, i]); });
+  for (const list of games.values()) {
+    list.sort((a, b) => (a[0].quarter - b[0].quarter) || ((b[0].clockSec ?? 0) - (a[0].clockSec ?? 0)) || a[1] - b[1]);
+    let last = null;
+    for (const [p] of list) {
+      p.prev = last && last.drive === p.drive && last.drive != null ? last : null;
+      if (['run', 'pass', 'sack', 'scramble'].includes(p.playType)) last = p;
+    }
+  }
+  return plays;
+}
+
 const TESTS = {
+  after: (p, v) => afterMatch(p.prev, v),
   week: (p, v) => p.week === v,
   holiday: (p, v) => isHoliday(p.date, v),
   stadium: (p, v) => atStadium(p.stadium, v),

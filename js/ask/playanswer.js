@@ -1,5 +1,6 @@
 // Gathers the plays a question needs (saved history plus any current game) and computes the answer.
 import { buildAnswer } from './answer.js';
+import { linkPrevious } from '../engine/query.js';
 import { teamName } from './describe.js';
 
 async function seasonsFor(q, season, meta) {
@@ -23,9 +24,28 @@ const teamOf = (subject, plays) => {
   return subject.team || plays.at(-1)?.offense;
 };
 
+const needsPrev = (q) => !!q.filters.after || !!q.compare?.values?.some((v) => v.filters.after);
+
+// A player's own shard has only his plays; "after a Goff completion" needs the snap before, so read his teams' plays and link them.
+async function withPrevious(store, q, plays) {
+  if (q.subject.kind !== 'player') return linkPrevious(plays);
+  const pairs = [...new Set(plays.map((p) => `${p.offense}_${p.season}`))];
+  const team = (await Promise.all(pairs.map((k) => store.shard(`teams/${k}`).catch(() => [])))).flat();
+  linkPrevious(team);
+  const id = q.subject.id;
+  return team.filter((p) => p.rusher?.id === id || p.passer?.id === id || p.receiver?.id === id);
+}
+
 export async function playAnswer(q, { store, meta, season, firstSeason, live, failed, player, college }) {
   const needed = q.scope.kind === 'game' ? { ...q, scope: { kind: 'season', season } } : q;
   let plays = await playsFor(store, q.subject, needed, season, meta);
+  if (needsPrev(q) && !meta.noData) {
+    const ctxScope = needed.scope;
+    // Only the seasons asked about, to keep the extra reads small.
+    const keep = ctxScope.kind === 'season' ? plays.filter((p) => p.season === (ctxScope.season || season)) : ctxScope.kind === 'seasons' ? plays.filter((p) => p.season >= ctxScope.from) : plays;
+    plays = await withPrevious(store, q, keep);
+  }
+  if (needsPrev(q) && live) linkPrevious(live.plays);
   const notes = [];
   if (failed) notes.push('Couldn’t reach the live feed, so this uses saved stats only.');
   if (college && (q.filters.runLocation || q.filters.passLocation || q.filters.runGap || q.dir)) {

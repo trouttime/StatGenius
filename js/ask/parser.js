@@ -3,6 +3,7 @@ import { normalize } from './entities.js';
 import { parseFilters, parseSplits, parseBreakdown } from './filters.js';
 import { detectFact } from './facts/detect.js';
 import { detectGame } from './gamebook.js';
+import { readAfter } from './after.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
@@ -24,7 +25,7 @@ const METRICS = [
   ['convRate', /\b(conversion (rate|percentage)|convert(ed|s|ing)?|conversions?|(3rd|third|4th|fourth) down (rate|percentage|pct))\b/],
   ['targetShare', /\btarget share\b/], ['rating', /\b(passer rating|rating|qb rating)\b/], ['compPct', /\b(completion (percentage|rate|pct)|completion|comp percentage)\b/],
   ['ypa', /\b(yards per (attempt|pass)|ypa)\b/], ['avg', /\b(yards per (carry|rush|play)|ypc|average|avg)\b/],
-  ['success', /\bsuccess( rate)?\b/], ['epaPerPlay', /\bepa (per|a) (play|carry|rush|dropback)\b/], ['epa', /\bepa\b/],
+  ['success', /\b(success( rate)?|successful|efficient|efficiency)\b/], ['epaPerPlay', /\bepa (per|a) (play|carry|rush|dropback)\b/], ['epa', /\bepa\b/],
   ['cpoe', /\bcpoe\b/], ['adot', /\b(adot|depth of target|air yards)\b/], ['yac', /\b(yac|after (the )?catch)\b/],
  
   ['long', /\blongest\b/], ['firstDowns', /\bhow many 1st downs\b/], ['sacks', /\bsack(s|ed)?\b/], ['ints', /\b(interceptions?|picks?|picked off)\b/],
@@ -54,6 +55,13 @@ export function parseQuestion(question, ctx) {
   for (const p of found.players) t = t.replace(` ${p.phrase} `, ' ');
   t = t.trim();
 
+  // Conditions on the play before ("after a Goff completion"): the player named there is part of the condition, not a second subject,
+  // and its words ("pass", "completion") must not be read as what is being asked about.
+  const after = readAfter(text, found.players);
+  // Only the clause itself goes: "... after a sack this season" keeps "this season".
+  const cutAfter = (s0) => s0.replace(/\b((?<!(?:the|to|his) )right after|after|following|coming off( of)?|off of)\b(.*?)(?=\b(this|last|in the|in 20|during|since|vs the|against|today|tonight|so far|on (1st|2nd|3rd|4th))\b|$)/, ' ').replace(/\s+/g, ' ').trim();
+  const tMain = after ? cutAfter(t) : t;
+  const textMain = after ? cutAfter(text) : text;
   const followUp = /^(ok |okay )?(and|what about|how about|what if|now|same|compare that|compare it|also)\b/.test(text);
   const [first, second] = found.players;
   const ours = /\b(us|our|we|the team)\b/.test(t) || /\bon the team\b/.test(t);
@@ -101,7 +109,7 @@ export function parseQuestion(question, ctx) {
   }
 
   // One game as it is being played: last play, who scored, this drive, box score, conversions...
-  const gameQ = detectGame(t);
+  const gameQ = after ? null : detectGame(t);
   if (gameQ) {
     q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
     gameQ.named = !!teams.length || !!first; gameQ.td = /\b(touchdown|td)s?\b/.test(t);
@@ -111,7 +119,7 @@ export function parseQuestion(question, ctx) {
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
   const gap = missingData(t);
   if (gap) return { ...q, intent: 'fact', topic: 'none', what: gap.what, message: `I can’t do ${gap.what}. ${gap.note}`, scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
-  const smart = detectSmart(t, { first, second, text, teams: teams.length });
+  const smart = detectSmart(tMain, { first, second: after?.actor === second ? null : second, text: textMain, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
     const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
@@ -121,7 +129,7 @@ export function parseQuestion(question, ctx) {
   }
 
   // Whole-team numbers: conversions, red zone, ranks, stat sheets and side-by-sides.
-  const team = detectTeam(t, { players: !!first, teams: teams.length, season: ctx.season });
+  const team = after ? null : detectTeam(t, { players: !!first, teams: teams.length, season: ctx.season });
   if (team) return teamQuery(q, team, t, { ctx, teams, ours });
 
   if (/\b(odds|probability|chances?|predict\w*|forecast|projections?|projected|will (they|the \w+|\w+) (win|make|beat|lose))\b/.test(t) && !first) {
@@ -129,11 +137,11 @@ export function parseQuestion(question, ctx) {
   }
 
   // A stat put together from other stats ("touchdowns per touch") comes before the ready-made ones.
-  const spec = parseExpression(t);
+  const spec = after ? null : parseExpression(t);
   if (spec && !isBuiltIn(spec, q, t)) return custom(q, spec, t, { ctx, first, teams, ours });
 
   // Biography questions need no filters.
-  const fact = detectFact(t, { subject: q.subject, role: first ? posRole(first.player.pos) : null });
+  const fact = detectFact(tMain, { subject: q.subject, role: first ? posRole(first.player.pos) : null });
   const bio = BIO.find(([, re]) => re.test(t));
   // A question like “where did Hutch go to school” is about the person, even though he’s a defender.
   const personal = !fact || fact.stat === 'defense' || (fact.topic === 'rank' && !fact.stat);
@@ -151,9 +159,15 @@ export function parseQuestion(question, ctx) {
     return q;
   }
 
-  const passingWords = /\b(pass(es|ing)?|throws?|targets?|receiv\w+|catch\w*)\b/.test(t);
-  const split = parseBreakdown(t, { passing: passingWords, runContext }) || parseSplits(t, runContext);
-  const f = parseFilters(t, { season: ctx.season, runContext });
+  const passingWords = /\b(pass(es|ing)?|throws?|targets?|receiv\w+|catch\w*)\b/.test(tMain);
+  const split = after?.split ? { by: 'split', name: 'after', values: after.split.map((v) => ({ label: v.label, filters: { after: v.filter } })) }
+    : parseBreakdown(tMain, { passing: passingWords, runContext }) || parseSplits(tMain, runContext);
+  const f = parseFilters(tMain, { season: ctx.season, runContext });
+  if (after?.filter) f.filters.after = after.filter;
+  if (after?.actor && q.compare?.by === 'subject' && q.compare.subject.id === after.actor.player.id) q.compare = null;
+  if (after) q.afterLabel = after.label || null;
+  // "After a Goff completion, how does Gibbs run": the subject is the other player.
+  if (after?.actor && first && after.actor === first && second) { q.subject = playerSubject(second.player); q.compare = null; }
   Object.assign(q.filters, f.filters);
   q.scope = f.scope;
   q.dir = f.dir;
@@ -166,10 +180,10 @@ export function parseQuestion(question, ctx) {
     if (split.name === 'gap' || split.name === 'breakdown') { q.dir = null; q.gap = null; }
   } else if (f.baseline) q.compare = { by: 'baseline', scope: f.baseline };
 
-  const metric = METRICS.find(([, re]) => re.test(t));
+  const metric = METRICS.find(([, re]) => re.test(tMain));
   q.metric = metric?.[0] || null;
   q.shareWord = askedShare(t);
-  q.words.role = roleWords(t);
+  q.words.role = roleWords(tMain);
   q.perGame = /\b(per|a|each) game\b/.test(t);
   q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giv(e|es|ing|en) up|surrender\w*)\b/.test(t);
 

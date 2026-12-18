@@ -11,6 +11,8 @@ import { makePoller, pullToRefresh } from './poller.js';
 import { sliceSummary, sampleRosters, sampleLength } from './sample.js';
 import { settingsPanel } from './settings.js';
 import { onTrackedChange } from './tracked.js';
+import { celebrate, classify } from './fx.js';
+import { miniAsk } from '../ask/mini.js';
 
 const store = {
   get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -22,7 +24,11 @@ const state = {
   rosters: new Map(), full: null, at: 1, speed: 3000, paused: false, delays: [], seenPlays: null, settings: false,
 };
 const split = () => { const [league, id] = state.team.split(':'); return { league, id }; };
-let root; let body; let note; let poller; let followed; let home;
+let root; let body; let note; let poller; let followed; let home; let teamSelect; let mini; let lastSeen = null;
+// Other screens (the Board tab, the favorites bar) redraw from the same game as the Live tab.
+const watchers = new Set();
+export const onLive = (fn) => { watchers.add(fn); if (lastGame) fn(lastGame); return () => watchers.delete(fn); };
+let lastGame = null;
 
 async function rostersFor(summary, league) {
   const out = {};
@@ -135,6 +141,7 @@ async function runTracked(query) {
 function draw() {
   drawNote();
   if (home) home.hidden = !state.openId;
+  if (mini) mini.hidden = !state.summary || state.settings;
   if (state.settings) return;
   if (state.summary) {
     const { data, league, rosters } = state.summary;
@@ -142,7 +149,18 @@ function draw() {
     const want = state.sample ? '8' : split().id;
     followed = [game.home.id, game.away.id].includes(want) ? want : game.home.id;
     body.replaceChildren(gameView(data, game, followed, draw, runTracked));
+    // Something just happened in the game: show it off. Not on the first draw, and not on replays of old games.
+    const newest = [...game.plays].reverse().find((x) => x.desc);
+    if (newest && lastSeen && newest.id !== lastSeen.id && lastSeen.gameId === data.header.id) {
+      const kind = classify(newest);
+      const team = [game.home, game.away].find((t) => t.id === (kind?.team === 'defense' ? newest.defense : newest.offense));
+      if (kind) celebrate(kind.kind, { color: team?.color, abbr: team?.abbr, text: kind.text });
+    }
+    if (newest) lastSeen = { id: newest.id, gameId: data.header.id };
+    lastGame = { data, game, followed, runTracked, league };
+    for (const fn of watchers) fn(lastGame);
   } else if (state.events) {
+    lastGame = null; for (const fn of watchers) fn(null);
     body.replaceChildren(noGameView(state.events, split().id, (gameId) => { state.openId = gameId; state.events && poller.now(); }));
   } else {
     body.replaceChildren(el('p', 'muted', state.error || 'Loading…'));
@@ -177,6 +195,7 @@ function picker() {
   const conferences = [...new Set(COLLEGE_TEAMS.map((t) => t.conf))];
   select.append(group('NFL', 'nfl', TEAMS), ...conferences.map((c) => group(c === 'Independent' ? c : `College: ${c}`, 'cfb', COLLEGE_TEAMS.filter((t) => t.conf === c))));
   select.value = state.team;
+  teamSelect = select;
   select.setAttribute('aria-label', 'Team to follow');
   select.onchange = () => { state.team = select.value; store.set('team', state.team); state.sample = false; reset(); };
   return select;
@@ -190,6 +209,17 @@ export function openSettings() {
     change: () => openSettings(),
   }));
 }
+
+// Jump to a team's game (from the favorites bar). eventId is optional: without it, today's game.
+export function openTeam(key, eventId = null) {
+  if (key !== state.team) { state.team = key; store.set('team', key); if (teamSelect) teamSelect.value = key; }
+  Object.assign(state, { sample: false, settings: false, openId: eventId, events: null, eventsAt: 0, summary: null, error: '', base: null, seenPlays: null, delays: [] });
+  lastSeen = null;
+  draw();
+  poller.now();
+}
+// Back to the main feed: the followed team's game today.
+export function goHome() { openTeam(state.team, null); }
 
 // What Ask needs to know about the Live tab.
 export const teamKey = () => (state.sample ? 'nfl:8' : state.team);
@@ -220,7 +250,9 @@ export function renderLive(container) {
   home.title = 'Back to today’s game';
   home.hidden = true;
   home.onclick = () => { state.openId = null; state.summary = null; draw(); poller.now(); };
-  root.replaceChildren(el('div', 'toolbar', picker(), home, back), note, body);
+  mini = miniAsk({ teamKey, onScreen });
+  mini.hidden = true;
+  root.replaceChildren(el('div', 'toolbar', picker(), home, back), note, body, mini);
   poller = makePoller(refresh, { busy });
   pullToRefresh(manualRefresh);
   setInterval(drawNote, 1000);

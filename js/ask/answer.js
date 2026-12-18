@@ -56,6 +56,9 @@ const basis = (line) => (line.successBasis === 'epa' ? 'Success = EPA above zero
   : line.successBasis === 'mixed' ? 'Success = EPA above zero; plays without EPA use the 40/60/100% rule.'
     : line.success != null ? 'Success = 40% of yards to go on 1st down, 60% on 2nd, 100% on 3rd and 4th.' : null);
 
+// "After a Goff completion" → "after a Goff completion": only the first letter drops, names keep their capitals.
+const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
 function compareValue(q, line) {
   // Head to head, "who has more" means totals.
   if (q.compare?.by === 'subject' && ['yards', 'tds', 'targets', 'rec', 'ints', 'sacks', 'firstDowns'].includes(q.metric)) {
@@ -100,7 +103,7 @@ export function buildAnswer(q, data) {
     const label = m === 'ypa' && q.role === 'receiver' ? 'yards per target' : name;
     const lead = val(a) == null || val(b) == null ? 'There is not enough to compare'
       : q.compare.by === 'split'
-        ? join(`${possessive(q.subject)} ${label}`, filtersPhrase(q.filters), when, `is ${show(a)} ${a.label.toLowerCase()} and ${show(b)} ${b.label.toLowerCase()}`)
+        ? join(`${possessive(q.subject)} ${label}`, filtersPhrase(q.filters), when, `is ${show(a)} ${low(a.label)} and ${show(b)} ${low(b.label)}`)
         : join(`${label[0].toUpperCase()}${label.slice(1)}`, filtersPhrase(q.filters), `${when}: ${a.label} ${show(a)}, ${b.label} ${show(b)}`);
     for (const c of columns) if (c.lowSample) notes.push(`Small sample: only ${plural(c.sample, 'play')} for ${c.label}.`);
     if (columns.some((c) => c.unknown)) notes.push('Some games have no recorded temperature and are left out.');

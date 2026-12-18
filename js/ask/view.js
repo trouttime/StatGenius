@@ -35,6 +35,19 @@ function plays(key, list, label) {
   return fold(key, `${label} (${list.length} ${list.length === 1 ? 'play' : 'plays'})`, box, shown < ordered.length ? more : null);
 }
 
+// Same question, different stretch of time: this game, this season or career.
+function scopeRow(query, change) {
+  if (!['stat', 'leader', 'custom'].includes(query.intent) && !(query.intent === 'smart' && query.smart?.kind === 'pair')) return null;
+  const now = query.scope?.kind;
+  const opts = [['This game', { kind: 'game' }], ['This season', { kind: 'season', season: query.scope?.season || undefined }], ['Career', { kind: 'career' }]];
+  return el('div', 'chips scopes', opts.map(([label, scope]) => {
+    const b = el('button', `chip${now === scope.kind ? ' on' : ''}`, label);
+    b.type = 'button';
+    b.onclick = () => { if (now !== scope.kind) change({ ...query, scope: scope.kind === 'season' ? { kind: 'season' } : scope, explicitScope: true }); };
+    return b;
+  }));
+}
+
 function answerCard(id, question, result, handlers) {
   const { query, answer } = result;
   const body = [el('p', 'asked', question)];
@@ -47,7 +60,7 @@ function answerCard(id, question, result, handlers) {
     body.push(el('p', 'maybe', query.confidence <= 0.2 ? 'I didn’t catch that one. Here is the team overall. Try a player’s name.' : 'Did you mean this?'),
       others.length ? el('div', 'chips', others) : null);
   }
-  body.push(interpretation(query, handlers.change), el('p', 'headline', answer.headline));
+  body.push(interpretation(query, handlers.change), scopeRow(query, handlers.change), el('p', 'headline', answer.headline));
   if (answer.line) body.push(el('p', 'statline', answer.line));
   if (answer.context) body.push(el('p', 'muted', answer.context));
   if (answer.table) {
@@ -69,6 +82,8 @@ function answerCard(id, question, result, handlers) {
   else if (answer.plays?.length) body.push(plays(`${id}-p`, answer.plays, 'Show plays'));
   return card(null, ...body);
 }
+
+export { answerCard };
 
 export function renderAsk(root, { onScreen, teamKey }) {
   const { store, ask } = getAsk({ teamKey, onScreen });

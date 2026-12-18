@@ -182,3 +182,11 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - "Who is Goff throwing to the most (today)": target table with shares (`pair.js` topTargets). QB-to-receiver pairs now respect "today".
 - Breakdowns: run vs pass split / play calling, "which side are they running to".
 - Research takeaway (text-to-SQL robustness literature): rule and neural parsers both fail most on small rewordings, synonyms and typos, not on hard questions. Fixes: a synonym/repair layer before parsing, and perturbation testing. `tools/dev/perturb.mjs` rewords every test question 8 ways (filler, chat-speak, typos, caps, punctuation) and checks the reading is unchanged: 99.9% of 1,784.
+
+## StatGenius redesign, Board, favorites, "after" conditions (Dec 17, night)
+- Renamed to StatGenius (title, manifest, header). Bold dark theme in `css/theme.css` (loaded after app.css): gradient accent, glass cards, floating compact nav with a sliding pill, press-scale on every button, screen slide-in, answer pop-in, score bump on change, live-dot blink.
+- Big moments (`js/live/fx.js`): touchdown, pick six, interception, fumble, field goal good/no good, safety, sack, turnover on downs, 20+ yard play flash full-screen in the scoring team's colour (confetti on scores, screen shake on turnovers). Only on new plays, never on first load. Respects reduced motion. Tap to dismiss.
+- Board tab (`js/live/board.js`): score, field + last play, tracked stats for whatever game Live shows (`onLive` in tracker.js).
+- Favorites bar (`js/live/favs.js`): Lions + Hoosiers by default, ＋ to add, hold to remove. Live score, clock, possession dot, down & distance, red-zone outline, from ESPN's scoreboard every 10 s while one is live. Tap opens that game (`openTeam`). ⌂ goes back to today's game (`goHome`).
+- Ask on the Live page (`js/ask/mini.js`): no time words → this game. Every stat answer has This game / This season / Career chips.
+- Conditions on the previous snap (`js/ask/after.js`, `afterMatch`/`linkPrevious` in query.js): "Gibbs runs to the right after a Goff completed pass or incomplete pass", "after a sack / big play / 10+ yard run / first down / tackle for loss". The snap before must be the same offense on the same drive. "After a loss/win/bye" still means the previous game.
