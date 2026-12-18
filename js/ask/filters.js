@@ -10,7 +10,7 @@ export const STADIUMS = [['lambeau', ['lambeau']], ['soldier field', ['soldier']
 const SIDES = [['Left', 'left'], ['Middle', 'middle'], ['Right', 'right']];
 export function parseBreakdown(t, { passing, runContext }) {
   const named = SIDES.filter(([, w]) => new RegExp(`\\b${w}\\b`).test(t));
-  const by = /\b(by|per|each|every|across|breakdown|break down|split|broken down|splits)\b/.test(t);
+  const by = /\b(by|per|each|every|across|broken down by|split by|splits by|breakdown by|break down by) (the )?(direction|side|quarters?|downs?|halves|half|length|depth|distance|gaps?)\b|\b(breakdown|break down|splits?)\b(?! by)/.test(t);
   const make = (name, key, values) => ({ by: 'split', name: 'breakdown', title: name, values: values.map(([label, v]) => ({ label, filters: { [key]: v } })) });
   if (/\b(run pass (split|ratio|mix|balance)|pass run (split|ratio|mix)|play ?calling|run (vs|or|versus) pass|pass (vs|or|versus) run|how often (do|did|are) (they|\w+) (run|pass))\b/.test(t)) return make('play type', 'playType', [['Run', 'run'], ['Pass', 'pass']]);
   const sideAsk = /\b(which|what) (side|way|direction)\b|\bwhere (are|is|do|does) (they|\w+) (run|running)\b/.test(t);
@@ -95,7 +95,15 @@ export function parseFilters(text, { season, runContext }) {
   on(/\bgoal ?line\b/, () => { filters.goalLine = true; });
   on(/\bgoal to go\b/, () => { filters.goalToGo = true; });
   on(/\b3rd (and|&)? ?long\b/, () => { filters.down = 3; filters.toGoMin = 7; });
-  on(/\b3rd (and|&)? ?short\b/, () => { filters.down = 3; filters.toGoMax = 3; });
+  on(/\b(1st|2nd|3rd|4th|first|second|third|fourth) (and|&)? ?(short|long|medium)\b/, (m) => {
+    filters.down = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3 }[m[1]] || 4;
+    if (m[3] === 'short') filters.toGoMax = 3; else if (m[3] === 'long') filters.toGoMin = 7; else { filters.toGoMin = 4; filters.toGoMax = 6; }
+  });
+  // In-game margins: "when trailing by 7 or more", "up by 10+", "in a one-score game".
+  on(/\b(trailing|down|behind|losing) by (at least )?(\d+)\b/, (m) => { filters.trailBy = Number(m[3]); delete filters.marginLoss; });
+  on(/\b(leading|ahead|up|winning) by (at least )?(\d+)\b/, (m) => { filters.leadBy = Number(m[3]); delete filters.marginWin; });
+  on(/\b(one|1)[ -](score|possession) game\b|\bclose game\b|\bwithin (one score|8|7)\b/, () => { filters.closeGame = 8; });
+  on(/\binside (the |their |the opponents? |the opponent s )?(\d+)\b/, (m) => { const n = Number(m[2]); if (n === 20) filters.redZone = true; else filters.insideYd = n; });
   on(/\b(1st|2nd|3rd|4th|first|second|third|fourth) and (\d+)\b/, (m) => { filters.down = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3 }[m[1]] || 4; filters.toGoMin = Number(m[2]); filters.toGoMax = Number(m[2]); });
   on(/\b([1-4])(st|nd|rd|th) (quarter|qtr)\b/, (m) => { filters.quarter = Number(m[1]); });
   on(/\b(1st|2nd) half\b/, (m) => { filters.half = m[1] === '1st' ? 1 : 2; });
@@ -153,7 +161,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\b(indoors?|in (a )?(stadium|dome)|inside (a )?(stadium|dome)|domes?|under a roof|with a roof)\b/, () => { filters.roof = 'indoor'; });
   on(/\b(outdoors?|open air|in the elements)\b/, () => { filters.roof = 'outdoor'; });
   on(/\boutside\b/, () => { if (runContext) gap = 'end'; else filters.roof = 'outdoor'; });
-  on(/\binside\b/, () => { if (runContext) dir = 'middle'; else filters.roof = 'indoor'; });
+  on(/\binside\b(?! (the|their|the opponents?) \d)/, () => { if (runContext) dir = 'middle'; else if (!/\binside (the |their )?\d/.test(t)) filters.roof = 'indoor'; });
 
   return { filters, scope, baseline, dir, gap, rest: t };
 }

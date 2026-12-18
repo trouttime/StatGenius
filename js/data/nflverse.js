@@ -26,6 +26,7 @@ export function decodeShard(shard, games) {
       passLength: WORD[r[col.pl]] || null, passLocation: WORD[r[col.pd]] || null,
       airYards: r[col.air], yac: r[col.yac], yards: r[col.yds], epa, cpoe: r[col.cpoe], success: epa == null ? null : epa > 0,
       drive: r[col.dr], rusher: who(r[col.ru]), passer: who(r[col.pa]), receiver: who(r[col.re]), desc: r[col.desc],
+      defenders: col.df == null || !r[col.df] ? null : r[col.df].map(([ref, code]) => ({ id: shard.players[ref][0], name: shard.players[ref][1], code })),
       ...conditions(g),
     });
   }

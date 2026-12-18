@@ -5,8 +5,17 @@ import { getJSON } from '../data/espn.js';
 
 const SPORT = { nfl: 'nfl', cfb: 'college-football' };
 const KEY = 'favorites';
-const DEFAULT = ['nfl:8', 'cfb:84']; // Lions, Hoosiers
-const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : DEFAULT; } catch { return DEFAULT; } };
+const DEFAULT = ['nfl:8', 'cfb:84', 'cfb:130', 'cfb:239']; // Lions, Hoosiers, Wolverines, Bears
+// Lists saved before Michigan and Baylor were defaults get them once; after that, removing them sticks.
+const ADDED_V2 = ['cfb:130', 'cfb:239'];
+const read = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    if (!Array.isArray(v)) return DEFAULT;
+    if (!localStorage.getItem('favorites-v2')) { localStorage.setItem('favorites-v2', '1'); const up = [...v, ...ADDED_V2.filter((k) => !v.includes(k))]; localStorage.setItem(KEY, JSON.stringify(up)); return up; }
+    return v;
+  } catch { return DEFAULT; }
+};
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 const teamOf = (key) => { const [league, id] = key.split(':'); const t = (league === 'cfb' ? COLLEGE_TEAMS : TEAMS).find((x) => String(x.id) === id); return t ? { ...t, league, key } : null; };
 const QN = ['', '1st', '2nd', '3rd', '4th'];
@@ -55,7 +64,7 @@ export function favoritesBar({ open, home }) {
   homeBtn.onclick = home;
   const add = el('select', 'fav add');
   add.setAttribute('aria-label', 'Add a favorite team');
-  const blank = el('option', null, '＋'); blank.value = '';
+  const blank = el('option', null, '＋ Team'); blank.value = '';
   add.append(blank, ...[['NFL', 'nfl', TEAMS], ['College', 'cfb', COLLEGE_TEAMS]].map(([label, lg, list]) => {
     const g = el('optgroup'); g.label = label;
     for (const t of list) { const o = el('option', null, `${t.city} ${t.name}`); o.value = `${lg}:${t.id}`; g.append(o); }

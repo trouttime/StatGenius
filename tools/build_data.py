@@ -21,7 +21,14 @@ play_type shotgun no_huddle qb_scramble qb_kneel qb_spike pass_length pass_locat
 run_gap yards_gained rushing_yards receiving_yards passing_yards first_down_rush first_down_pass pass_touchdown
 rush_touchdown interception fumble_lost sack complete_pass epa ep cpoe two_point_attempt passer_player_id passer_player_name
 receiver_player_id receiver_player_name rusher_player_id rusher_player_name desc fixed_drive""".split()
-PLAY_COLS = "g off q sec dn tg yl sd t f rl rg pl pd air yac yds epa cpoe dr pa ru re desc".split()
+# Defenders on each snap: who made the sack, pick, tackle, hit. Code letters: s sack, h half sack, i interception, t solo tackle,
+# a assisted tackle, q QB hit, f forced fumble, d pass defended, l tackle for loss.
+DEF_SLOTS = [("sack_player", "s"), ("half_sack_1_player", "h"), ("half_sack_2_player", "h"), ("interception_player", "i"),
+             ("solo_tackle_1_player", "t"), ("solo_tackle_2_player", "t"), ("assist_tackle_1_player", "a"), ("assist_tackle_2_player", "a"),
+             ("assist_tackle_3_player", "a"), ("qb_hit_1_player", "q"), ("qb_hit_2_player", "q"), ("forced_fumble_player_1_player", "f"),
+             ("pass_defense_1_player", "d"), ("pass_defense_2_player", "d"), ("tackle_for_loss_1_player", "l"), ("tackle_for_loss_2_player", "l")]
+PBP_COLS += [f"{slot}_{k}" for slot, _ in DEF_SLOTS for k in ("id", "name")]
+PLAY_COLS = "g off q sec dn tg yl sd t f rl rg pl pd air yac yds epa cpoe dr pa ru re desc df".split()
 
 
 def play_type(r):
@@ -57,14 +64,19 @@ def compact_plays(df):
                clean(r.ydstogo), clean(r.yardline_100), clean(r.score_differential), t, int(flags),
                short.get(r.run_location), short.get(r.run_gap), short.get(r.pass_length), short.get(r.pass_location),
                clean(r.air_yards), clean(r.yards_after_catch), clean(yds) or 0, clean(r.epa, 2), clean(r.cpoe, 1), clean(r.fixed_drive)]
-        out.append((r.season, TEAM.get(r.posteam, r.posteam), TEAM.get(r.defteam, r.defteam), ids, row, desc))
+        dfn = {}
+        for slot, code in DEF_SLOTS:
+            i = getattr(r, f"{slot}_id", None)
+            if isinstance(i, str):
+                dfn.setdefault(i, [getattr(r, f"{slot}_name", None) or "", ""])[1] += code
+        out.append((r.season, TEAM.get(r.posteam, r.posteam), TEAM.get(r.defteam, r.defteam), ids, row, desc, list(dfn.items())))
     return out
 
 
 def shard(entries):
     """Player names are listed once per file; rows refer to them by position."""
     people, index, rows = [], {}, []
-    for _, _, _, ids, row, desc in entries:
+    for _, _, _, ids, row, desc, dfn in entries:
         refs = []
         for who in ids:
             if who is None:
@@ -74,7 +86,13 @@ def shard(entries):
                 index[who[0]] = len(people)
                 people.append([who[0], who[1]])
             refs.append(index[who[0]])
-        rows.append(row + refs + [desc])
+        df = []
+        for pid, (name, codes) in dfn:
+            if pid not in index:
+                index[pid] = len(people)
+                people.append([pid, name])
+            df.append([index[pid], codes])
+        rows.append(row + refs + [desc, df or None])
     return {"cols": PLAY_COLS, "players": people, "rows": rows}
 
 

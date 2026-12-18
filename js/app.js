@@ -44,4 +44,16 @@ title.addEventListener('click', () => {
   if (taps.length >= 5) { taps = []; show('live'); openSettings(); }
 });
 
+// A ripple from wherever the finger lands.
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target.closest('button, .chip, .fav');
+  if (!t || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = t.getBoundingClientRect(); const size = Math.max(r.width, r.height);
+  const dot = document.createElement('span');
+  dot.className = 'ripple';
+  Object.assign(dot.style, { width: `${size}px`, height: `${size}px`, left: `${e.clientX - r.left - size / 2}px`, top: `${e.clientY - r.top - size / 2}px` });
+  t.append(dot);
+  setTimeout(() => dot.remove(), 600);
+}, { passive: true });
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

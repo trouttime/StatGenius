@@ -30,7 +30,7 @@ export function filterLabel(k, v) {
     after: v?.label || 'after that play', playType: v === 'run' ? 'on runs' : 'on passes', runLocation: v === 'middle' ? 'up the middle' : `to the ${v}`,
     runGap: `at ${v}`, passLength: `on ${v} passes`, passLocation: v === 'middle' ? 'over the middle' : `to the ${v}`,
     down: `on ${ORD[v]} down`, toGoMin: `with ${v}+ to go`, toGoMax: `with ${v} or fewer to go`,
-    quarter: v === 5 ? 'in overtime' : `in the ${ORD[v]} quarter`, half: `in the ${ORD[v]} half`, redZone: 'in the red zone',
+    quarter: v === 5 ? 'in overtime' : `in the ${ORD[v]} quarter`, half: `in the ${ORD[v]} half`, redZone: 'in the red zone', insideYd: `inside the ${v}`, trailBy: `when trailing by ${v}+`, leadBy: `when leading by ${v}+`, closeGame: 'in a one-score game',
     goalLine: 'at the goal line', goalToGo: 'in goal-to-go', twoMinute: 'in the two-minute drill',
     scoreState: v === 'tied' ? 'when tied' : `when ${v}`, shotgun: v ? 'from shotgun' : 'from under center', noHuddle: 'in no-huddle',
     home: v ? 'at home' : 'on the road', roof: v === 'indoor' ? 'indoors' : 'outdoors', surface: `on ${v}`,

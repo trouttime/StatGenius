@@ -48,6 +48,17 @@ function scopeRow(query, change) {
   }));
 }
 
+// The bot's question back: each option is a changed query, run when tapped.
+function clarifyBox(clarify, change) {
+  if (!clarify) return null;
+  return el('div', 'clarify', el('p', 'clarify-q', clarify.question), ...clarify.options.map((o) => {
+    const b = el('button', 'clarify-opt', el('b', null, o.label), o.detail ? el('span', null, o.detail) : null);
+    b.type = 'button';
+    b.onclick = () => change(o.query);
+    return b;
+  }));
+}
+
 function answerCard(id, question, result, handlers) {
   const { query, answer } = result;
   const body = [el('p', 'asked', question)];
@@ -60,7 +71,7 @@ function answerCard(id, question, result, handlers) {
     body.push(el('p', 'maybe', query.confidence <= 0.2 ? 'I didn’t catch that one. Here is the team overall. Try a player’s name.' : 'Did you mean this?'),
       others.length ? el('div', 'chips', others) : null);
   }
-  body.push(interpretation(query, handlers.change), scopeRow(query, handlers.change), el('p', 'headline', answer.headline));
+  body.push(interpretation(query, handlers.change), scopeRow(query, handlers.change), el('p', 'headline', answer.headline), clarifyBox(answer.clarify, handlers.change));
   if (answer.line) body.push(el('p', 'statline', answer.line));
   if (answer.context) body.push(el('p', 'muted', answer.context));
   if (answer.table) {

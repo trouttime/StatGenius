@@ -1962,5 +1962,93 @@
   "expect": {
    "intent": "stat"
   }
+ },
+ {
+  "q": "give me jahmyr's success after a goff pass today",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "why is the lions offense sucking",
+  "expect": {
+   "intent": "analysis"
+  }
+ },
+ {
+  "q": "why is the lions offense sucking today",
+  "expect": {
+   "intent": "analysis"
+  }
+ },
+ {
+  "q": "what's wrong with the lions defense",
+  "expect": {
+   "intent": "analysis"
+  }
+ },
+ {
+  "q": "how good has the lions run game been this season",
+  "expect": {
+   "intent": "analysis"
+  }
+ },
+ {
+  "q": "why is goff struggling",
+  "expect": {
+   "intent": "analysis"
+  }
+ },
+ {
+  "q": "why can't the 49ers run the ball",
+  "expect": {
+   "intent": "analysis"
+  }
+ },
+ {
+  "q": "aidan hutchinson sacks on 3rd down when the lions are winning",
+  "expect": {
+   "intent": "fact"
+  }
+ },
+ {
+  "q": "goff completion percentage on 3rd and long when the lions are losing in the second half",
+  "expect": {
+   "intent": "stat",
+   "filters": {
+    "down": 3,
+    "toGoMin": 7,
+    "half": 2,
+    "scoreState": "trailing"
+   }
+  }
+ },
+ {
+  "q": "laporta targets inside the 20 when trailing by 7 or more",
+  "expect": {
+   "intent": "stat",
+   "filters": {
+    "trailBy": 7,
+    "redZone": true
+   }
+  }
+ },
+ {
+  "q": "lions run success to the left on 2nd and short after a sack",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "gibbs vs montgomery yards per carry on 1st down in the 2nd half",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "tomlinson yards in 2006",
+  "expect": {
+   "intent": "stat"
+  }
  }
 ]

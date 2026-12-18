@@ -4,6 +4,7 @@ import { parseFilters, parseSplits, parseBreakdown } from './filters.js';
 import { detectFact } from './facts/detect.js';
 import { detectGame } from './gamebook.js';
 import { readAfter } from './after.js';
+import { detectAnalysis } from './analyze.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
@@ -119,6 +120,13 @@ export function parseQuestion(question, ctx) {
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
   const gap = missingData(t);
   if (gap) return { ...q, intent: 'fact', topic: 'none', what: gap.what, message: `I can’t do ${gap.what}. ${gap.note}`, scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+  // Open questions ("why is the offense sucking", "how good has Gibbs been"): measure and explain.
+  const an = after || detectGame(t) ? null : detectAnalysis(t);
+  if (an && (teams.length || first || /\b(offense|defense|defence|we|us|our|they|them)\b/.test(t))) {
+    return { ...q, intent: 'analysis', analysis: an, subject: first && !teams.length ? playerSubject(first.player) : teamSubject(teams[0]?.code || ctx.followed),
+      scope: { kind: an.when === 'game' ? 'game' : 'season', season: ctx.season }, compare: null, hasStatWords: true, confidence: 0.9 };
+  }
+
   const smart = detectSmart(tMain, { first, second: after?.actor === second ? null : second, text: textMain, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
@@ -185,7 +193,7 @@ export function parseQuestion(question, ctx) {
   q.shareWord = askedShare(t);
   q.words.role = roleWords(tMain);
   q.perGame = /\b(per|a|each) game\b/.test(t);
-  q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|giv(e|es|ing|en) up|surrender\w*)\b/.test(t);
+  q.words.defense = /\b(allow(ed|s|ing)?|defense|defence|defend(s|ed|ing)?|giv(e|es|ing|en) up|surrender\w*|against the (run|pass)|stop the (run|pass))\b/.test(t);
 
   // Leader questions.
   const positionLeader = /\b(leading|top|best|lead|number one|no 1|primary|main|go to) (\d+ )?(receiver|wideout|wr|rusher|runner|running back|rb|passer|quarterback|qb|target|scorer|tight end|te)s?\b/.test(t);

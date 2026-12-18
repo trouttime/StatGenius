@@ -44,7 +44,7 @@ h1 .word b { background: var(--grad); -webkit-background-clip: text; background-
 .fav .poss { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); display: inline-block; }
 .fav.live::after { content: ''; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--hot); animation: blink 1.2s infinite; }
 .fav.rz { border-color: var(--hot); }
-.fav.add { -webkit-appearance: none; appearance: none; width: 44px; padding: 0; text-align: center; font-size: 22px; color: var(--cyan); background: rgba(0,229,255,.08); }
+.fav.add { -webkit-appearance: none; appearance: none; width: auto; padding: 0 12px; text-align: center; font-size: 14px; font-weight: 800; color: var(--cyan); background: rgba(0,229,255,.08); }
 .iconbtn { flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); font-size: 19px; line-height: 1; }
 
 main { padding: 14px 14px calc(env(safe-area-inset-bottom) + 76px); }
@@ -75,7 +75,7 @@ h2 { font-weight: 900; font-style: italic; letter-spacing: .1em; color: var(--cy
 .scoreboard { background: linear-gradient(160deg, rgba(26,163,255,.16), rgba(255,255,255,.03)); }
 .ball { color: var(--gold); }
 .dock { background: linear-gradient(0deg, var(--bg) 70%, transparent); border-top: 0; bottom: calc(env(safe-area-inset-bottom) + 64px); }
-#ask { padding-bottom: 150px; }
+#ask { padding-bottom: 230px; }
 
 /* Press feedback everywhere */
 button, .chip, .fav, select { transition: transform .14s var(--ease), background .2s, box-shadow .2s, border-color .2s; }

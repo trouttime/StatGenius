@@ -13,6 +13,9 @@ import { manageDefs, expandDefs } from './custom/defs.js';
 import { bioAnswer, defenderAnswer, rosterBio } from './bio.js';
 import { useTeamNames, schoolGrammar, teamName } from './describe.js';
 import { gameAnswer } from './gamebook.js';
+import { defenderSplit } from './defsplit.js';
+import { addClarify, fitYear } from './clarify.js';
+import { analysisAnswer } from './analyze.js';
 import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
@@ -87,7 +90,10 @@ export function makeAsk(env) {
     let sport = named || (isFollowUpText(question) && last?.sport) || (isCollege(followed) ? 'cfb' : 'nfl');
     let out = await read(question, sport, followed);
     // A college player asked about while following an NFL team (or the reverse): try the other league's names.
-    const unsure = !out.q.subject || (out.q.subject.kind === 'player' && out.q.confidence < 0.8);
+    // A surname that matches a current NFL player stays in the NFL ("Williams" is Jameson before a college Williams).
+    const pro = sport === 'nfl' && out.q.subject?.kind === 'player' ? (out.meta.players || []).find((p) => p.id === out.q.subject.id) : null;
+    const activePro = !!pro && !/\b(college|ncaa|cfb|university|freshman|sophomore|junior|senior)\b/i.test(question) && (pro.last >= out.ctx.season - 1 || pro.hist);
+    const unsure = !out.q.subject || (out.q.subject.kind === 'player' && out.q.confidence < 0.8 && !activePro);
     if (!named && unsure && out.q.topic !== 'none' && !['seasonRec', 'allTime'].includes(out.q.smart?.kind) && !/\b(us|our|we)\b/.test(question.toLowerCase())) {
       const other = sport === 'cfb' ? 'nfl' : 'cfb';
       try {
@@ -113,7 +119,7 @@ export function makeAsk(env) {
       }
       else if (q.intent !== 'fact') q.confidence = Math.min(q.confidence, 0.6);
     }
-    return finalize(q, ctx);
+    return fitYear(finalize(q, ctx), out.meta?.players || []);
   }
 
   // College names need different grammar from NFL nicknames.
@@ -170,6 +176,11 @@ export function makeAsk(env) {
     }
 
     const onNow = live?.state === 'in' && (!player || live.teams.includes(player.team));
+    if (q.intent === 'analysis') {
+      if (meta.noData && !live) return { headline: 'I need the season data for that, and it isn’t loaded.', notes: [], plays: [], empty: true };
+      const subject = q.subject.kind === 'player' ? { ...q.subject, team: player?.team || q.subject.team, pos: player?.pos || q.subject.pos } : q.subject;
+      return analysisAnswer({ ...q, subject }, { store, meta, season, live, playsForTeam: (t, s = season) => store.shard(`teams/${t}_${s}`).catch(() => []) });
+    }
     if (q.intent === 'game') {
       const team = subjectTeam || player?.team || followed;
       let plays = []; let info = null;
@@ -196,6 +207,11 @@ export function makeAsk(env) {
       const win = a.score === b.score ? 'tied' : null;
       const status = live.state === 'in' ? `${['', '1st', '2nd', '3rd', '4th', 'OT'][live.period] || `Q${live.period}`} quarter, ${live.clock} left` : 'final';
       return { headline: `${teamName(a.code)} ${a.score}, ${teamName(b.code)} ${b.score}${win ? ' (tied)' : ''}: ${status}.`, line: live.label, notes: [], plays: [] };
+    }
+    // A defender in a situation (3rd down, when winning, after a big play): counted from each play's defenders.
+    if (q.intent === 'fact' && q.topic === 'log' && player && !meta.noData && (q.role === 'defender' || /^(sacks|tackles|qbh|hits|ints?|interceptions|tfl|pd|ff|defense)/.test(q.stat || ''))) {
+      const split = await defenderSplit(q, { store, meta, season, player }).catch(() => null);
+      if (split) return split;
     }
     if (q.intent === 'fact') {
       // A defender's numbers for the current game come from the live play-by-play.
@@ -247,14 +263,14 @@ export function makeAsk(env) {
           if (!stumped(retry)) { query = retry; readAs = said; }
         }
       }
-      const answer = await run(query);
+      const answer = await addClarify(query, await run(query), run);
       if (readAs) answer.notes = [`Read as “${readAs}”. Tap to edit if that’s not what you meant.`, ...(answer.notes || [])];
       if (query.topic !== 'none') last = query;
       return { query, answer, readAs };
     },
     async rerun(query, { quiet = false } = {}) {
       if (!quiet) last = query; // quiet reruns (tracked stats) must not change what "and last week?" refers to
-      return { query, answer: await run(query) };
+      return { query, answer: quiet ? await run(query) : await addClarify(query, await run(query), run) };
     },
     reset() { last = null; },
     context,

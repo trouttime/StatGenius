@@ -42,8 +42,26 @@ function leagueRewrite(t) {
   return `who leads the nfl in ${stat}`;
 }
 
+// Nicknames and first names fans actually use. Each becomes the full name before players are looked up.
+const FAN_NAMES = [
+  [/\bcmc\b/g, 'christian mccaffrey'], [/\b(arsb|sun god)\b/g, 'amon-ra st brown'], [/\bjamo\b/g, 'jameson williams'], [/\bmonty\b/g, 'david montgomery'],
+  [/\bhutch\b/g, 'aidan hutchinson'], [/\bsauce\b(?! gardner)/g, 'sauce gardner'], [/\b(saquon)\b(?! barkley)/g, 'saquon barkley'], [/\btua\b(?! tagovailoa)/g, 'tua tagovailoa'],
+  [/\bpuka\b(?! nacua)/g, 'puka nacua'], [/\bcj2k\b/g, 'chris johnson'], [/\bmegatron\b/g, 'calvin johnson'], [/\bjj\b(?! (watt|mccarthy))/g, 'justin jefferson'],
+  [/\bjjettas\b/g, 'justin jefferson'], [/\bcee ?dee\b(?! lamb)/g, 'ceedee lamb'], [/\bja ?marr\b(?! chase)/g, 'ja marr chase'], [/\bpat ?mahomes\b/g, 'patrick mahomes'],
+  [/\bjosh allen\b/g, 'josh allen'], [/\bjoe burrow\b|\bjoey b\b|\bjoe cool\b/g, 'joe burrow'], [/\blamar\b(?! jackson)/g, 'lamar jackson'], [/\bkelce\b/g, 'travis kelce'],
+  [/\bderrick henry\b|\bking henry\b/g, 'derrick henry'], [/\bthe gronk\b|\bgronk\b/g, 'rob gronkowski'], [/\bsweetness\b/g, 'walter payton'], [/\bprime time\b|\bneon deion\b/g, 'deion sanders'],
+  [/\bt\.?j\.? watt\b/g, 'tj watt'], [/\bobj\b/g, 'odell beckham'], [/\bbijan\b(?! robinson)/g, 'bijan robinson'], [/\bjahmyr\b(?! gibbs)/g, 'jahmyr gibbs'], [/\bkittle\b/g, 'george kittle'],
+];
+// "When the Lions are losing", "while Detroit is up by 7": the score situation, not a game against that team.
+function situationRewrite(t) {
+  return t.replace(/\b(when|while|if) (the )?([a-z.'-]+( [a-z.'-]+)?) (are|is|were|was|re|s) (losing|trailing|behind|down)\b/g, 'when trailing')
+    .replace(/\b(when|while|if) (the )?([a-z.'-]+( [a-z.'-]+)?) (are|is|were|was|re|s) (winning|leading|ahead|up)\b/g, 'when leading')
+    .replace(/\bwhen trailing (by )?(\d+)/g, 'trailing by $2').replace(/\bwhen leading (by )?(\d+)/g, 'leading by $2');
+}
+function nicknames(t) { let out = t; for (const [re, to] of FAN_NAMES) out = out.replace(re, to); return out; }
+
 export function normalize(text) {
-  return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(repair(String(text).toLowerCase())))));
+  return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(situationRewrite(nicknames(repair(String(text).toLowerCase())))))));
 }
 
 function normalizeRaw(text) {
