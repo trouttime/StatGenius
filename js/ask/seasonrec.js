@@ -21,6 +21,7 @@ function statOf(t) {
   if (/\bsacks?\b/.test(t)) return 'sacks';
   if (/\b(interceptions?|picks)\b/.test(t) && !pass) return 'interceptions';
   if (/\b(scoring|points?|scored)\b/.test(t) && !/\bpoints? per\b/.test(t)) return 'scoring';
+  if (/\b(caught|catch\w*|receiv\w*)\b/.test(t) && /\b(passes|balls)\b/.test(t)) return 'receptions';
   if (td) return pass ? 'passing_touchdowns' : rush ? 'rushing_touchdowns' : rec ? 'receiving_touchdowns' : null;
   if (/\b(receptions?)\b/.test(t) || (rec && /\b(most|catches)\b/.test(t) && !/\b(yards?|yardage|yds)\b/.test(t))) return 'receptions';
   if (pass) return 'passing_yards';
