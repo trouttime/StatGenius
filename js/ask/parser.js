@@ -102,7 +102,7 @@ export function parseQuestion(question, ctx) {
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
   const gap = missingData(t);
   if (gap) return { ...q, intent: 'fact', topic: 'none', what: gap.what, message: `I can’t do ${gap.what}. ${gap.note}`, scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
-  const smart = detectSmart(t, { first, teams: teams.length });
+  const smart = detectSmart(t, { first, second, text, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
     const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];

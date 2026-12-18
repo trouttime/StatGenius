@@ -1470,5 +1470,35 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "how many passes did Goff throw to St. Brown",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "Goff red zone touchdown percentage",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "Lions record when Gibbs scores a touchdown",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "how many games has Goff thrown 4 touchdowns",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "is Gibbs on pace for 2000 yards",
+  "expect": {
+   "intent": "custom"
+  }
  }
 ]

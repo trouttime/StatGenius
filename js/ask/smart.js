@@ -8,6 +8,7 @@ import { COMEBACK, comebackAnswer } from './comeback.js';
 import { historyFor } from './history.js';
 import { readAllTime, allTimeAnswer } from './alltime.js';
 import { readSeasonRec, seasonRecAnswer } from './seasonrec.js';
+import { readPair, pairAnswer } from './pair.js';
 import { SACK_RATE, sackRateAnswer } from './rates.js';
 import { readRecordWhen, recordWhenAnswer } from './recordwhen.js';
 
@@ -48,6 +49,9 @@ const GAMES_WITH = [
   // "multi touchdown games", "two sack games", "2 td games"
   [/\b(multi|two|2|three|3)[- ]?(touchdown|td|sack|interception|catch)\w* games?\b/, (m) => ({ n: /multi|two|2/.test(m[1]) ? 2 : 3, what: m[2] })],
   [/\bhow many times has \w+( \w+)? (rushed|thrown|caught|had) (for )?(\d+)\+? (yards|touchdowns)\b/, (m) => ({ n: Number(m[4]), what: m[5] })],
+  // "how many games has Goff thrown 4 touchdowns", "how many games did Gibbs score 2 touchdowns"
+  [/\bhow many (games|times) (has|have|did|does|was|were)( \w+)? (thrown|throw|threw|rushed|rush|run|ran|caught|catch|scored|score|had|have|recorded|record|gotten|get|got) (for |at least |over |more than )?(\d+)\+? (rushing |receiving |passing )?(yards|touchdowns|tds|catches|receptions|sacks|tackles|interceptions|carries|attempts|targets)\b/,
+    (m) => ({ n: Number(m[6]) + (/over|more than/.test(m[5] || '') && m[8] === 'yards' ? 1 : 0), what: `${(m[7] || '').trim()} ${m[8]}`.trim() })],
 ];
 
 const MARGIN = /\b(biggest|largest|worst|closest|narrowest) (win|loss|defeat|blowout|margin|victory)\b|\baverage (win(ning)? |loss |losing )?(margin|point differential)\b|\bmargin of (victory|defeat)\b|\baverage (win|victory|loss) margin\b|\b(blowouts?|one (score|possession) games?|close games?|shut ?outs?|shut out)\b|\b(biggest|worst|largest) \w+ (loss|defeat)\b/;
@@ -72,7 +76,9 @@ const DEFINE = /^(what is|what s|whats|what are|what does|explain|define|tell me
 const POSITION = { quarterback: 'QB', qb: 'QB', 'running back': 'RB', rb: 'RB', 'tight end': 'TE', te: 'TE', 'wide receiver': 'WR', wr: 'WR', kicker: 'K', punter: 'P' };
 const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|rb|tight end|te|wide receiver|wr)\b|\bwho (is|s) (the )?(\w+ )?(qb|quarterback)\b|\b(main|number one|no 1|primary|top|leading|best) (qb|quarterback|passer)\b/;
 
-export function detectSmart(t, { first, teams }) {
+export function detectSmart(t, { first, second, teams, text }) {
+  const pair = readPair(text || t, first, second);
+  if (pair) return pair;
   const seasonRec = readSeasonRec(t, { teams, first });
   if (seasonRec) return { kind: 'seasonRec', ...seasonRec, said: t };
   const alltime = readAllTime(t, { first, teams });
@@ -248,6 +254,7 @@ export async function smartAnswer(q, env) {
   if (q.smart.kind === 'overview') return overviewAnswer(q, env);
   if (q.smart.kind === 'streak') return streakAnswer(q, env);
   if (q.smart.kind === 'margin') return marginAnswer(q, env);
+  if (q.smart.kind === 'pair') return pairAnswer(q, env);
   if (q.smart.kind === 'seasonRec') return seasonRecAnswer(q, env);
   if (q.smart.kind === 'allTime') return allTimeAnswer(q, env);
   if (q.smart.kind === 'sackRate') return sackRateAnswer(q, env);

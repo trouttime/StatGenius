@@ -30,6 +30,7 @@ function headline(q, res, when) {
   const what = filtersPhrase(q.filters);
   const who = short(q.subject);
   const m = q.metric;
+  if (m === 'rzTdRate' && res.redZone.plays) return res.redZone.trips ? `${possessive(q.subject)} touchdown rate on plays inside the 20 ${when} is ${pct(res.redZone.rate)} (${res.redZone.tds} of ${res.redZone.trips} ${q.role === 'passer' ? 'dropbacks that were passes or runs' : 'plays'}).` : `${q.subject.name} has no plays inside the 20 ${when}.`;
   if (m === 'rzTdRate') return `${possessive(q.subject)} red zone TD rate ${when} is ${pct(res.redZone.rate)} (${res.redZone.tds} of ${res.redZone.trips} trips).`;
   if (m === 'targetShare') return join(`${possessive(q.subject)} target share`, what, when, `is ${pct(res.share)} (${plural(line.targets, 'target')}).`);
   if (m === 'convRate') return join(`${possessive(q.subject)} conversion rate`, what, when, `is ${pct(line.convRate)} (${line.conversions} of ${line.n}).`);
@@ -128,9 +129,9 @@ export function buildAnswer(q, data) {
     if (base.plays.length) {
       const { m, name } = compareValue(q, res.line);
       const phrase = sameFilters ? join(filtersPhrase(q.filters), scopePhrase(baseScope, ctx)) : 'overall';
-      const value = m === 'rzTdRate' ? pct(base.redZone.rate) : metricValue(base.line, m);
-      const mine = m === 'rzTdRate' ? res.redZone.rate : res.line[m];
-      const theirs = m === 'rzTdRate' ? base.redZone.rate : base.line[m];
+      const value = m === 'rzTdRate' ? pct(base.redZone?.rate) : metricValue(base.line, m);
+      const mine = m === 'rzTdRate' ? res.redZone?.rate : res.line[m];
+      const theirs = m === 'rzTdRate' ? base.redZone?.rate : base.line[m];
       const dir = mine == null || theirs == null ? null : mine > theirs + 0.05 ? 'Above' : mine < theirs - 0.05 ? 'Below' : 'In line with';
       if (dir && name) context = `${dir} ${q.subject.kind === 'team' ? 'their' : 'the'} ${value} ${name} ${phrase} (${plural(base.line.n, 'play')}).`;
     }

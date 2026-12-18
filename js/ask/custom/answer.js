@@ -2,6 +2,7 @@
 import { byId } from './catalog.js';
 import { specLabel } from './parse.js';
 import { valueOf, show, specialize, termsOf, denLabel, idsOf } from './math.js';
+const whole = (n) => n.toLocaleString('en-US');
 import { playerBoxRows, teamBoxRows, playRows, merge } from './data.js';
 import { leaderboard } from './leaders.js';
 import { theTeam, filtersPhrase, scopePhrase } from '../describe.js';
@@ -128,6 +129,13 @@ export async function customAnswer(q, env) {
     return { headline: `${label[0].toUpperCase()}${label.slice(1)} ${when}: ${name(subject)} ${show(main.v, spec)}, ${name(q.compare.subject)} ${show(other.v, spec)}.${diffLine}`, table, notes, plays: [] };
   }
 
+  if (spec.pace && Number.isFinite(main.v) && subject.kind === 'player') {
+    const word = spec.num.length === 1 && spec.num[0].id === 'yards' ? ({ rusher: 'rushing yards', receiver: 'receiving yards', passer: 'passing yards' }[q.role] || 'yards') : label;
+    const goal = Number((q.said || '').replace(/,/g, '').match(/\b(?:on pace|pace|projected|reach|hit|get|for)\D{0,12}(\d{2,5})\b/)?.[1]);
+    const games = main.bag.games || main.rows.length;
+    const gap = Number.isFinite(goal) ? ` ${main.v >= goal ? `That clears ${whole(goal)} by ${whole(Math.round(main.v - goal))}.` : `That falls ${whole(Math.round(goal - main.v))} short of ${whole(goal)}.`}` : '';
+    return { headline: `${name(subject)} is on pace for ${show(main.v, spec)} ${word} over ${spec.pace} games.${gap}`, line: main.working, notes: [`A projection at the current rate over ${games} games played, not a forecast.`], plays: [] };
+  }
   const headline = Number.isFinite(main.v) ? `${possessive(name(subject))} ${label} is ${show(main.v, spec)} ${when}.`
     : `${name(subject)} has no ${denLabel(spec)} ${when}, so there is nothing to divide by.`;
   const out = { headline, line: main.working, notes, plays: [], empty: !Number.isFinite(main.v) };

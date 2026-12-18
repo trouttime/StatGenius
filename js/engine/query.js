@@ -140,9 +140,16 @@ export function runQuery(plays, q, ctx) {
   const line = statLine(list, q.role);
   return {
     plays: list, line, sample: line.n + (q.role === 'passer' ? line.sacks : 0), lowSample: line.n < 10,
-    games: gameList(list).length, redZone: q.subject?.kind === 'team' ? redZoneDrives(scoped) : null,
+    games: gameList(list).length, redZone: q.subject?.kind === 'team' ? redZoneDrives(scoped) : playerRedZone(scoped, q.role),
     // Plays that cannot be judged because the condition was never recorded.
     unknown: (q.filters.tempMax != null || q.filters.tempMin != null || q.filters.windMin != null)
       ? gameList(scoped.filter((p) => p.tempF == null && !['dome', 'closed'].includes(p.roof))).length : 0,
   };
+}
+
+// A player has no drives of his own: count his plays inside the 20 and how many ended in a touchdown.
+function playerRedZone(plays, role) {
+  const inside = plays.filter((p) => p.yardline100 <= 20 && (p.playType === 'pass' || p.playType === 'run'));
+  const tds = inside.filter((p) => p.touchdown && !p.interception && !p.fumbleLost).length;
+  return { trips: inside.length, tds, rate: inside.length ? Math.round(1000 * tds / inside.length) / 10 : null, plays: true, role };
 }
