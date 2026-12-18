@@ -16,7 +16,7 @@ const BEST = /\b(best|top|greatest|most (valuable|dominant|productive|impressive
 const NOW = /\b(in the (nfl|league)|right now|today|currently|this (season|year)|in football|of the (year|season)|in (19|20)\d\d)\b/;
 
 export function readBest(t, { first, teams }) {
-  if (first || teams || !BEST.test(t) || /\b(career|ever|history|all time)\b/.test(t)) return null;
+  if (first || teams || /\b(per|rate|ratio|percent\w*|average|avg|compared?|vs|versus)\b/.test(t) || !BEST.test(t) || /\b(career|ever|history|all time)\b/.test(t)) return null;
   const hit = POS.find(([, re]) => re.test(t));
   if (!hit || !(NOW.test(t) || /^(who|whos|best|top)/.test(t.trim()))) return null;
   return { kind: 'best', pos: hit[0], said: t };

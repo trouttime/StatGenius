@@ -1638,5 +1638,23 @@
   "expect": {
    "intent": "custom"
   }
+ },
+ {
+  "q": "who has the best catch rate in the NFL",
+  "expect": {
+   "intent": "custom"
+  }
+ },
+ {
+  "q": "top 5 running backs in yards per carry",
+  "expect": {
+   "intent": "fact"
+  }
+ },
+ {
+  "q": "who has the most rushing yards per game",
+  "expect": {
+   "intent": "custom"
+  }
  }
 ]

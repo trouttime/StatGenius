@@ -6,7 +6,21 @@ import { STADIUMS } from './filters.js';
 // Words that only look like a surname after a typo: ordinary English the typo search must leave alone.
 const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$/;
 
+// "Who has the best catch rate", "top 5 running backs in yards per carry": league leaderboards of a rate, said as the plain ratio it is.
+const ASKS_LEADER = /^(who|whos|which|top|best|highest|lowest|leaders?)\b/;
+function leaderRewrite(t) {
+  if (!ASKS_LEADER.test(t)) return t;
+  return t
+    .replace(/\b(best |highest |top )?catch (rate|percentage)\b/g, 'highest receptions per target')
+    .replace(/\b(best |highest |top )?(completion (rate|percentage)|comp pct)\b/g, 'highest completions per attempt')
+    .replace(/^(?:top|best) (?:\d+ )?(?:running backs|rbs|receivers|wrs|wide receivers|tight ends|quarterbacks|qbs|rushers|backs) (?:in|by|for|at) /, 'who leads the nfl in ');
+}
+
 export function normalize(text) {
+  return leaderRewrite(normalizeRaw(text));
+}
+
+function normalizeRaw(text) {
   return text.toLowerCase()
     .replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/%/g, ' percentage ')
     .replace(/\ball[- ]time\b/g, 'career').replace(/\bfirst\b/g, '1st').replace(/\bsecond\b/g, '2nd').replace(/\bthird\b/g, '3rd').replace(/\bfourth\b/g, '4th')

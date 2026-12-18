@@ -156,3 +156,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Team 'minus opponents' differences (3rd down rate etc.), honest decline for league YAC leaders (Dec 17).
 - Generality pass (Dec 17): checked new answers on other teams/players; own-team share no longer becomes an opponent filter, 'rushing yards per attempt' counts carries, record-when 'runs for/throws a touchdown' uses the right counter, compare-with-no-stat uses the player's position.
 - Made-up stats: 'per 100 attempts' style scaling (spec.perN).
+- League leaderboards no longer default to the followed team: 'who has the most rushing yards per game', 'best catch rate', 'top 5 RBs in yards per carry' (Dec 17).

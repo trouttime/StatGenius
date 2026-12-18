@@ -165,7 +165,8 @@ export function parseQuestion(question, ctx) {
   // Leader questions.
   const positionLeader = /\b(leading|top|best|lead|number one|no 1|primary|main|go to) (\d+ )?(receiver|wideout|wr|rusher|runner|running back|rb|passer|quarterback|qb|target|scorer|tight end|te)s?\b/.test(t);
   const teamMost = /\b(most|highest|best|leads?|leading|top)\b/.test(t) && /\b(on the team|for the \w+|on (the )?(offense|defense)|on our team|among (the|our) \w+)\b/.test(t) && /\b(targets?|carries|touches|catches|receptions|touchdowns?|tds?|yards|explosive|big plays|first downs?)\b/.test(t);
-  if (positionLeader || teamMost || (/\b(who|whos|which (\w+ )?(player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t) && !/\b(sacks?|tackles?|interceptions?|picks?)\b/.test(t))) {
+  const leagueRate = !teams.length && !ours && /\b(rate|percentage|per (game|carry|catch|attempt|target|touch)|average|ratio)\b/.test(t);
+  if (!leagueRate && (positionLeader || teamMost) || (!leagueRate && (/\b(who|whos|which (\w+ )?(player|receiver|back))\b/.test(t) && /\b(most|leads?|leading|leader|getting the ball|gets the ball|top|best)\b/.test(t) && !/\b(sacks?|tackles?|interceptions?|picks?)\b/.test(t)))) {
     q.intent = 'leader';
     if (!first) q.subject ||= teamSubject(ctx.followed);
     q.leaderStat = q.filters.explosive || /explosive|big plays|chunk/.test(t) ? 'explosive' : /target/.test(t) ? 'targets'
@@ -226,7 +227,7 @@ function custom(q, spec, t, { ctx, first, teams, ours }) {
   Object.assign(q.filters, f.filters);
   const leaders = /\b(who|whos|which|what (player|team|back|receiver|qb)|leaders?|leads?|rank\w*|top \d+)\b/.test(t);
   Object.assign(q, { intent: 'custom', spec, scope: f.scope, saidScope: !!f.scope, dir: f.dir, gap: f.gap, mode: leaders ? 'leaders' : 'value',
-    league: /\b(nfl|league|which team|what team)\b/.test(t) || !!conferenceNamed(t), words: { role: roleWords(t), defense: false }, hasStatWords: true });
+    league: /\b(nfl|league|which team|what team)\b/.test(t) || !!conferenceNamed(t) || (leaders && !teams.length && !ours && !first), words: { role: roleWords(t), defense: false }, hasStatWords: true });
   // "Kelce's share of Chiefs yards" names his own team, not an opponent.
   if (spec.share && first && q.filters.opponent && !/\b(vs|versus|against|at)\b/.test(q.said)) delete q.filters.opponent;
   q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);

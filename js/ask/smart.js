@@ -86,7 +86,7 @@ export function detectSmart(t, { first, second, teams, text }) {
   if (fr) return fr;
   const best = readBest(t, { first, teams });
   if (best) return best;
-  const ctx = readContext(t, { first, teams, text: text || t });
+  const ctx = readContext(t, { first, second, teams, text: text || t });
   if (ctx) return ctx;
   const seasonRec = readSeasonRec(t, { teams, first });
   if (seasonRec) return { kind: 'seasonRec', ...seasonRec, said: t };

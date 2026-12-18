@@ -11,8 +11,8 @@ const NICK = { DET: ['Lions', 'Spartans'], LA: ['Rams'], WAS: ['Redskins', 'Comm
 const fmt = (n) => n.toLocaleString('en-US');
 const nicksOf = (abbr) => NICK[abbr] || [TEAMS.find((t) => t.abbr === abbr)?.name].filter(Boolean);
 
-export function readContext(t, { first, teams, text } = {}) {
-  if (!first || !CTX.test(text || t)) return null;
+export function readContext(t, { first, second, teams, text } = {}) {
+  if (second || /\b(per|rate|ratio|percent\w*|average|avg)\b/.test(t) || !first || !CTX.test(text || t)) return null;
   const stat = statOf(t) || (/\b(league leaders?|leaders?)\b|\bcompare/.test(t) ? 'byPos' : null);
   if (!stat || (stat !== 'byPos' && !SEASON_KEY[stat])) return null;
   // “1,800 yards” (commas are already stripped) names the bar; otherwise it is the player’s own season.
