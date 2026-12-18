@@ -1411,5 +1411,28 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "Lions EPA per dropback",
+  "expect": {
+   "filters": {
+    "playType": "pass"
+   },
+   "metric": "epaPerPlay"
+  }
+ },
+ {
+  "q": "Lions success rate on dropbacks",
+  "expect": {
+   "filters": {
+    "playType": "pass"
+   }
+  }
+ },
+ {
+  "q": "Gibbs yards per carry minus Montgomery yards per carry",
+  "expect": {
+   "intent": "stat"
+  }
  }
 ]

@@ -148,3 +148,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - `data/history/games.json`: every game 1920-2009 (NFLelo for 1920-1998, nfldata 1999-2009), franchise codes are today's. `js/ask/history.js` joins it with `meta/games` when a team question says all time / ever / history / career.
 - `js/ask/alltime.js`: leaders and "where does X rank all time". Answers always say what the list covers.
 - Not done: player season stats before 2010 (nflverse has them from 1999), so team all-time stat leaders still start at 2010.
+- Made-up stats pass (Dec 17): "A's stat minus B's stat" for two players (`spec.diff`, answer adds the gap), team count stats honor "per game" (sacks, penalties, turnovers), "EPA/success per dropback/pass play" read as pass-play filter and the answer says "on passes".

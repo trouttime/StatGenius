@@ -74,6 +74,9 @@ const known = (w) => STOPWORDS.has(w) || /^(average|averages|averaging|avg|gain|
 export function parseExpression(text) {
   let t = operators(text);
   const spec = { num: [], den: null, pct: false, share: false, pace: false, by: null };
+  // “Gibbs yards per carry minus Montgomery yards per carry”: the same stat on both sides of the minus, for two subjects.
+  const twin = t.match(/^ (.+?) - (.+?)((?: (?:in |for |during )?\d{4})?) $/);
+  if (twin && twin[1].trim() === twin[2].trim()) { t = ` ${twin[1]}${twin[3]} `; spec.diff = true; }
 
   const by = t.match(/\b(by season|each season|season by season|year by year|by year|every season|by game|game by game|week by week|by week)\b/);
   if (by) { spec.by = /game|week/.test(by[1]) ? 'game' : 'season'; t = t.replace(by[0], ' '); }

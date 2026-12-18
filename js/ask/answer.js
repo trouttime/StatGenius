@@ -33,7 +33,8 @@ function headline(q, res, when) {
   if (m === 'rzTdRate') return `${possessive(q.subject)} red zone TD rate ${when} is ${pct(res.redZone.rate)} (${res.redZone.tds} of ${res.redZone.trips} trips).`;
   if (m === 'targetShare') return join(`${possessive(q.subject)} target share`, what, when, `is ${pct(res.share)} (${plural(line.targets, 'target')}).`);
   if (m === 'convRate') return join(`${possessive(q.subject)} conversion rate`, what, when, `is ${pct(line.convRate)} (${line.conversions} of ${line.n}).`);
-  if (METRIC_NAMES[m] && m !== 'avg') return join(`${possessive(q.subject)} ${METRIC_NAMES[m]}`, what, when, `is ${metricValue(line, m)}.`);
+  const onType = ['epaPerPlay', 'epa', 'success'].includes(m) && q.filters.playType ? (q.filters.playType === 'run' ? 'on runs' : 'on passes') : '';
+  if (METRIC_NAMES[m] && m !== 'avg') return join(`${possessive(q.subject)} ${METRIC_NAMES[m]}${onType ? ` ${onType}` : ''}`, what, when, `is ${metricValue(line, m)}.`);
   const verb = q.subject.kind === 'team' ? 'have' : 'has';
   const kind = { passer: 'passing ', rusher: 'rushing ', receiver: 'receiving ' }[q.role] || '';
   if (m === 'tds') return join(who, verb, plural(line.tds, `${kind}touchdown`), what, `${when}.`);

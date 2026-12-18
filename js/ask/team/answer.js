@@ -46,11 +46,12 @@ async function gameRows(q, env) {
 }
 
 // Every team's value for one metric, best first.
-function table(data, metric, side, include) {
+function table(data, metric, side, include, perGame = false) {
   const list = [];
   for (const [code, rows] of data.out) {
     if (!data.members.has(code) && !include.includes(code)) continue;
-    const got = metric.value(side === 'defense' && !metric.noSide ? flip(rows) : rows);
+    let got = metric.value(side === 'defense' && !metric.noSide ? flip(rows) : rows);
+    if (perGame && got.counted) got = { ...got, v: got.v / rows.length };
     if (Number.isFinite(got.v)) list.push({ code, ...got, games: rows.length, member: data.members.has(code) });
   }
   const low = lowIsGood(metric, side);
@@ -68,14 +69,21 @@ export async function teamAnswer(q, env) {
   if (kind === 'record') return record(q, data, me, when);
   if (kind === 'sheet') return sheet(data, me, versus, side, when);
 
-  const metric = byId[q.team.metric];
+  let metric = byId[q.team.metric];
   if (metric.nfl && env.college) return none(`College data doesn’t record ${metric.label.replace(' per game', '')}.`);
   const include = [me, versus].filter(Boolean);
   // Against one opponent there is nothing fair to rank: only this team played those games.
   const vsOne = !versus && !!q.filters.opponent;
-  const list = table(data, metric, side, include);
+  let list = table(data, metric, side, include);
+  let perGameDone = false;
+  if (/\b(per|a|each) game\b/.test(q.said || '') && list.some((x) => x.counted) && !/ per /.test(metric.label)) {
+    list = table(data, metric, side, include, true);
+    perGameDone = true;
+    metric = { ...metric, label: `${metric.label} per game`, show: (v) => (Math.round(v * 100) / 100).toString() };
+  }
   const low = lowIsGood(metric, side);
-  const label = labelFor(metric, side);
+  let label = labelFor(metric, side);
+  if (perGameDone && !/per game/.test(label)) label += ' per game';
   const size = list.filter((x) => x.member).length;
   const mine = list.find((x) => x.code === me);
   const notes = [`${filtersPhrase(q.filters) || q.scope.kind !== 'season' ? 'Same games for every team. ' : 'Regular season. '}${metric.neutral ? 'Listed high to low.' : low ? 'Lower ranks higher.' : 'Higher ranks higher.'}`];

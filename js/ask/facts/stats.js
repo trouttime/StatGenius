@@ -182,7 +182,9 @@ const ordinal = (k) => `${k}${['th', 'st', 'nd', 'rd'][k % 10 > 3 || (k % 100 > 
 export function teamStatAnswer(q, team, season, games, year, pool = null) {
   const def = TEAM_STATS[q.stat];
   if (!def) return { headline: 'I don’t have a team total for that.', notes: [], plays: [], empty: true };
-  const [label, value, low] = def;
+  let [label, value, low] = def;
+  // “sacks per game”: a season total divided by the games played, ranked on that.
+  if (q.perGame && !/ per |rate|margin|%|average/.test(label)) { const total = value; value = (rows) => total(rows) / rows.length; label = `${label} per game`; }
   const all = [...teamTable(season, games)].map(([code, rows]) => ({ code, v: value(rows), games: rows.length })).filter((x) => Number.isFinite(x.v) && (!pool || pool.has(x.code)));
   all.sort((a, b) => (low ? a.v - b.v : b.v - a.v));
   const mine = all.find((x) => x.code === team);

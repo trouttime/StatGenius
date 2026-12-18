@@ -123,7 +123,9 @@ export async function customAnswer(q, env) {
       ...parts.map((t) => [byId[t.id].label, byId[t.id].f(main.bag, main.who).toLocaleString('en-US'), byId[t.id].f(other.bag, other.who).toLocaleString('en-US')]),
       [label, show(main.v, spec), show(other.v, spec)],
     ] };
-    return { headline: `${label[0].toUpperCase()}${label.slice(1)} ${when}: ${name(subject)} ${show(main.v, spec)}, ${name(q.compare.subject)} ${show(other.v, spec)}.`, table, notes, plays: [] };
+    const gap = main.v - other.v;
+    const diffLine = spec.diff && Number.isFinite(gap) ? ` The difference is ${show(Math.abs(gap), spec)}, in favor of ${gap >= 0 ? name(subject) : name(q.compare.subject)}.` : '';
+    return { headline: `${label[0].toUpperCase()}${label.slice(1)} ${when}: ${name(subject)} ${show(main.v, spec)}, ${name(q.compare.subject)} ${show(other.v, spec)}.${diffLine}`, table, notes, plays: [] };
   }
 
   const headline = Number.isFinite(main.v) ? `${possessive(name(subject))} ${label} is ${show(main.v, spec)} ${when}.`

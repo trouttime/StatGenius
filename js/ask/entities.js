@@ -10,6 +10,7 @@ export function normalize(text) {
   return text.toLowerCase()
     .replace(/[’']s\b/g, '').replace(/[’']/g, '').replace(/%/g, ' percentage ')
     .replace(/\ball[- ]time\b/g, 'career').replace(/\bfirst\b/g, '1st').replace(/\bsecond\b/g, '2nd').replace(/\bthird\b/g, '3rd').replace(/\bfourth\b/g, '4th')
+    .replace(/\b(epa|success rate) (per|a|on|for) (pass play|pass attempt|passing play|dropback)s?\b/g, 'pass $1 per play').replace(/\b(epa|success rate) (per|a|on|for) (run|rush|rushing) (play|attempt)s?\b/g, 'rush $1 per play')
     .replace(/\*|×/g, ' times ').replace(/(?<=[a-z]{3}) ?\/ ?(?=[a-z]{3})/g, ' per ')
     .replace(/\.(?!\d)/g, ' ').replace(/[^a-z0-9#+. ]/g, ' ').replace(/\s+/g, ' ').trim();
 }
