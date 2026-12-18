@@ -160,7 +160,7 @@ export function parseQuestion(question, ctx) {
   const team = after ? null : detectTeam(t, { players: !!first, teams: teams.length, season: ctx.season });
   if (team) return teamQuery(q, team, t, { ctx, teams, ours });
 
-  if (/\b(odds|probability|chances?|predict\w*|forecast|projections?|projected|will (they|the \w+|\w+) (win|make|beat|lose))\b/.test(t) && !first) {
+  if (/\b(odds|probability|chances?|predict(?!ab)\w*|forecast|projections?|projected|will (they|the \w+|\w+) (win|make|beat|lose))\b/.test(t) && !first) {
     return { ...q, intent: 'fact', topic: 'none', what: 'predictions', message: 'I can’t predict seasons, and I couldn’t reach ESPN’s odds right now. I can show records, streaks and past head-to-head results.', scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
   }
 

@@ -4,7 +4,7 @@
 import { TEAMS } from '../data/teams.js';
 import { getSchedule, getSummary } from '../data/espn.js';
 
-const ASKS = /\b(win probabilit\w*|probability|chances?|odds|predict\w*|forecast|favou?rites?|underdogs?|spread|money ?line|over ?under|o\/u|fpi|who (will|wins?|would win|takes?)|(will|would|can|could) (they|the \w+|\w+) (win|beat)|going to (win|beat)|gonna (win|beat))\b/;
+const ASKS = /\b(win probabilit\w*|probability|chances?|odds|predict(?!ab)\w*|forecast|favou?rites?|underdogs?|spread|money ?line|over ?under|o\/u|fpi|who (will|wins?|would win|takes?)|(will|would|can|could) (they|the \w+|\w+) (win|beat)|going to (win|beat)|gonna (win|beat))\b/;
 const DECLINE = /\b(parlays?|fantasy|should i bet|bet on|how (much|many) .*bet|lock of the|best bets?|picks? for me)\b/;
 const STATS = /\b(yards|touchdowns?|tds?|sacks?|interceptions?|completions?|receptions?|carries|tackles?|passer rating|targets)\b/;
 export const isOutlookQuestion = (t) => ASKS.test(t) && !DECLINE.test(t) && !STATS.test(t);
