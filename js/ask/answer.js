@@ -86,6 +86,13 @@ export function buildAnswer(q, data) {
     const columns = q.compare.by === 'split'
       ? q.compare.values.map((v) => ({ label: v.label, ...runQuery(plays, { ...q, filters: { ...q.filters, ...v.filters } }, ctx) }))
       : [q.subject, q.compare.subject].map((s) => ({ label: s.name, ...runQuery(data.playsFor?.[s.id] || plays, { ...q, subject: s }, ctx) }));
+    if (q.compare.name === 'breakdown') {
+      const bits = columns.map((c) => `${c.label} ${c.line.n} for ${c.line.yards} yards`);
+      for (const c of columns) if (c.lowSample) notes.push(`Small sample: only ${plural(c.sample, 'play')} for ${c.label}.`);
+      notes.push('Plays with no recorded direction or location are not in any column.');
+      notes.push(basis(columns[0].line));
+      return { headline: join(`${possessive(q.subject)} ${{ run: 'runs', pass: 'passes' }[q.filters.playType] || (q.role === 'rusher' ? 'carries' : q.role === 'passer' ? 'passes' : 'plays')} by ${q.compare.title}`, filtersPhrase(q.filters).replace(/^on (runs|passes)\s*/, ''), when, `: ${bits.join(', ')}`).replace(' :', ':') + '.', table: splitTable(q, columns), notes: notes.filter(Boolean), groups: columns.map((c) => ({ label: c.label, plays: c.plays })), plays: [], lowSample: columns.some((c) => c.lowSample) };
+    }
     const { m, name } = compareValue(q, columns[0].line);
     const val = (c) => (m === 'ypa' && q.role === 'receiver' ? ratio(c.line.yards, c.line.targets) : c.line[m]);
     const show = (c) => (m === 'ypa' && q.role === 'receiver' ? fmt(val(c)) : metricValue(c.line, m));

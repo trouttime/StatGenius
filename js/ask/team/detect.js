@@ -28,7 +28,7 @@ export function detectTeam(t, { players, teams, season }) {
   if (record) return { kind: 'record', field: /^scor/.test(record[1]) ? 'pf' : 'pa', over: !record[2], line: Number(record[3]) };
 
   // "Lions best quarter", "points by quarter", "which quarter do we score most in".
-  if (/\b(best|worst|strongest|weakest|each|every|by|per) quarters?\b|\bquarter by quarter\b|\b(which|what) quarter\b|\b(scor\w+|points?) (in|by) (each )?quarters?\b/.test(t)) return { kind: 'quarters', side: sideWords || 'offense' };
+  if (!/\b(runs?|rush\w*|passes|passing|plays?|yards|carries|targets|sacks?)\b/.test(t) && /\b(best|worst|strongest|weakest|each|every|by|per) quarters?\b|\bquarter by quarter\b|\b(which|what) quarter\b|\b(scor\w+|points?) (in|by) (each )?quarters?\b/.test(t)) return { kind: 'quarters', side: sideWords || 'offense' };
   // Asking for a prediction: there is no model here, so show how the two have actually done against each other.
   if (teams > 1 && /\b(probab\w*|chances?|odds|likel\w*|predict\w*|who (will|wins?|would win|takes?)|(will|would|can|could) (they|the \w+|\w+) (win|beat)|going to (win|beat)|gonna (win|beat)|win against)\b/.test(t)) return { kind: 'h2h', side: 'offense', versus: false };
 

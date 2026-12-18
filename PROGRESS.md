@@ -170,3 +170,7 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - "Leader rushers in the 49ers LA game right now", "rushing leaders today", "who has the most receiving yards today", "leading passer in the game" all become one leader question (`gameLeaderRewrite` in entities.js). Before, "leader rushers" was read as a team total and "leading" as "while leading". Passer leaders added (`leaders(..., 'passer')`). "Best/top ... right now" without game words still means the league.
 - Ask's own live fetch (`livegame.js`) now tops up ESPN's slow summary with the play list and caches for 4 s, so answers match the Live tab.
 - Still to do: "who has the most X in the game" for both teams at once (it answers for the team named or followed), tackles/sacks leaders for a live game.
+
+## Breakdowns and broken English (Dec 17)
+- "49ers rushes left middle right", "runs by quarter / down / half / direction / gap", "passes by length": one column per value (`parseBreakdown` in filters.js, handled in answer.js). With no time words it means this season, or this game if that team is playing now.
+- `js/ask/repair.js`: filler ("pls gimme", "can u tell me"), chat-speak (yds, tds, rn, tonite) and typos (recievers, pasing, intercptions) fixed before parsing. Deliberately conservative: only words close to a football vocabulary, never plurals/endings, never names.

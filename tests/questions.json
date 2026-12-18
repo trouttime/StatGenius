@@ -1698,5 +1698,47 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "pls gimme 49ers rushes left midle right",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "whos leadin rushr in game rn",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "hey show me lions pasing yards this seasn",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "goff intercptions this season",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "give me the top recievers in the lions game tonite",
+  "expect": {
+   "intent": "leader"
+  }
+ },
+ {
+  "q": "lions runs by quarter",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "gibbs rushes by direction",
+  "expect": {
+   "intent": "stat"
+  }
  }
 ]

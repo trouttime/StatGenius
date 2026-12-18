@@ -6,6 +6,23 @@ export const STADIUMS = [['lambeau', ['lambeau']], ['soldier field', ['soldier']
   ['levis', ['levi']], ['att stadium', ['at&t', 'cowboys stadium']], ['mile high', ['mile high']], ['highmark', ['highmark', 'new era', 'ralph wilson']],
   ['acrisure', ['acrisure', 'heinz']], ['heinz', ['acrisure', 'heinz']], ['hard rock', ['hard rock', 'sun life']], ['raymond james', ['raymond james']]];
 
+// "Rushes to left middle right", "runs by direction", "passes by quarter": one table with a column per value, not a single total.
+const SIDES = [['Left', 'left'], ['Middle', 'middle'], ['Right', 'right']];
+export function parseBreakdown(t, { passing, runContext }) {
+  const named = SIDES.filter(([, w]) => new RegExp(`\\b${w}\\b`).test(t));
+  const by = /\b(by|per|each|every|across|breakdown|break down|split|broken down|splits)\b/.test(t);
+  const make = (name, key, values) => ({ by: 'split', name: 'breakdown', title: name, values: values.map(([label, v]) => ({ label, filters: { [key]: v } })) });
+  if (named.length >= 2 || (by && /\b(direction|side|which way|where)\b/.test(t))) {
+    return make('direction', passing ? 'passLocation' : 'runLocation', named.length >= 2 ? named : SIDES);
+  }
+  if (by && /\b(quarters?)\b/.test(t)) return make('quarter', 'quarter', [['1st', 1], ['2nd', 2], ['3rd', 3], ['4th', 4]]);
+  if (by && /\b(downs?)\b/.test(t)) return make('down', 'down', [['1st down', 1], ['2nd down', 2], ['3rd down', 3], ['4th down', 4]]);
+  if (by && /\b(halves|half)\b/.test(t)) return make('half', 'half', [['1st half', 1], ['2nd half', 2]]);
+  if (by && /\b(length|depth|short or deep|distance)\b/.test(t)) return make('pass length', 'passLength', [['Short', 'short'], ['Deep', 'deep']]);
+  if (by && /\bgaps?\b/.test(t) && runContext) return make('gap', 'runGap', [['End', 'end'], ['Tackle', 'tackle'], ['Guard', 'guard']]);
+  return null;
+}
+
 export function parseSplits(t, runContext) {
   const vs = /\b(vs|versus|or|than|compared? (to|with)|better|worse|difference)\b/.test(t);
   if (!vs) return null;

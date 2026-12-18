@@ -122,13 +122,16 @@ export function makeAsk(env) {
     return out;
   }
 
-  async function compute(q) {
+  async function compute(q0) {
+    let q = q0;
     const followed = env.followed();
     const subjectTeam = q.subject?.kind === 'team' ? q.subject.id : q.subject?.team;
     const college = q.sport ? q.sport === 'cfb' : isCollege(subjectTeam || followed);
     const { store, meta, season, firstSeason } = await context(college);
     const { live, failed } = await liveGame(subjectTeam || followed, meta);
     useEntities(college, meta, live);
+    // A breakdown asked with no time words, while that team is playing, means this game.
+    if (q.scopeDefault && live?.state === 'in' && live.teams.includes(subjectTeam)) q = { ...q, scope: { kind: 'game' } };
     const player = q.subject?.kind === 'player' ? entities.byId.get(q.subject.id) : null;
 
     if (q.intent === 'bio') {

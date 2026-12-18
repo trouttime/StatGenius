@@ -1,3 +1,4 @@
+import { repair } from './repair.js';
 // Finds players and teams in a normalized question, with typo tolerance.
 import { TEAM_WORDS, NICKNAMES, STOPWORDS } from './lexicon.js';
 import { SCHOOLS } from '../data/schools.js';
@@ -32,7 +33,7 @@ function gameLeaderRewrite(t) {
 }
 
 export function normalize(text) {
-  return leaderRewrite(gameLeaderRewrite(normalizeRaw(text)));
+  return leaderRewrite(gameLeaderRewrite(normalizeRaw(repair(String(text).toLowerCase()))));
 }
 
 function normalizeRaw(text) {

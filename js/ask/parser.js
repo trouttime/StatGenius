@@ -1,6 +1,6 @@
 // Question text → query object. No AI: entities, a football lexicon and a few rules.
 import { normalize } from './entities.js';
-import { parseFilters, parseSplits } from './filters.js';
+import { parseFilters, parseSplits, parseBreakdown } from './filters.js';
 import { detectFact } from './facts/detect.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
@@ -142,7 +142,8 @@ export function parseQuestion(question, ctx) {
     return q;
   }
 
-  const split = parseSplits(t, runContext);
+  const passingWords = /\b(pass(es|ing)?|throws?|targets?|receiv\w+|catch\w*)\b/.test(t);
+  const split = parseBreakdown(t, { passing: passingWords, runContext }) || parseSplits(t, runContext);
   const f = parseFilters(t, { season: ctx.season, runContext });
   Object.assign(q.filters, f.filters);
   q.scope = f.scope;
@@ -151,8 +152,9 @@ export function parseQuestion(question, ctx) {
   if (split) {
     q.compare = split;
     for (const v of split.values) for (const k of Object.keys(v.filters)) delete q.filters[k];
-    if (split.name === 'side') q.dir = null;
-    if (split.name === 'gap') { q.dir = null; q.gap = null; }
+    if (split.name === 'breakdown' && !q.scope && !/\b(career|since|ever|all time|history|always)\b/.test(t)) { q.scope = { kind: 'season', season: ctx.season }; q.scopeDefault = true; }
+    if (split.name === 'side' || split.name === 'breakdown') q.dir = null;
+    if (split.name === 'gap' || split.name === 'breakdown') { q.dir = null; q.gap = null; }
   } else if (f.baseline) q.compare = { by: 'baseline', scope: f.baseline };
 
   const metric = METRICS.find(([, re]) => re.test(t));
