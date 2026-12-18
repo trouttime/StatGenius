@@ -30,7 +30,7 @@ const TESTS = {
   roof: (s, v) => (v === 'indoor' ? ['dome', 'closed'] : ['outdoors', 'open']).includes(s.g.roof),
   surface: (s, v) => (v === 'grass') === /grass/.test(s.g.surface || ''), division: (s) => !!s.g.div,
   tempMax: (s, v) => s.g.temp != null && s.g.temp <= v, tempMin: (s, v) => s.g.temp != null && s.g.temp >= v,
-  playoffs: (s) => isPost(s.g), afterBye: (s) => (s.home ? s.g.hrest : s.g.arest) >= 13,
+  playoffs: (s) => isPost(s.g), round: (s, v) => s.g.type === v, afterBye: (s) => (s.home ? s.g.hrest : s.g.arest) >= 13,
   afterLoss: (s) => s.prev === 'L', afterWin: (s) => s.prev === 'W',
   marginWin: (s, v) => s.result === 'W' && s.us - s.them >= v, marginLoss: (s, v) => s.result === 'L' && s.them - s.us >= v,
 };

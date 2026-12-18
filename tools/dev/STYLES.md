@@ -5,7 +5,7 @@ Each run takes the first style not marked done, adds a generator family for it t
 done here with the before/after pass rate. Rules for every run: see "Rules" at the bottom.
 
 1. [x] Defenses under conditions (2026-12-18, `tools/dev/fuzz-defense.mjs`: 60.2% → 99.8% of 600) — team defense and individual defenders with 2-4 stacked conditions ("how do the Lions defend the run on 3rd and short in the cold", "Hutchinson pressures on the road in the 4th quarter when leading").
-2. [~] in progress Named games and opponents — "vs the Packers", "in week 9", "the last time they played Minnesota", "in the playoffs", "in the Thanksgiving game", stacked with situations.
+2. [x] Named games and opponents (2026-12-18, `tools/dev/fuzz-games.mjs`: 64.2% → 99.5% of 600) — "vs the Packers", "in week 9", "the last time they played Minnesota", "in the playoffs", "in the Thanksgiving game", stacked with situations.
 3. [ ] Trends — last N games, first half of the season vs second half, month by month, week over week, "is he getting better", "since the bye".
 4. [ ] Thresholds and streaks with conditions — "how many games with 100+ rushing yards at home", "longest streak with a TD", "first time since", "games with 3+ sacks in primetime".
 5. [ ] Made-up formulas with conditions — "touchdowns per red zone trip in the cold", "yards per target minus his season average on 3rd down", "explosive plays per game when trailing", ratios of two stats under a condition.

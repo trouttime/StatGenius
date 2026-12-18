@@ -1,4 +1,7 @@
 // Phrases that narrow which plays count, and which time span to look at.
+import { TEAM_WORDS } from './lexicon.js';
+
+const TEAM_ANY = Object.values(TEAM_WORDS).flatMap((w) => w.split('|')).sort((a, b) => b.length - a.length).join('|');
 // What people call a stadium → names it has had in the schedule data.
 export const STADIUMS = [['lambeau', ['lambeau']], ['soldier field', ['soldier']], ['ford field', ['ford field']], ['arrowhead', ['arrowhead']],
   ['metlife', ['metlife']], ['us bank', ['u.s. bank', 'us bank']], ['sofi', ['sofi']], ['allegiant', ['allegiant']], ['superdome', ['superdome']],
@@ -59,7 +62,22 @@ export function parseFilters(text, { season, runContext }) {
   };
 
   on(/\bweek (\d+)\b/, (m) => { filters.week = Number(m[1]); });
-  on(/\b(on )?(thanksgiving|christmas|new years)( day| eve)?\b/, (m) => { filters.holiday = m[2] === 'new years' ? 'newyear' : m[2]; scope ??= { kind: 'career' }; });
+  on(/\b(in |during )?(the |their |his )?(season opener|opener|opening game|(first|1st) game of the (season|year))\b/, () => { filters.week = 1; });
+  // One named game: "the Packers game", "the game against Dallas" is the most recent meeting (the team word stays for the parser).
+  const named = t.match(new RegExp(`\\b(in|during|from) the (${TEAM_ANY}) game\\b`));
+  if (named) { t = t.replace(named[0], ` vs ${named[2]} `); scope = { kind: 'lastN', n: 1 }; }
+  on(/\b(in|during|from) the game (?=(against|vs|versus|with|at) )/, () => { scope = { kind: 'lastN', n: 1 }; });
+  // Playoff rounds come before "division" ("divisional round") and the plain playoffs.
+  on(/\b(in |during )?(the )?(wild ?card)( round| game| weekend| games)?\b/, () => { filters.round = 'WC'; scope ??= { kind: 'career' }; });
+  on(/\b(in |during )?(the )?divisional (round|games?|playoffs?)\b/, () => { filters.round = 'DIV'; scope ??= { kind: 'career' }; });
+  on(/\b(in |during )?(the )?((afc|nfc|conference) (championship|title)( games?)?|championship games?|conference finals?)\b/, () => { filters.round = 'CON'; scope ??= { kind: 'career' }; });
+  on(/\b(in |during )?(the |a )?super ?bowls?\b/, () => { filters.round = 'SB'; scope ??= { kind: 'career' }; });
+  // Broadcast nights: "on Monday Night Football", "SNF".
+  on(/\b(on |in )?(monday|sunday|thursday) nights?( football| games?)?\b|\b(on |in )?(mnf|snf|tnf)\b/, (m) => {
+    const day = m[2] || { mnf: 'monday', snf: 'sunday', tnf: 'thursday' }[m[5]];
+    filters.weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday'].indexOf(day); filters.primetime = true;
+  });
+  on(/\b(on |in )?(the )?(thanksgiving|christmas|new years)( day| eve)?( games?)?\b/, (m) => { filters.holiday = m[3] === 'new years' ? 'newyear' : m[3]; scope ??= { kind: 'career' }; });
   const stadium = STADIUMS.find(([said]) => new RegExp(`\\b${said}\\b`).test(t));
   if (stadium) { on(new RegExp(`\\b(at |in )?${stadium[0]}( field| stadium| center)?\\b`), () => { filters.stadium = stadium[0]; scope ??= { kind: 'career' }; }); }
 
@@ -71,7 +89,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\blast (\d+|two|three|four|five) games?\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
   on(/\blast (\d+|two|three|four|five) (weeks|matchups)\b/, (m) => { scope = { kind: 'lastN', n: Number(m[1]) || { two: 2, three: 3, four: 4, five: 5 }[m[1]] }; });
   on(/\b(last (week|weekend|night|sunday|monday|thursday|saturday)|yesterday|(his |their )?(most )?recent game|(this )?past (week|weekend)|last time out)\b/, () => { scope = { kind: 'lastN', n: 1 }; });
-  on(/\b(last (time|meeting|matchup)|last played|when did .* last (play|face|meet)|how did .* do against .* last time)\b/, () => { if (!/\d/.test(text)) scope = { kind: 'lastN', n: 1 }; });
+  on(/\b(last (time|meeting|matchup)|last played|when did .* last (play|face|meet)|how did .* do against .* last time)\b/, () => { if (!/\blast time\b.*?\d+\+? (yards?|touchdowns?|tds?|catches|receptions|carries|targets|sacks|points)\b/.test(text)) scope = { kind: 'lastN', n: 1 }; });
   on(/\blast game\b/, () => { scope = { kind: 'lastN', n: 1 }; });
   on(/\b(lately|recently|of late)\b/, () => { scope = { kind: 'lastN', n: 3 }; });
   on(/\bsince (19[2-9]\d|20\d\d)\b/, (m) => { scope = { kind: 'seasons', from: Number(m[1]) }; });

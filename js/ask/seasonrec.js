@@ -30,8 +30,10 @@ export function statOf(t) {
   return null;
 }
 
-export function readSeasonRec(t, { teams, first } = {}) {
+export function readSeasonRec(t0, { teams, first } = {}) {
   if (teams) return null;
+  // "When leading", "leading by 7" and "with the lead" are game situations, not league leaders.
+  const t = t0.replace(/\b((when|while|if) (they |he |we )?(are |were |is |was )?(leading|ahead|winning)|leading by \d+|with (a|the) lead)\b/g, ' ');
   const stat0 = statOf(t);
   const hit = stat0 ? [stat0, null, LABEL[stat0]] : null;
   const year = (t.match(/\b(19[3-9]\d|20[0-2]\d)\b(?! ?(yards?|yds|touchdowns?|tds?|receptions?|catches|sacks?|interceptions?|points))/) || [])[1];

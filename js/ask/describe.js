@@ -35,7 +35,7 @@ export function filterLabel(k, v) {
     scoreState: v === 'tied' ? 'when tied' : `when ${v}`, shotgun: v ? 'from shotgun' : 'from under center', noHuddle: 'in no-huddle',
     home: v ? 'at home' : 'on the road', roof: v === 'indoor' ? 'indoors' : 'outdoors', surface: `on ${v}`,
     tempMax: `at ${v}° or colder`, tempMin: `at ${v}° or warmer`, windMin: `in ${v}+ mph wind`, opponent: `vs the ${teamName(v)}`,
-    division: 'in division games', primetime: 'in primetime', weekday: `on ${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][v]}`, month: `in ${MONTHS[v]}`, afterBye: 'after a bye', afterLoss: 'after a loss', afterWin: 'after a win', marginWin: `when winning by ${v}+`, marginLoss: `when losing by ${v}+`, playoffs: 'in the playoffs',
+    division: 'in division games', primetime: 'in primetime', weekday: `on ${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][v]}`, month: `in ${MONTHS[v]}`, afterBye: 'after a bye', afterLoss: 'after a loss', afterWin: 'after a win', marginWin: `when winning by ${v}+`, marginLoss: `when losing by ${v}+`, playoffs: 'in the playoffs', round: { WC: 'in the wild card round', DIV: 'in the divisional round', CON: 'in conference championship games', SB: 'in the Super Bowl' }[v],
     week: `in Week ${v}`, holiday: `on ${{ thanksgiving: 'Thanksgiving', christmas: 'Christmas', newyear: 'New Year’s' }[v]}`, stadium: `at ${String(v).replace(/\b\w/g, (c) => c.toUpperCase())}`,
     yardsMin: `gaining ${v}+ yards`, yardsMax: v === 0 ? 'for no gain or a loss' : v === -1 ? 'for a loss' : `gaining ${v} or fewer`,
     explosive: 'for explosive gains', touchdown: 'on touchdowns', team: `with the ${teamName(v)}`,
@@ -55,16 +55,17 @@ function setLabel(k, vs) {
 }
 
 export const filtersPhrase = (filters) => Object.entries(filters)
-  .filter(([k]) => !(k === 'runLocation' && filters.runGap) && k !== 'playType' && !(k === 'toGoMax' && filters.toGoMin === filters.toGoMax))
-  .map(([k, v]) => (k === 'toGoMin' && filters.toGoMax === v ? `with ${v} to go` : k === 'runGap' ? `${filters.runLocation ? `${filters.runLocation} ` : 'outside, at '}${v}` : (Array.isArray(v) ? setLabel(k, v) : filterLabel(k, v))))
+  .filter(([k]) => !(k === 'runLocation' && filters.runGap) && k !== 'playType' && !(k === 'toGoMax' && filters.toGoMin === filters.toGoMax) && !(k === 'primetime' && filters.weekday != null))
+  // "On Monday nights" says the weekday and primetime at once.
+  .map(([k, v]) => (k === 'weekday' && filters.primetime && !Array.isArray(v) ? `on ${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][v]} nights` : k === 'toGoMin' && filters.toGoMax === v ? `with ${v} to go` : k === 'runGap' ? `${filters.runLocation ? `${filters.runLocation} ` : 'outside, at '}${v}` : (Array.isArray(v) ? setLabel(k, v) : filterLabel(k, v))))
   .join(' ');
 
 export function scopePhrase(scope, ctx = {}) {
   if (scope.kind === 'game') return ctx.gameLabel || 'this game';
   if (scope.kind === 'season') return scope.season === ctx.season ? 'this season' : `in ${scope.season}`;
   if (scope.kind === 'seasons') return `since ${scope.from}`;
-  if (scope.kind === 'lastN') return scope.n === 1 ? 'in the last game' : `over the last ${scope.n} games`;
-  return `since ${ctx.firstSeason}`;
+  if (scope.kind === 'lastN') return ctx.lastLabel || (scope.n === 1 ? 'in the last game' : `over the last ${scope.n} games`);
+  return ctx.careerLabel || `since ${ctx.firstSeason}`;
 }
 
 export const pct = (v) => (v == null ? '—' : `${fmt(v)}%`);

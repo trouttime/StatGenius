@@ -104,6 +104,7 @@ const TESTS = {
   kickoff: (p, v) => p.kickoff === v,
   afterBye: (p, v, side) => (p.restDays?.[side === 'defense' ? p.defense : p.offense] ?? 0) >= 13,
   playoffs: (p) => p.seasonType !== 'REG',
+  round: (p, v) => p.seasonType === v,
   afterLoss: (p, v, side) => p.prevResult?.[side === 'defense' ? p.defense : p.offense] === 'L',
   afterWin: (p, v, side) => p.prevResult?.[side === 'defense' ? p.defense : p.offense] === 'W',
   marginWin: (p, v, side) => (p.margin?.[side === 'defense' ? p.defense : p.offense] ?? -Infinity) >= v,
@@ -172,11 +173,18 @@ export function leaders(plays, stat, who) {
     .sort((a, b) => b.value - a.value || b.plays.length - a.plays.length);
 }
 
-export function runQuery(plays, q, ctx) {
+// Conditions on the whole game. "The last 5 games vs the Vikings" means the last five meetings, and "the last time they played on
+// Thanksgiving" the last Thanksgiving game, so these narrow the games before the last N are taken.
+const GAME_KEYS = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division',
+  'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday', 'kickoff'];
+export function scopedPlays(plays, q, ctx) {
   let base = rolePlays(plays, q.subject, q.role);
-  // "The last 5 games vs the Vikings" means the last five meetings, so the opponent narrows the games first.
-  if (q.scope.kind === 'lastN' && q.filters.opponent) base = applyFilters(base, { opponent: q.filters.opponent }, q.role);
-  const scoped = applyScope(base, q.scope, ctx);
+  if (q.scope.kind === 'lastN') base = applyFilters(base, Object.fromEntries(Object.entries(q.filters).filter(([k]) => GAME_KEYS.includes(k))), q.role);
+  return applyScope(base, q.scope, ctx);
+}
+
+export function runQuery(plays, q, ctx) {
+  const scoped = scopedPlays(plays, q, ctx);
   const list = applyFilters(scoped, q.filters, q.role);
   const line = statLine(list, q.role);
   return {

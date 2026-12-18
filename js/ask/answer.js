@@ -6,6 +6,7 @@ import { filtersPhrase, scopePhrase, teamName, theTeam, pct, plural, signed, MET
 
 const short = (s) => (s.kind === 'team' ? theTeam(s.id) : s.name);
 const possessive = (s) => (s.kind === 'team' ? `${theTeam(s.id)}${teamName(s.id).endsWith('s') ? '’' : '’s'}` : `${s.name}’s`);
+const yds = (n) => `${n} ${Math.abs(n) === 1 ? 'yard' : 'yards'}`;
 const join = (...parts) => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
 // The stat line under the headline.
@@ -19,7 +20,7 @@ function detail(line, role, type = null) {
   } else if (role === 'defense' && type === 'pass') {
     bits.push(`${line.cmp}/${line.att} allowed`, `${line.yards} yds`, `${line.tds} TD`, `${line.ints} INT`, plural(line.sacks, 'sack'));
   } else {
-    bits.push(role === 'rusher' || (role === 'defense' && type === 'run') ? plural(line.n, 'carry', 'carries') : plural(line.n, 'play'), `${line.yards} yds`, `${fmt(line.avg)} avg`, `${line.tds} TD`);
+    bits.push(role === 'rusher' || (role === 'defense' && type === 'run') ? plural(line.n, 'carry', 'carries') : role === 'offense' && type === 'run' ? plural(line.n, 'run') : plural(line.n, 'play'), `${line.yards} yds`, `${fmt(line.avg)} avg`, `${line.tds} TD`);
   }
   if (line.success != null) bits.push(`${pct(line.success)} success`);
   if (line.epaPerPlay != null) bits.push(`${signed(line.epaPerPlay)} EPA/play`);
@@ -48,11 +49,11 @@ function headline(q, res, when) {
   if (q.perGame && res.games) return join(who, q.role === 'defense' ? 'allow' : q.subject.kind === 'team' ? 'average' : 'averages', `${fmt(line.yards / res.games)} ${kind}yards per game`, what, when, `(${line.yards} in ${plural(res.games, 'game')}).`);
   if (m === 'sacks' && q.role === 'passer') return join(who, 'has been sacked', plural(line.sacks, 'time'), what, `${when}.`);
   if (m === 'ints') return join(who, verb, plural(line.ints, 'interception'), what, `${when}.`);
-  if (q.role === 'passer') return join(who, 'is', `${line.cmp} of ${line.att}`, `for ${line.yards} yards`, what, `${when}.`);
-  if (q.role === 'receiver') return join(who, verb, plural(line.rec, 'catch', 'catches'), `on ${plural(line.targets, 'target')}`, what, when, `for ${line.yards} yards.`);
-  const unit = q.role === 'rusher' ? plural(line.n, 'carry', 'carries') : plural(line.n, 'play');
+  if (q.role === 'passer') return join(who, 'is', `${line.cmp} of ${line.att}`, `for ${yds(line.yards)}`, what, `${when}.`);
+  if (q.role === 'receiver') return join(who, verb, plural(line.rec, 'catch', 'catches'), `on ${plural(line.targets, 'target')}`, what, when, `for ${yds(line.yards)}.`);
+  const unit = q.role === 'rusher' ? plural(line.n, 'carry', 'carries') : q.role === 'offense' && q.filters.playType === 'run' ? plural(line.n, 'run') : q.role === 'offense' && q.filters.playType === 'pass' ? plural(line.n, 'dropback') : plural(line.n, 'play');
   const note = q.role === 'defense' ? 'allowed' : '';
-  return join(who, verb, note, unit, what, when, `for ${line.yards} yards (${fmt(line.avg)} avg).`);
+  return join(who, verb, note, unit, what, when, `for ${yds(line.yards)} (${fmt(line.avg)} avg).`);
 }
 
 // A team defense is told from the offense's side: what opponents did against them.
@@ -147,6 +148,11 @@ export function buildAnswer(q, data) {
       if (wider.plays.length) season = `This season: ${detail(wider.line, q.role)}`;
     }
     return { headline: join(`No ${none} for ${q.subject.kind === 'team' ? theTeam(q.subject.id, false) : q.subject.name}`, filtersPhrase(q.filters), `${when}.`), line: '', context: season, notes: notes.filter(Boolean), plays: [], empty: true };
+  }
+  // Plays, but none the rate is made of (only sacks, no attempts): say so instead of showing a dash.
+  if (METRIC_NAMES[q.metric] && metricValue(res.line, q.metric) === '—') {
+    const base = { rusher: 'carries', passer: 'pass attempts', receiver: 'targets' }[q.role] || 'plays';
+    return { headline: join(`${q.subject.kind === 'team' ? theTeam(q.subject.id) : q.subject.name} had no ${base}`, filtersPhrase(q.filters), when, `, so there is no ${METRIC_NAMES[q.metric]}`).replace(' ,', ',') + (q.role === 'passer' && res.line.sacks ? ` (only ${plural(res.line.sacks, 'sack')}).` : '.'), line: detail(res.line, q.role), notes: notes.filter(Boolean), plays: res.plays, empty: true };
   }
 
   // Context: the same question over a wider net.

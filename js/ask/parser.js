@@ -50,6 +50,11 @@ export const playerSubject = (p) => ({ kind: 'player', id: p.id, name: p.name, p
 export const teamSubject = (code) => ({ kind: 'team', id: code, name: code });
 
 // ctx: { entities, followed, season, liveIds, hasLive }
+const OPP_BEFORE = /\b(vs|versus|against|at|play|plays|played|playing|face|faces|faced|facing|meet|meets|met|beat|beats|host|hosts|hosted|hosting|visit|visits|visited|visiting|went to|traveled to|travelled to|go to)( the)? $/;
+// Where the game was: "when he visited Seattle", "at the Colts" is a road game; "when they hosted the Bears", "when the Bears came to town" a home game.
+const ROAD_BEFORE = /\b(at|away at|on the road at|visit|visits|visited|visiting|went to|traveled to|travelled to|go to)( the)? $/;
+const HOME_BEFORE = /\b(host|hosts|hosted|hosting|welcomed?)( the)? $/;
+
 export function parseQuestion(question, ctx) {
   const text = normalize(question);
   const found = ctx.entities.find(text, ctx);
@@ -75,8 +80,10 @@ export function parseQuestion(question, ctx) {
     confidence: 1, alternatives: [], followUp, words: {},
   };
 
-  // Subject and opponent.
+  // Subject and opponent. The team after "vs", "facing", "the last time they played", or before "game" is the opponent.
   const teams = [...found.teams];
+  const strongOpp = (x) => OPP_BEFORE.test(text.slice(0, x.at));
+  const isOpp = (x) => strongOpp(x) || (!teams.some(strongOpp) && !!x.word && /^ (game|came to town|come to town|came in|visited)\b/.test(text.slice(x.at + x.word.length)));
   if (first) {
     q.subject = playerSubject(first.player);
     q.alternatives = first.alternatives.map(playerSubject);
@@ -95,18 +102,22 @@ export function parseQuestion(question, ctx) {
     if (first.ambiguous) q.confidence = 0.5;
     if (first.typo) q.confidence = Math.min(q.confidence, 0.7);
     if (second) q.compare = { by: 'subject', subject: playerSubject(second.player) };
-    if (teams.length) q.filters.opponent = teams.length > 1 ? teams.map((x) => x.code) : teams[0].code;
+    // "When the Cardinals played the Rams, how did McBride do": his own team is named too; only the one after "played" is the opponent.
+    const from = teams.findIndex(isOpp);
+    const opp = teams.length > 1 && from >= 0 ? teams.slice(from) : teams; // "against the Packers and Bears": every team from the first opponent on
+    const use = opp.length && opp.length < teams.length ? opp : teams;
+    if (teams.length) q.filters.opponent = use.length > 1 ? use.map((x) => x.code) : use[0].code;
   } else if (teams.length) {
     const against = text.match(/\b(vs|versus|against|at)\b/);
     if (teams.length > 2) {
       // "the Lions against the Packers, Bears and Vikings": every team from the first opponent on.
-      const afterVs = (x) => /\b(vs|versus|against|at)( the)? $/.test(text.slice(0, x.at));
+      const afterVs = isOpp;
       const start = teams.indexOf(teams.find(afterVs) || teams[1]);
       q.subject = teamSubject(teams[start - 1]?.code || ctx.followed);
       q.filters.opponent = teams.slice(start).map((x) => x.code);
     } else if (teams.length > 1) {
       // The team named after "vs" or "against" is the opponent, wherever it falls in the sentence.
-      const afterVs = (x) => /\b(vs|versus|against|at)( the)? $/.test(text.slice(0, x.at));
+      const afterVs = isOpp;
       const other = teams.find(afterVs) || teams[1];
       q.subject = teamSubject(teams.find((x) => x !== other).code);
       q.filters.opponent = other.code;
@@ -114,6 +125,11 @@ export function parseQuestion(question, ctx) {
     else if (against && against.index < teams[0].at && (ours || followUp)) { q.filters.opponent = teams[0].code; q.subject = ours ? teamSubject(ctx.followed) : null; }
     else q.subject = teamSubject(teams[0].code);
   } else if (ours) q.subject = teamSubject(ctx.followed);
+
+  // "At the Colts" is a road game there.
+  const oppTeam = teams.find((x) => x.code === q.filters.opponent);
+  if (oppTeam && ROAD_BEFORE.test(text.slice(0, oppTeam.at)) && !/\bat home\b/.test(text)) q.filters.home ??= false;
+  if (oppTeam && (HOME_BEFORE.test(text.slice(0, oppTeam.at)) || (oppTeam.word && /^ (came|come|comes|coming) (to town|to visit|in)\b/.test(text.slice(oppTeam.at + oppTeam.word.length)))) && !/\bon the road\b/.test(text)) q.filters.home ??= true;
 
   // "against the NFC North" names four opponents at once.
   const divNamed = text.match(/\b(vs|versus|against)( the)? ((afc|nfc) (east|north|south|west))\b/);
@@ -178,7 +194,7 @@ export function parseQuestion(question, ctx) {
   const smart = detectSmart(tMain, { first, second: after?.actor === second ? null : second, text: textMain, teams: teams.length });
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
-    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
+    const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
     // Pair and target questions work play by play, so situations (3rd down, red zone, trailing) apply too.
     Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => smart.kind === 'pair' || gameFilters.includes(k))));
     if (['streak', 'starter', 'margin', 'overview', 'comeback', 'sackRate', 'franchise'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
@@ -339,12 +355,12 @@ export function finalize(q, ctx) {
     if (q.dir) q.filters[q.role === 'passer' || q.role === 'receiver' ? 'passLocation' : 'runLocation'] = q.dir;
     if (q.gap) q.filters.runGap = q.gap;
     q.dir = null; q.gap = null;
-    const career = q.filters.opponent || q.filters.stadium || q.filters.holiday;
+    const career = (q.filters.opponent || q.filters.stadium || q.filters.holiday) && q.filters.week == null; // "week 3 vs the Bears" is this season's game
     q.scope ||= career ? { kind: 'career' } : ctx.hasLive && q.mode === 'value' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
     return q;
   }
   if (q.intent === 'fact') {
-    const career = q.filters.opponent || q.filters.stadium || q.filters.holiday;
+    const career = (q.filters.opponent || q.filters.stadium || q.filters.holiday) && q.filters.week == null; // "week 3 vs the Bears" is this season's game
     q.scope ||= ctx.hasLive && q.topic === 'log' ? { kind: 'game' } : q.topic === 'result' || !career ? { kind: 'season', season: ctx.season } : { kind: 'career' };
     return q;
   }
@@ -370,7 +386,8 @@ export function finalize(q, ctx) {
   if (!q.scope) {
     const conditional = q.compare?.by === 'split' && q.compare.name !== 'half' && q.compare.name !== 'score' && q.compare.name !== 'side'
       || ['roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'primetime', 'month', 'opponent', 'division', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'].some((k) => k in q.filters);
-    q.scope = conditional ? { kind: 'career' } : ctx.hasLive && q.intent === 'stat' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
+    // A week number names one game of this season, whatever else is said ("in week 3 against the Bears").
+    q.scope = conditional && q.filters.week == null ? { kind: 'career' } : ctx.hasLive && q.intent === 'stat' ? { kind: 'game' } : { kind: 'season', season: ctx.season };
   }
   if (q.intent !== 'leader' && !q.compare && wantsShare(q)) q.metric = 'share';
   q.metric ||= q.compare?.by === 'split' ? { passer: 'rating', rusher: 'avg', receiver: 'ypa' }[q.role] || 'avg' : null;

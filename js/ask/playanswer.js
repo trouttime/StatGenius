@@ -1,13 +1,31 @@
 // Gathers the plays a question needs (saved history plus any current game) and computes the answer.
 import { buildAnswer } from './answer.js';
-import { linkPrevious } from '../engine/query.js';
+import { linkPrevious, scopedPlays } from '../engine/query.js';
 import { teamName } from './describe.js';
+
+// A last meeting, holiday or playoff game can be years back, so those read every season.
+const GAME_WIDE = ['opponent', 'holiday', 'playoffs', 'round', 'stadium', 'week', 'weekday', 'afterBye'];
+const ROUNDS = { WC: 'the wild card round', DIV: 'the divisional round', CON: 'the conference championship', SB: 'the Super Bowl' };
+const gameName = (p) => (ROUNDS[p.seasonType] ? `${ROUNDS[p.seasonType]} of the ${p.season} season` : `Week ${p.week} of ${p.season}`);
+
+// "In the last meeting (Week 6 of 2026)", "over the last 3 meetings (2023 to 2026)": the games the last N found, named.
+function lastLabel(q, plays, ctx) {
+  const n = q.scope.n;
+  const list = scopedPlays(plays, q, ctx);
+  const games = [...new Map(list.map((p) => [p.gameId, p])).values()].sort((a, b) => a.season - b.season || a.week - b.week);
+  if (!games.length) return null;
+  const who = q.subject.kind === 'player' ? 'his' : 'their';
+  const what = q.filters.opponent && !Array.isArray(q.filters.opponent) ? 'meeting' : 'game';
+  if (n === 1) return `in ${what === 'meeting' ? 'the last meeting' : `${who} last game`} (${gameName(games[0])})`;
+  const span = games[0].season === games.at(-1).season ? `${games[0].season}` : `${games[0].season} to ${games.at(-1).season}`;
+  return `over the last ${games.length === n ? n : games.length} ${what}${games.length === 1 ? '' : 's'} (${span})`;
+}
 
 async function seasonsFor(q, season, meta) {
   const all = meta.manifest.seasons;
   const s = q.scope;
   const wanted = s.kind === 'career' ? all : s.kind === 'seasons' ? all.filter((y) => y >= s.from)
-    : s.kind === 'lastN' ? [season - 1, season] : [s.season || season, season, (s.season || season) - 1];
+    : s.kind === 'lastN' ? (Object.keys(q.filters).some((k) => GAME_WIDE.includes(k)) ? all : [season - 1, season]) : [s.season || season, season, (s.season || season) - 1];
   const extra = q.compare?.by === 'baseline' ? [q.compare.scope.season] : [];
   return [...new Set([...wanted, ...extra])].filter((y) => all.includes(y));
 }
@@ -84,6 +102,8 @@ export async function playAnswer(q, { store, meta, season, firstSeason, live, fa
     }
   } else if (hasLive && live.state === 'in') notes.push('Includes the game in progress.');
   if (plays.some((p) => p.epaEstimated)) notes.push('EPA for the live game is estimated.');
+  if (scope.kind === 'lastN' && !meta.noData && !college && q.compare?.by !== 'subject') ctx.lastLabel = lastLabel({ ...q, scope }, plays, ctx);
+  if (scope.kind === 'career' && player && player.rookie >= firstSeason) ctx.careerLabel = 'in his career';
   if (scope.kind === 'career' && player && player.rookie < firstSeason) notes.push(`Play data starts in ${firstSeason}.`);
 
   const data = { plays, ctx, notes };

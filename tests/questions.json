@@ -2237,5 +2237,145 @@
     "down": 3
    }
   }
+ },
+ {
+  "q": "how many targets did amon ra get last time against the packers",
+  "expect": {
+   "intent": "stat",
+   "player": "Amon-Ra St. Brown",
+   "filters": {
+    "opponent": "GB"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "goff passing yards in his most recent game vs the bears when leading",
+  "expect": {
+   "intent": "stat",
+   "player": "Jared Goff",
+   "filters": {
+    "opponent": "CHI",
+    "scoreState": "leading"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "gibbs rushing yards in the vikings game",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "filters": {
+    "opponent": "MIN"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "when the lions played the packers, how did goff do on 3rd down",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "opponent": "GB",
+    "down": 3
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "goff in week 3 against the bears",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "opponent": "CHI",
+    "week": 3
+   },
+   "scope": "season",
+   "season": 2026
+  }
+ },
+ {
+  "q": "lions rushing yards on monday night football",
+  "expect": {
+   "team": "DET",
+   "filters": {
+    "weekday": 1,
+    "primetime": true,
+    "playType": "run"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "goff passer rating in the divisional round",
+  "expect": {
+   "player": "Jared Goff",
+   "metric": "rating",
+   "filters": {
+    "round": "DIV"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "gibbs stats when the lions visited green bay",
+  "expect": {
+   "player": "Jahmyr Gibbs",
+   "filters": {
+    "opponent": "GB",
+    "home": false
+   }
+  }
+ },
+ {
+  "q": "lions offense when the packers came to town",
+  "expect": {
+   "team": "DET",
+   "filters": {
+    "opponent": "GB",
+    "home": true
+   }
+  }
+ },
+ {
+  "q": "how did the lions run the ball in the season opener in the 2nd half",
+  "expect": {
+   "team": "DET",
+   "filters": {
+    "week": 1,
+    "half": 2,
+    "playType": "run"
+   },
+   "scope": "season"
+  }
+ },
+ {
+  "q": "goff stats in the thanksgiving game",
+  "expect": {
+   "player": "Jared Goff",
+   "filters": {
+    "holiday": "thanksgiving"
+   },
+   "scope": "career"
+  }
+ },
+ {
+  "q": "lions passing in the last game against the buccaneers",
+  "expect": {
+   "intent": "stat",
+   "team": "DET",
+   "filters": {
+    "opponent": "TB",
+    "playType": "pass"
+   },
+   "scope": "lastN"
+  }
+ },
+ {
+  "q": "did the lions beat the packers last time",
+  "expect": {
+   "intent": "fact",
+   "topic": "result"
+  }
  }
 ]

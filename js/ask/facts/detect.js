@@ -58,8 +58,12 @@ export function detectFact(t, { subject, role, twoPlayers = false }) {
   if (role === 'defender') return { topic: 'log', stat: 'defense' };
 
   // "Vaki vs Pacheco last game" compares two players; only a team after "vs" asks for a game result.
-  if (!twoPlayers && !/\d/.test(t) && /\b(last (time|meeting|matchup|game)|last played)\b/.test(t) && !/\b(did|do|does|has|have|had)\b.*\b(yards|touchdowns?|catches|carries|sacks?|interceptions?|score[sd]?)\b/.test(t) && /\b(vs|versus|against|beat|play(ed)?|face[sd]?|meet|met)\b/.test(t)) return { topic: 'result' };
-  if (/\b(did .*(win|lose|beat)|who won|final score|score of|what was the score|result)\b|\b(most recent (game|meeting|matchup))\b|\bwhen did .* last (play|face|meet)\b|\bhow did .* (do|fare|play|go) (against|vs|versus)\b/.test(t)) return { topic: 'result' };
+  // A player, a stat or a situation asks for numbers from that game, not its score: "Egbuka targets last time against the Steelers".
+  const numbers = subject?.kind === 'player' || /\b(yards?|touchdowns?|tds?|catches|receptions?|carries|targets?|passing|rushing|receiving|stats?|numbers|rating|completions?|run|ran|running|throw|threw|passes|sacks?|interceptions?|ypc|per (carry|play|game)|epa|success|offense|red ?zone|quarter|half|downs?|leading|trailing|ahead|behind|shotgun)\b/.test(t.replace(/\bwhen did\b.*$/, ''));
+  if (!numbers && !twoPlayers && !/\d/.test(t) && /\b(last (time|meeting|matchup|game)|last played)\b/.test(t) && !/\b(did|do|does|has|have|had)\b.*\b(yards|touchdowns?|catches|carries|sacks?|interceptions?|score[sd]?)\b/.test(t) && /\b(vs|versus|against|beat|play(ed)?|face[sd]?|meet|met)\b/.test(t)) return { topic: 'result' };
+  if (/\b(did .*(win|lose|beat)|who won|final score|score of|what was the score|result)\b/.test(t)) return { topic: 'result' };
+  if (/\bwhen did .* last (play|face|meet)\b/.test(t) && !/\b(have|had|get|got|score[sd]?|throw|threw|run|ran)\b/.test(t)) return { topic: 'result' };
+  if (!numbers && /\b(most recent (game|meeting|matchup))\b|\bhow did .* (do|fare|play|go) (against|vs|versus)\b/.test(t)) return { topic: 'result' };
   if (/\b(history|series|head to head|h2h|all ?time)\b/.test(t) && !/\b(yards|touchdowns|catches|carries|rating)\b/.test(t)) return { topic: 'record' };
   if (/\b(record|wins|losses|how many games .*(won|lost))\b/.test(t)) return { topic: 'record' };
   if (/\b(points|ppg|scoring)\b/.test(t)) return { topic: 'points', allowed: /\b(allow\w*|give up|giving up|given up|defense|against them)\b/.test(t) };

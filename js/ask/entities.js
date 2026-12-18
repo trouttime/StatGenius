@@ -5,7 +5,7 @@ import { SCHOOLS } from '../data/schools.js';
 import { STADIUMS } from './filters.js';
 
 // Words that only look like a surname after a typo: ordinary English the typo search must leave alone.
-const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$|^(well|does|done|good|bad|best|when|what|where|with|they|them|their|game|games|week|home|road|dome|cold|warm|wind|rain|snow|turf|grass|night|team|teams|runs|down|left|right|over|under|after|still|much|most|more|less|than|then|been|have|play|plays|ball|yard|yards|time|year|years|last|next|first|third|fourth|early|late|lead|tied|hot)$/;
+const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$|^(well|does|done|good|bad|best|when|what|where|with|they|them|their|game|games|week|home|road|dome|cold|warm|wind|rain|snow|turf|grass|night|team|teams|runs|down|left|right|over|under|after|still|much|most|more|less|than|then|been|have|play|plays|ball|yard|yards|time|year|years|last|next|first|third|fourth|early|late|lead|tied|hot|both|town|came|went|hosted|visit|visits|faced|opener|game|meeting|rematch|card|wild|round|bowl|super)$/;
 
 // "Who has the best catch rate", "top 5 running backs in yards per carry": league leaderboards of a rate, said as the plain ratio it is.
 const ASKS_LEADER = /^(who|whos|which|top|best|highest|lowest|leaders?)\b/;
@@ -24,7 +24,9 @@ const PAST = /\b(last|yesterday|previous|week \d+|sunday|monday|thursday|friday|
 const LEADERISH = /\b(leaders?|leading|leads?|led|top|best|most|highest|who|whos|which)\b/;
 const POS = [['rusher', /\b(rush(ing|ers?)?|runners?|running backs?|rbs?)\b/], ['receiver', /\b(receiv(ing|ers?)|wideouts?|wrs?|tight ends?)\b/], ['passer', /\b(passers?|passing|quarterbacks?|qbs?)\b/]];
 function gameLeaderRewrite(t) {
-  if (!GAME_WORDS.test(t) || !LEADERISH.test(t) || /\b(per|average|rate|percentage|touchdowns?|tds?|carries|targets|catches|receptions|first downs?|explosive|since|career|season|ever)\b/.test(t)) return t;
+  // "When leading", "leading by 7" and "most recent game" are conditions and a time, not a leader; "his last game" is one player's.
+  const plain = t.replace(/\b((when|while|if) (they |he |we )?(are |were |is |was )?(leading|ahead|winning)|leading by \d+|with (a|the) lead|most recent)\b/g, ' ');
+  if (/\b(his|her)\b/.test(t) || !GAME_WORDS.test(t) || !LEADERISH.test(plain) || /\b(per|average|rate|percentage|touchdowns?|tds?|carries|targets|catches|receptions|first downs?|explosive|since|career|season|ever)\b/.test(t)) return t;
   if (/^(how many|how much|what)\b/.test(t)) return t;
   const hit = POS.find(([, re]) => re.test(t));
   if (!hit) return t;
@@ -41,6 +43,8 @@ function leagueRewrite(t) {
   const stat = LEAGUE_STAT.find(([re]) => re.test(m[1]))?.[1] || m[1];
   return `who leads the nfl in ${stat}`;
 }
+
+const WORD_NAMES = [['downs', /^(1st|2nd|3rd|4th|first|second|third|fourth|early|late|on|all|both|those|these|the|of|\||money)$/]];
 
 // Nicknames and first names fans actually use. Each becomes the full name before players are looked up.
 const FAN_NAMES = [
@@ -182,7 +186,9 @@ export function makeEntities(players, collegeNames = null) {
     scan(2, maps.full);
     // Nicknames after full names, so "Demetrius Knight" is never Montgomery's "Knight".
     for (const [nick, full] of Object.entries(NICKNAMES)) {
-      if (rest.includes(` ${nick} `) && maps.full.has(nameKey(full))) add(maps.full.get(nameKey(full)), nick);
+      // A nickname that is also an active player's surname is that player ("Knight" is Bam Knight now, not Montgomery).
+      const owner = (maps.last.get(nick) || []).some((p) => p.last >= ctx.season && (p.vol || 0) >= 100 && nameKey(p.name) !== nameKey(full));
+      if (rest.includes(` ${nick} `) && maps.full.has(nameKey(full)) && !owner) add(maps.full.get(nameKey(full)), nick);
     }
     scan(3, maps.last);
     scan(2, maps.last);
@@ -193,10 +199,17 @@ export function makeEntities(players, collegeNames = null) {
     // Teams come after full names so "Washington" in a player's name is not taken as a team.
     for (const { code, word } of teamList) {
       if (found.teams.some((x) => x.code === code) || !rest.includes(` ${word} `)) continue;
-      found.teams.push({ code, at: text.indexOf(word) });
+      found.teams.push({ code, at: text.indexOf(word), word });
       take(word);
     }
     scan(1, maps.last);
+    // Surnames that are also football words ("Downs"): a name unless a down word comes before ("on 3rd downs", "early downs").
+    for (const [word, before] of WORD_NAMES) {
+      const m = rest.match(new RegExp(`(\\S+)? ${word} `));
+      if (!m || found.players.length > 1 || before.test(m[1] || '') || /\b(by|per|each|across) downs?\b/.test(text)) continue;
+      const list = (maps.last.get(word) || []).filter((p) => p.last >= ctx.season - 1 && (p.vol || 0) >= 100);
+      if (list.length) add(list, word);
+    }
 
     // First names only when they clearly point at someone current.
     for (const w of rest.trim().split(' ')) {

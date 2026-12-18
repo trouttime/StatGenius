@@ -16,8 +16,9 @@ const isTimeout = (p) => p.timeoutBy || /^timeout\b/i.test(desc(p));
 // What kind of game question this is, or null. `t` is the normalized question.
 const GAME = /\b(today|tonight|right now|so far|this game|the game|in game|live|this drive|current drive|last play|currently)\b/;
 export function detectGame(t) {
-  const g = GAME.test(t);
-  if (/\b(last|previous|latest|most recent) play\b|\bwhat (just )?happened\b|\bwhat was that( play)?\b/.test(t)) return { kind: 'lastPlay' };
+  // "The game against Dallas" names a past meeting, not the game on now.
+  const g = GAME.test(t.replace(/\bthe game (against|vs|versus|at|with)\b/g, ' '));
+  if (/\b(last|previous|latest|most recent) play\b(?! (the|against|vs|versus|on|in|at|a|them|us|him)\b)|\bwhat (just )?happened\b|\bwhat was that( play)?\b/.test(t)) return { kind: 'lastPlay' };
   if (/\b(who (just )?scored( last)?|last (\w+ )?(score|scoring play|touchdown|td|points)|latest score|who scored the last)\b/.test(t) && !/\b(season|career|week \d+|since)\b/.test(t)) return { kind: 'lastScore' };
   if (/\b(scoring (summary|plays)|every score|all the scores|how did (they|we|\w+) score)\b/.test(t)) return { kind: 'scoring' };
   if (/\btimeouts?\b/.test(t)) return { kind: 'timeouts' };
@@ -30,7 +31,7 @@ export function detectGame(t) {
   if (/\b(time of possession|possession time|top)\b/.test(t)) return { kind: 'possession' };
   if (/\b(1st|first) downs?\b/.test(t) && !/\bon 1st down\b/.test(t)) return { kind: 'firstDowns' };
   if (/\b(biggest|longest|best|top) (\d+ )?(plays?|runs?|rush(es)?|carry|carries|catch(es)?|receptions?|pass(es)?|completions?|gains?)\b|\bbig plays\b/.test(t)) return { kind: 'bigPlays', type: /\b(runs?|rush(es)?|carry|carries)\b/.test(t) ? 'run' : /\b(catch(es)?|receptions?|pass(es)?|completions?)\b/.test(t) ? 'pass' : null };
-  if (/\b(3rd|third|4th|fourth) downs?\b/.test(t) && /\b(conver\w*|tries|attempts?|go for it|went for it|rate|how many|of)\b/.test(t)) return { kind: 'conversions', down: /\b(4th|fourth)\b/.test(t) ? 4 : 3 };
+  if (/\b(3rd|third|4th|fourth) downs?\b/.test(t) && /\b(conver\w*|tries|attempts?|go for it|went for it|rate|how many|of)\b/.test(t) && !/\b(yards|carries|catches|targets|rating|passing|rushing|receiving)\b/.test(t)) return { kind: 'conversions', down: /\b(4th|fourth)\b/.test(t) ? 4 : 3 };
   if (/\b(who (has|have|got|scored) (a |any )?(touchdowns?|tds?)|touchdowns? (today|so far|scored)|scored touchdowns?)\b/.test(t) && !/\bmost\b/.test(t)) return { kind: 'tds' };
   if (/\bsacks?\b/.test(t) && !/\b(who|leader|most|leads?)\b/.test(t)) return { kind: 'sacks' };
   if (/\b(tackles?|tacklers?)\b/.test(t) && /\b(who|leader|leading|most|leads?|top)\b/.test(t)) return { kind: 'tacklers' };
