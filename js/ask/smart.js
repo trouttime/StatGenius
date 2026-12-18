@@ -9,6 +9,8 @@ import { historyFor } from './history.js';
 import { readAllTime, allTimeAnswer } from './alltime.js';
 import { readSeasonRec, seasonRecAnswer } from './seasonrec.js';
 import { readContext, contextAnswer } from './seasonctx.js';
+import { readBest, bestAnswer } from './best.js';
+import { readFranchise, franchiseAnswer } from './franchise.js';
 import { readPair, pairAnswer } from './pair.js';
 import { SACK_RATE, sackRateAnswer } from './rates.js';
 import { readRecordWhen, recordWhenAnswer } from './recordwhen.js';
@@ -80,6 +82,10 @@ const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|
 export function detectSmart(t, { first, second, teams, text }) {
   const pair = readPair(text || t, first, second);
   if (pair) return pair;
+  const fr = readFranchise(t, { first, teams });
+  if (fr) return fr;
+  const best = readBest(t, { first, teams });
+  if (best) return best;
   const ctx = readContext(t, { first, teams, text: text || t });
   if (ctx) return ctx;
   const seasonRec = readSeasonRec(t, { teams, first });
@@ -257,6 +263,8 @@ export async function smartAnswer(q, env) {
   if (q.smart.kind === 'overview') return overviewAnswer(q, env);
   if (q.smart.kind === 'streak') return streakAnswer(q, env);
   if (q.smart.kind === 'margin') return marginAnswer(q, env);
+  if (q.smart.kind === 'franchise') return franchiseAnswer(q, env);
+  if (q.smart.kind === 'best') return bestAnswer(q, env);
   if (q.smart.kind === 'pair') return pairAnswer(q, env);
   if (q.smart.kind === 'context') return contextAnswer(q, env);
   if (q.smart.kind === 'seasonRec') return seasonRecAnswer(q, env);

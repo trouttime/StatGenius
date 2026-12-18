@@ -57,6 +57,9 @@ def team_games(df):
         count(real, real[col] == 1, key)
     count(real, (real.third_down_converted == 1) | (real.third_down_failed == 1), "d3a")
     count(real, (real.fourth_down_converted == 1) | (real.fourth_down_failed == 1), "d4a")
+    # Fourth-down decisions: going for it (above), punting and kicking. Together they are what a coach chose on 4th down.
+    count(real, (real.down == 4) & (real.play_type == "punt"), "d4p")
+    count(real, (real.down == 4) & (real.play_type == "field_goal"), "d4k")
     count(real, (real.first_down_rush == 1) | (real.first_down_pass == 1) | (real.first_down_penalty == 1), "fd")
     tries = df[two & df.posteam.notna()]
     count(tries, tries.two_point_conv_result.notna(), "tpa")

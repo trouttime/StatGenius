@@ -27,6 +27,8 @@ export function detectTeam(t, { players, teams, season }) {
   const record = t.match(/\brecord (?:when|if) (?:they |we )?(scoring|score|scores|allowing|allow|allows|giving up|give up) (?:(under|less than|fewer than|below) )?(\d+)/);
   if (record) return { kind: 'record', field: /^scor/.test(record[1]) ? 'pf' : 'pa', over: !record[2], line: Number(record[3]) };
 
+  // "Lions best quarter", "points by quarter", "which quarter do we score most in".
+  if (/\b(best|worst|strongest|weakest|each|every|by|per) quarters?\b|\bquarter by quarter\b|\b(which|what) quarter\b|\b(scor\w+|points?) (in|by) (each )?quarters?\b/.test(t)) return { kind: 'quarters', side: sideWords || 'offense' };
   // Asking for a prediction: there is no model here, so show how the two have actually done against each other.
   if (teams > 1 && /\b(probab\w*|chances?|odds|likel\w*|predict\w*|who (will|wins?|would win|takes?)|(will|would|can|could) (they|the \w+|\w+) (win|beat)|going to (win|beat)|gonna (win|beat)|win against)\b/.test(t)) return { kind: 'h2h', side: 'offense', versus: false };
 
@@ -39,7 +41,7 @@ export function detectTeam(t, { players, teams, season }) {
   const metric = METRICS.find((x) => x.re.test(t) && (!x.needs || x.needs.test(t)));
   if (!metric) return null;
   // What's left after the stat's own words must not turn it into a different stat or a situation.
-  const rest = t.replace(metric.re, ' ');
+  const rest = t.replace(metric.re, ' ').replace(metric.id === 'goforit' ? /\b(on )?4th downs?\b/ : /$^/, ' ');
   if (/\b(per|divided|plus|minus|times|multiplied)\b/.test(rest.replace(/\b(per|a) (game|play)\b/g, ' '))) return null;
   if (!metric.only && /\b(who|whos|leaders?|leads?|player|receiver|back|qb|quarterback)\b/.test(t) && !/\b(which|what) teams?\b/.test(t)) return null;
   const { filters } = parseFilters(rest, { season, runContext: false });

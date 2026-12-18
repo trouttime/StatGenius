@@ -35,16 +35,26 @@ const RANKY = /\b(per game|a game|allow\w*|give\w* up|given up|defense|defensive
 const m = (id, re, label, value, show, extra = {}) => ({ id, re, label, value, show, ...extra });
 
 export const METRICS = [
-  m('q1', /\b(1st quarter (points|scoring)|points (scored )?(per game )?in (the )?1st quarter)\b/, '1st quarter points per game', quarters('q1'), one, { nfl: true, only: true }),
-  m('q4', /\b(4th quarter (points|scoring)|points (scored )?(per game )?in (the )?4th quarter)\b/, '4th quarter points per game', quarters('q4'), one, { nfl: true, only: true }),
-  m('q2', /\b(2nd quarter (points|scoring)|points (scored )?(per game )?in (the )?2nd quarter)\b/, '2nd quarter points per game', quarters('q2'), one, { nfl: true, only: true }),
-  m('q3', /\b(3rd quarter (points|scoring)|points (scored )?(per game )?in (the )?3rd quarter)\b/, '3rd quarter points per game', quarters('q3'), one, { nfl: true, only: true }),
-  m('h1', /\b(1st half (points|scoring)|points (scored )?(per game )?in (the )?1st half)\b/, '1st half points per game', quarters('q1', 'q2'), one, { nfl: true, only: true }),
-  m('h2', /\b(2nd half (points|scoring)|points (scored )?(per game )?in (the )?2nd half)\b/, '2nd half points per game', quarters('q3', 'q4'), one, { nfl: true, only: true }),
+  m('q1', /\b(1st quarter (points|scoring)|points (scored )?(per game )?(in )?(the )?1st quarter)\b/, '1st quarter points per game', quarters('q1'), one, { nfl: true, only: true }),
+  m('q4', /\b(4th quarter (points|scoring)|points (scored )?(per game )?(in )?(the )?4th quarter)\b/, '4th quarter points per game', quarters('q4'), one, { nfl: true, only: true }),
+  m('q2', /\b(2nd quarter (points|scoring)|points (scored )?(per game )?(in )?(the )?2nd quarter)\b/, '2nd quarter points per game', quarters('q2'), one, { nfl: true, only: true }),
+  m('q3', /\b(3rd quarter (points|scoring)|points (scored )?(per game )?(in )?(the )?3rd quarter)\b/, '3rd quarter points per game', quarters('q3'), one, { nfl: true, only: true }),
+  m('h1', /\b(1st half (points|scoring)|points (scored )?(per game )?(in )?(the )?1st half)\b/, '1st half points per game', quarters('q1', 'q2'), one, { nfl: true, only: true }),
+  m('h2', /\b(2nd half (points|scoring)|points (scored )?(per game )?(in )?(the )?2nd half)\b/, '2nd half points per game', quarters('q3', 'q4'), one, { nfl: true, only: true }),
   m('third', /\b3rd downs? (conversions?( rate| percentage| percent)?|rate|percentage|efficiency|defense|offense)\b/, '3rd down conversion rate',
     over(key('d3c'), key('d3a'), 100), pct, { only: true }),
   m('fourth', /\b4th downs? (conversions?( rate| percentage| percent)?|rate|percentage|efficiency|defense|offense)\b/, '4th down conversion rate',
     over(key('d4c'), key('d4a'), 100), pct, { only: true }),
+  // Go-for-it rate: tries over every 4th-down decision. Punts and field goals are counted from the play-by-play (d4p, d4k) once the
+  // data is rebuilt; until then the team's total punts and field goals stand in, which includes a few kicks on other downs.
+  m('goforit', /\b(go(es|ing)? for it|go for it rate|4th down (aggressiveness|decisions?|tendency)|(how often|percent|percentage) .*\b(go for it|goes? for it|attempt)\b.*4th)\b/, 'go-for-it rate on 4th down',
+    (rows) => {
+      const known = rows.some((r) => r.own.d4p != null);
+      const tries = sum(rows, 'd4a');
+      const kicks = known ? sum(rows, 'd4p') + sum(rows, 'd4k') : sum(rows, 'punts') + sum(rows, 'fga');
+      const all = tries + kicks;
+      return { v: all ? (100 * tries) / all : NaN, work: `${count(tries)} tries of ${count(all)} 4th-down decisions${known ? '' : ' (about)'}` };
+    }, pct, { only: true }),
   m('redzone', /\b(red ?zone (td |touchdown |scoring )?(rate|percentage|efficiency|defense|offense|conversions?( rate)?))\b/, 'red zone touchdown rate',
     over(key('rztd'), key('rzt'), 100), pct, { only: true }),
   m('trips', /\bred ?zone (trips|drives|visits|appearances)\b(?! .*per)/, 'red zone trips', total(key('rzt')), count, { only: true }),

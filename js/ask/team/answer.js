@@ -67,6 +67,7 @@ export async function teamAnswer(q, env) {
   const when = [filtersPhrase(q.filters.opponent && versus ? { ...q.filters, opponent: undefined } : q.filters), scopePhrase(q.scope, { season: env.season, firstSeason: env.meta.manifest.seasons[0] })].filter(Boolean).join(' ');
   if (kind === 'h2h') return headToHead(q, data, me, when);
   if (kind === 'record') return record(q, data, me, when);
+  if (kind === 'quarters') return quarters(data, me, when, q.said || '');
   if (kind === 'sheet') return sheet(data, me, versus, side, when);
 
   let metric = byId[q.team.metric];
@@ -190,5 +191,27 @@ function headToHead(q, data, me, when) {
     headline: `${cap(theTeam(me))} ${/^the /i.test(theTeam(me)) ? 'are' : 'is'} ${w}-${l}${ties ? `-${ties}` : ''} ${when}.`,
     line: `${rows.length} games, averaging ${avg('pf')} to ${avg('pa')}`,
     notes: [note], plays: [],
+  };
+}
+
+// Points scored and allowed in each quarter, per game, and which quarter is the team's best by the margin.
+function quarters(data, me, when, said = '') {
+  const all = (data.out.get(me) || []).filter((r) => r.own.q1 != null && r.opp.q1 != null);
+  if (!all.length) return none(`I don’t have scoring by quarter for ${theTeam(me, false)} ${when}.`);
+  const avg = (who, k) => all.reduce((t, r) => t + (r[who][k] || 0), 0) / all.length;
+  const rows = ['q1', 'q2', 'q3', 'q4'].map((k, i) => ({ name: `${ordinal(i + 1)} quarter`, own: avg('own', k), opp: avg('opp', k) }));
+  const net = (r) => r.own - r.opp;
+  const best = [...rows].sort((a, b) => net(b) - net(a))[0];
+  const worst = [...rows].sort((a, b) => net(a) - net(b))[0];
+  const most = [...rows].sort((a, b) => b.own - a.own)[0];
+  const f = (v) => v.toFixed(1);
+  const sign = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
+  const bad = /\b(worst|weakest)\b/.test(said);
+  const lead = bad ? worst : best;
+  return {
+    headline: `${owner(cap(theTeam(me, false)))} ${bad ? 'worst' : 'best'} quarter ${when} is the ${lead.name}: ${f(lead.own)} points scored to ${f(lead.opp)} allowed per game (${sign(net(lead))}).`,
+    line: `${bad ? 'Best' : 'Worst'} is the ${(bad ? best : worst).name} (${sign(net(bad ? best : worst))}). They score the most in the ${most.name} (${f(most.own)} per game). ${all.length} games.`,
+    table: { head: ['Quarter', 'Scored', 'Allowed', 'Net'], rows: rows.map((r) => [r.name, f(r.own), f(r.opp), sign(net(r))]) },
+    notes: ['Points per game by quarter, regular season. Overtime is not included.'], plays: [],
   };
 }

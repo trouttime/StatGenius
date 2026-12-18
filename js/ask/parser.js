@@ -107,7 +107,7 @@ export function parseQuestion(question, ctx) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
     const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
     Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => gameFilters.includes(k))));
-    if (['streak', 'starter', 'margin', 'overview', 'comeback', 'sackRate'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
+    if (['streak', 'starter', 'margin', 'overview', 'comeback', 'sackRate', 'franchise'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
     return { ...q, intent: 'smart', smart, scope: f.scope, explicitScope: !!f.scope, words: { role: null, defense: false }, hasStatWords: true, compare: null };
   }
 

@@ -1524,5 +1524,71 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "who is the best receiver in the NFL",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "best QB in the league",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "best pass rusher in the NFL",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "best tight end right now",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "Lions best quarter",
+  "expect": {
+   "intent": "team"
+  }
+ },
+ {
+  "q": "Packers worst quarter last season",
+  "expect": {
+   "intent": "team"
+  }
+ },
+ {
+  "q": "Lions points per game first half",
+  "expect": {
+   "intent": "team"
+  }
+ },
+ {
+  "q": "how often do the Lions go for it on 4th down",
+  "expect": {
+   "intent": "team"
+  }
+ },
+ {
+  "q": "which team goes for it most on 4th down",
+  "expect": {
+   "intent": "team"
+  }
+ },
+ {
+  "q": "Lions all time rushing leader",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "who has the most career sacks for the Packers",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]
