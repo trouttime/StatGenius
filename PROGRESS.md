@@ -158,3 +158,10 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Made-up stats: 'per 100 attempts' style scaling (spec.perN).
 - League leaderboards no longer default to the followed team: 'who has the most rushing yards per game', 'best catch rate', 'top 5 RBs in yards per carry' (Dec 17).
 - Every player back to 1999 (Dec 17): `js/ask/histstats.js` answers career/past-season/retired-player questions from 1999-2009 season lines + game logs (regular season); retired players are findable by name via history/players.json; pre-1999 stars are findable from the career leader lists. Fixed the 1999-2009 build: it used the regpost file, which silently dropped everyone who played in the playoffs; now uses stats_player_reg_*. Fixed a stray 'null' next to Add to live game page. Years before 2010 now parse ("in 2007").
+
+## Faster live plays (Dec 17)
+- Measured on a live game: ESPN's play-by-play list (`sports.core.api.espn.com/.../plays`) shows each new play about 21 s before the game summary the app used to poll. It needs a cache-busting `&_=` or it lags 7-9 s behind itself. `cdn.espn.com` was far staler.
+- `js/data/livemerge.js` slots plays only the list has into the summary's drives (so the rest of the app is unchanged) and updates score/clock. After the first full fetch, only the last page or two (8 plays each, about 5 KB a play) are polled.
+- Live polling is now every 2 s (`REFRESH_FAST_MS`), full summary re-read every 8 s (`SUMMARY_MS`). If the play list fails 3 times, it falls back to the old 10 s whole-summary refresh.
+- Honest limit: ESPN's own pipeline still lags the broadcast; this removes our extra lag, not theirs. Substitutions/roster-type events are slow on every feed.
+- Tests: `tests/livemerge-suite.js` (12 cases).

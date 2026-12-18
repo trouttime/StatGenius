@@ -1,7 +1,9 @@
 export const CONFIG = {
   APP_NAME: 'Film Room',
   HOME_TEAM: 'nfl:8',          // Detroit Lions (verified 2026-12-17)
-  REFRESH_LIVE_MS: 10_000,
+  REFRESH_LIVE_MS: 10_000,     // whole-summary refresh when the faster play list can't be reached
+  REFRESH_FAST_MS: 2_000,      // during a live game: newest plays from ESPN's play-by-play list
+  SUMMARY_MS: 8_000,           // how often the full summary (box score, stats) is re-read between those
   REFRESH_GAMEDAY_MS: 300_000,
   MAX_BACKOFF_MS: 120_000,
   USE_PROXY: false,            // browser can reach ESPN directly; flip only if that changes

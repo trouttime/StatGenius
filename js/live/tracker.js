@@ -1,6 +1,7 @@
 // Live tab controller: which team, which game, and when to refresh.
 import { CONFIG } from '../config.js';
-import { getSchedule, getSummary, getRoster } from '../data/espn.js';
+import { getSchedule, getSummary, getRoster, getJSON } from '../data/espn.js';
+import { mergeCorePlays, fetchTail, fetchAll } from '../data/livemerge.js';
 import { normalizeGame } from '../data/schema.js';
 import { TEAMS, COLLEGE_TEAMS } from '../data/teams.js';
 import { el } from './dom.js';
@@ -57,7 +58,29 @@ async function refresh() {
     }
     const event = state.openId ? { id: state.openId } : todaysGame(state.events);
     if (!event) { state.summary = null; draw(); return CONFIG.REFRESH_GAMEDAY_MS; }
-    const summary = await getSummary(league, event.id);
+    // The full summary is big and ESPN refreshes it slowly; between its refreshes the newest plays come from the lighter play-by-play list.
+    const fresh = state.base && state.baseId === event.id && state.live && Date.now() - state.baseAt < CONFIG.SUMMARY_MS;
+    if (!fresh) {
+      state.base = await getSummary(league, event.id); state.baseAt = Date.now(); state.baseId = event.id;
+      state.live = state.base.header.competitions[0].status.type.state === 'in';
+      state.core = new Map(); state.coreCount = 0;
+    }
+    let summary = state.base;
+    if (state.live && !state.sample) {
+      try {
+        let tail = await fetchTail(league, event.id, state.coreCount, getJSON);
+        let merged = mergeCorePlays(state.base, [...state.core.values(), ...tail.items], tail.count);
+        if (merged.gap) { tail = await fetchAll(league, event.id, getJSON); merged = mergeCorePlays(state.base, tail.items, tail.count); state.core = new Map(); }
+        for (const p of tail.items) state.core.set(p.id, p);
+        state.coreCount = Math.max(state.coreCount, tail.count);
+        state.coreFails = 0;
+        summary = merged.summary;
+      } catch {
+        // The play list is a bonus: without it, fall back to refreshing the whole summary every time.
+        state.coreFails = (state.coreFails || 0) + 1;
+        state.baseAt = 0;
+      }
+    }
     const rosters = await rostersFor(summary, league);
     if (team !== state.team || state.sample) return 0;
     const status = summary.header.competitions[0].status.type.state;
@@ -69,7 +92,7 @@ async function refresh() {
     state.summary = { data: summary, league, rosters };
     state.updated = Date.now(); state.error = '';
     draw();
-    if (status === 'in') { measureDelay(); return CONFIG.REFRESH_LIVE_MS; }
+    if (status === 'in') { measureDelay(); return state.coreFails > 2 || !state.live ? CONFIG.REFRESH_LIVE_MS : CONFIG.REFRESH_FAST_MS; }
     return null;
   } catch (err) {
     if (team === state.team) { state.error = err.message; draw(); }
