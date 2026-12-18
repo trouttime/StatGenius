@@ -78,43 +78,4 @@ nav button[aria-selected="true"] { color: #fff; text-shadow: 0 1px 3px rgba(0,0,
 .clarify-opt b { display: block; font-size: 15px; }
 .clarify-opt span { display: block; font-size: 13px; color: rgba(255,255,255,.7); margin-top: 2px; }
 
-/* ---------- The opening ---------- */
-#splash { position: fixed; inset: 0; z-index: 1000; background: radial-gradient(120% 80% at 50% 40%, #0a2f57, #000a18 65%); display: grid; place-items: center; overflow: hidden; }
-#splash .sp-glow { position: absolute; width: 140vmax; height: 140vmax; background: conic-gradient(from 0deg, rgba(0,118,182,.0), rgba(0,118,182,.35), rgba(200,16,46,.3), rgba(255,203,5,.3), rgba(0,118,182,.0)); filter: blur(60px); animation: spin 6s linear infinite; opacity: 0; animation: spin 6s linear infinite, fade .8s ease .5s forwards; mix-blend-mode: screen; }
-#splash .sp-glow { --o: .55; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes fade { to { opacity: .5; } }
-.sp-swipe { position: absolute; top: -20%; bottom: -20%; width: 70vw; left: -80vw; transform: skewX(-18deg); }
-.sp-swipe.s1 { background: linear-gradient(90deg, transparent, #0076B6 30%, #3db0ff 50%, #0076B6 70%, transparent); animation: swipe .65s cubic-bezier(.7,0,.2,1) .05s forwards; }
-.sp-swipe.s2 { background: linear-gradient(90deg, transparent, #990000 30%, #e02424 50%, #990000 70%, transparent); animation: swipe .65s cubic-bezier(.7,0,.2,1) .18s forwards; }
-.sp-swipe.s3 { background: linear-gradient(90deg, transparent, #e0a800 30%, #ffe14d 50%, #e0a800 70%, transparent); animation: swipe .65s cubic-bezier(.7,0,.2,1) .31s forwards; }
-@keyframes swipe { to { left: 130vw; } }
-.sp-center { position: relative; display: grid; justify-items: center; gap: 18px; }
-.sp-mark { position: relative; width: 150px; height: 150px; }
-.sp-mark i { position: absolute; bottom: 26px; width: 34px; border-radius: 6px; transform-origin: bottom; transform: skewX(-14deg) scaleY(0); }
-.sp-mark .b1 { left: 22px; height: 52px; background: linear-gradient(0deg, #005a8c, #3db0ff); box-shadow: 0 0 24px #1a8fe0; animation: grow .55s cubic-bezier(.2,1.6,.4,1) .55s forwards; }
-.sp-mark .b2 { left: 62px; height: 86px; background: linear-gradient(0deg, #6e0000, #e02424); box-shadow: 0 0 24px #c01a1a; animation: grow .55s cubic-bezier(.2,1.6,.4,1) .67s forwards; }
-.sp-mark .b3 { left: 102px; height: 124px; background: linear-gradient(0deg, #e0a800, #ffe14d); box-shadow: 0 0 28px #ffcb05; animation: grow .55s cubic-bezier(.2,1.6,.4,1) .79s forwards; }
-@keyframes grow { to { transform: skewX(-14deg) scaleY(1); } }
-.sp-base { position: absolute; left: 6px; right: 6px; bottom: 16px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--silver) 33%, var(--cream) 33% 66%, #fff 66%); transform: scaleX(0); animation: base .45s cubic-bezier(.7,0,.2,1) .45s forwards; }
-@keyframes base { to { transform: scaleX(1); } }
-.sp-spark { position: absolute; right: -6px; top: -14px; width: 40px; height: 40px; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); transform: scale(0) rotate(-90deg); filter: drop-shadow(0 0 10px #fff); animation: spark .6s cubic-bezier(.2,1.8,.4,1) 1.1s forwards; }
-@keyframes spark { to { transform: scale(1) rotate(0); } }
-.sp-ring { position: absolute; right: -26px; top: -34px; width: 80px; height: 80px; border-radius: 50%; border: 3px solid var(--maize); opacity: 0; animation: ring .7s ease-out 1.15s forwards; }
-@keyframes ring { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(2.4); } }
-.sp-word { font-family: var(--display); font-size: clamp(54px, 17vw, 96px); line-height: .9; letter-spacing: .02em; display: flex; gap: .08em; }
-.w-stat b { display: inline-block; font-weight: 400; color: #fff; opacity: 0; transform: translateY(-60px) scale(1.4); animation: drop .5s cubic-bezier(.2,1.5,.4,1) forwards; text-shadow: 0 6px 0 rgba(0,0,0,.35); }
-.w-stat b:nth-child(1) { animation-delay: 1.0s; } .w-stat b:nth-child(2) { animation-delay: 1.07s; } .w-stat b:nth-child(3) { animation-delay: 1.14s; } .w-stat b:nth-child(4) { animation-delay: 1.21s; }
-@keyframes drop { to { opacity: 1; transform: none; } }
-.w-genius { background: linear-gradient(90deg, #3db0ff, #0076B6 25%, #e02424 55%, #ff8a00 78%, #FFCB05); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; opacity: 0; transform: translateX(40px); animation: slide .55s cubic-bezier(.2,1.2,.4,1) 1.3s forwards, triFlow 2.5s linear 1.3s infinite; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
-@keyframes slide { to { opacity: 1; transform: none; } }
-.sp-tag { font-family: var(--display); letter-spacing: .5em; font-size: 13px; color: var(--cream); opacity: 0; animation: tag .7s ease 1.75s forwards; }
-@keyframes tag { from { opacity: 0; letter-spacing: 1.2em; } to { opacity: .85; letter-spacing: .5em; } }
-#splash.out { animation: wipe .65s cubic-bezier(.7,0,.2,1) forwards; }
-#splash.out .sp-center { animation: zoomOut .5s ease-in forwards; }
-@keyframes wipe { to { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); } }
-#splash { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-@keyframes zoomOut { to { transform: scale(1.4); opacity: 0; filter: blur(6px); } }
-#splash.calm * { animation-delay: 0s !important; animation-duration: .01s !important; }
-
 @media (prefers-reduced-motion: reduce) { body::before, header::after, nav .pill, .scoreboard::after { animation: none; } }

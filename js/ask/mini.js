@@ -32,6 +32,7 @@ export function miniAsk({ teamKey, onScreen }) {
         change: async (query) => node.replaceWith(answerCard(`mini-${Date.now()}`, said, await ask.rerun(query), { rerun: (q2) => ask.rerun(q2, { quiet: true }), ask: () => {}, change: () => {} })),
       });
       node.classList.add('pop');
+      (await import('./motion.js')).animateAnswer(node);
       out.prepend(node);
       while (out.children.length > 3) out.lastChild.remove();
       shared = [...out.children];

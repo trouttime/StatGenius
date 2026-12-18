@@ -56,4 +56,17 @@ document.addEventListener('pointerdown', (e) => {
   setTimeout(() => dot.remove(), 600);
 }, { passive: true });
 
+// Cards lean toward the finger and catch the light where it touches.
+let tilted = null;
+const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.addEventListener('pointerdown', (e) => { const c = e.target.closest('main .card'); if (!c || calmMotion()) return; tilted = c; c.classList.add('tilt'); lean(e); }, { passive: true });
+document.addEventListener('pointermove', (e) => { if (tilted) lean(e); }, { passive: true });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) document.addEventListener(ev, () => { if (!tilted) return; tilted.classList.remove('tilt'); tilted.style.transform = ''; tilted.style.setProperty('--shine', '.6'); tilted = null; }, { passive: true });
+function lean(e) {
+  const r = tilted.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
+  tilted.style.transform = `rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg) scale(.99)`;
+  tilted.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`); tilted.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`); tilted.style.setProperty('--shine', '1');
+}
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

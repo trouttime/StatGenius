@@ -1,4 +1,5 @@
 // The Ask tab: a running list of questions and answers, with the input pinned above the tabs.
+import { animateAnswer } from './motion.js';
 import { el, fold, table, playList, card } from '../live/dom.js';
 import { smartModeRow } from './smartmode.js';
 import { getAsk } from './instance.js';
@@ -96,6 +97,22 @@ function answerCard(id, question, result, handlers) {
 
 export { answerCard };
 
+// The brain at the top of Ask: a spinning football of data points that speeds up while the answer is worked out.
+function brainBar() {
+  const canvas = document.createElement('canvas');
+  const sub = el('span', 'bb-sub', 'Ask anything. It works it out from every play.');
+  const node = el('div', 'brainbar', canvas, el('div', 'bb-text', 'ASK STATGENIUS', el('br'), sub));
+  let orb = null;
+  import('../fx3d.js').then(({ SG3D }) => { orb = SG3D.orb(canvas); }).catch(() => {});
+  const lines = ['Reading the play-by-play', 'Slicing every situation', 'Running the numbers', 'Checking the splits'];
+  let tick = 0; let timer = 0;
+  return {
+    node,
+    think() { node.classList.add('thinking'); orb?.think(); let i = 0; sub.textContent = lines[0]; clearInterval(timer); timer = setInterval(() => { i = (i + 1) % lines.length; sub.textContent = lines[i]; }, 650); tick += 1; },
+    done() { clearInterval(timer); node.classList.remove('thinking'); orb?.done(); sub.textContent = 'Ask anything. It works it out from every play.'; },
+  };
+}
+
 export function renderAsk(root, { onScreen, teamKey }) {
   const { store, ask } = getAsk({ teamKey, onScreen });
   const list = el('div', 'answers');
@@ -111,7 +128,8 @@ export function renderAsk(root, { onScreen, teamKey }) {
     b.onclick = () => submit(s);
     return b;
   }));
-  root.replaceChildren(el('p', 'note', 'Tip: tap the microphone on your keyboard to dictate.'), list, status, el('div', 'dock', ideas, smartModeRow(), form));
+  const brain = brainBar();
+  root.replaceChildren(brain.node, el('p', 'note', 'Tip: tap the microphone on your keyboard to dictate.'), list, status, el('div', 'dock', ideas, smartModeRow(), form));
 
   let count = 0;
   let team = teamKey();
@@ -126,13 +144,16 @@ export function renderAsk(root, { onScreen, teamKey }) {
       },
     });
     node.dataset.id = id;
+    animateAnswer(node);
     if (replacing) replacing.replaceWith(node);
     else { list.append(node); node.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
   async function work(fn) {
-    status.textContent = 'Working it out…';
-    try { await fn(); status.textContent = ''; } catch (err) { status.textContent = `That didn’t work: ${err.message}`; }
+    status.textContent = '';
+    brain.think();
+    try { await fn(); } catch (err) { status.textContent = `That didn’t work: ${err.message}`; }
+    brain.done();
   }
 
   async function submit(question) {
