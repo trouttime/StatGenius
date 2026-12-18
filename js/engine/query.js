@@ -66,6 +66,7 @@ const sd = (p, side) => (side === 'defense' ? -p.scoreDiff : p.scoreDiff);
 const TESTS = {
   after: (p, v) => afterMatch(p.prev, v),
   week: (p, v) => p.week === v,
+  weekMin: (p, v) => p.week >= v, weekMax: (p, v) => p.week <= v,
   holiday: (p, v) => isHoliday(p.date, v),
   stadium: (p, v) => atStadium(p.stadium, v),
   team: (p, v) => p.offense === v,
@@ -176,7 +177,7 @@ export function leaders(plays, stat, who) {
 
 // Conditions on the whole game. "The last 5 games vs the Vikings" means the last five meetings, and "the last time they played on
 // Thanksgiving" the last Thanksgiving game, so these narrow the games before the last N are taken.
-const GAME_KEYS = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division',
+const GAME_KEYS = ['opponent', 'home', 'week', 'weekMin', 'weekMax', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division',
   'playoffs', 'round', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday', 'kickoff', 'result'];
 export function scopedPlays(plays, q, ctx) {
   let base = rolePlays(plays, q.subject, q.role);

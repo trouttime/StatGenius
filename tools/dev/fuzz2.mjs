@@ -10,6 +10,7 @@ const { makeStore } = await import(`${ROOT}/data/nflverse.js`);
 const { makeAsk } = await import(`${ROOT}/ask/engine.js`);
 const read = async (p) => JSON.parse(await fs.readFile(path.join(DATA, p.split('?')[0])));
 const ask = makeAsk({ store: makeStore(read), cfbStore: makeStore(read, 'data/cfb'), followed: () => 'DET', liveFor: async () => null, hometown: async () => null, injuries: async () => [], today: () => new Date('2026-12-17') });
+if (process.env.LOG_Q) { const fs0 = await import('node:fs'); const orig = ask.ask; ask.ask = async (q, ...rest) => { fs0.appendFileSync(process.env.LOG_Q, `${q}\n`); return orig(q, ...rest); }; }
 const meta = await read('data/meta/players.json');
 const season = (await read('data/meta/manifest.json')).latest.season;
 const sf = await read(`data/season/${season}.json`);

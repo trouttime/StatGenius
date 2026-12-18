@@ -8,6 +8,10 @@ const SLANG = [
   [/\b(midle|middel|mid|mddle)\b/g, 'middle'], [/\b(leadin|leadng|leding)\b/g, 'leading'], [/\b(rushr|rusha|rushar|runnr)\b/g, 'rusher'], [/\b(passin|rushin|runnin|receivin)\b/g, (m) => `${m.slice(0, -1)}g`],
   [/\b(recvr|recvrs|receivr|recievers?)\b/g, 'receiver'], [/\b(qbs?|qback)\b/g, (m) => (m === 'qbs' ? 'quarterbacks' : 'qb')],
   [/\b(seasn|seson|seasen|sesaon)\b/g, 'season'],
+  // Short forms people type at a game: months, "in cold", "on road", "theyre".
+  [/\bjan\b/g, 'january'], [/\bsept?\b/g, 'september'], [/\boct\b/g, 'october'], [/\bnov\b/g, 'november'], [/\bdec\b/g, 'december'],
+  [/\bin (cold|wind|rain|snow|heat)\b/g, 'in the $1'], [/\bon road\b/g, 'on the road'], [/\b(theyre|they re|theyr)\b/g, 'they are'], [/\b(hes|he s)\b(?= (trailing|leading|down|up|playing))/g, 'he is'],
+  [/\b(qtr|qrtr|qtrs)\b/g, 'quarter'], [/\bredzone\b/g, 'red zone'], [/\b(pct|perc)\b/g, 'percentage'], [/\b(att|atts)\b(?= )/g, 'attempt'],
   [/\b(gm|gms)\b/g, 'game'], [/\b(tn|2nite|tonite)\b/g, 'tonight'], [/\b(rn)\b/g, 'right now'],
 ];
 const VOCAB = ['rushing', 'receiving', 'passing', 'yards', 'touchdowns', 'touchdown', 'interceptions', 'interception', 'quarterback', 'receiver', 'receivers', 'leader', 'leaders',

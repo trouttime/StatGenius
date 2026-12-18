@@ -170,16 +170,23 @@ export function parseQuestion(question, ctx) {
     return { ...q, intent: 'teamboard', board, filters, league: true, subject: null, scope: { kind: 'season', season: ctx.season }, compare: null, hasStatWords: true, confidence: 0.9 };
   }
   // Reasoning questions: what changed, what makes him good, why they lost, find me something wild.
-  const brain = after || detectGame(t) ? null : detectBrain(t, { two: !!second });
+  let brain = after || detectGame(t) ? null : detectBrain(t, { two: !!second });
+  // A broad "why are they good" with no condition named keeps the season-vs-league analysis.
+  if (brain?.broad && !Object.keys(parseFilters(tMain, { season: ctx.season, runContext }).filters).some((k2) => k2 !== 'playType') && !/\b(when|while) (leading|trailing)\b/.test(t)) brain = null;
   if (brain && (teams.length || first || /\b(offense|defense|defence|we|us|our|they|them|lions?)\b/.test(t) || ['result', 'clutch', 'tendencies'].includes(brain.kind))) {
     const bf = parseFilters(tMain, { season: ctx.season, runContext });
-    delete bf.filters.scoreState; // "when leading" is part of the question here, not a filter, for tendencies
+    // "More run-heavy when leading" compares across the score, so the score is the question, not a filter. Otherwise it filters.
+    if (brain.kind === 'tendencies' && /\b(more|less|heavier|lighter|heavy)\b/.test(t)) delete bf.filters.scoreState;
     // The thing being explained is not a filter: "why so many big plays" looks at all plays, not only big ones.
     for (const k2 of ['explosive', 'touchdown', 'firstDown', 'success', 'interception', 'sack', 'complete', 'fumble', 'turnover', 'isHome', 'home', 'away', 'roof', 'shotgun', 'half']) if (brain.kind === 'splitwhy' || ['explosive', 'touchdown', 'firstDown', 'success', 'interception', 'sack', 'complete', 'fumble', 'turnover'].includes(k2)) delete bf.filters[k2];
-    if (/\b(run(ning)? game|ground game|rushing attack|run offense)\b/.test(t)) bf.filters.playType = 'run';
+    if (/\b(run(ning)? game|ground game|rushing attack|run offense|run(ning)? the ball|run(s)? better|run(s)? worse)\b/.test(t)) bf.filters.playType = 'run';
     if (/\b(pass(ing)? game|passing attack|air attack)\b/.test(t)) bf.filters.playType = 'pass';
     const filters = brain.kind === 'tendencies' ? bf.filters : { ...bf.filters, ...(after?.filter ? { after: after.filter } : {}) };
-    if (!['tendencies', 'splitwhy'].includes(brain.kind) && /\b(when|while) (leading|trailing)\b/.test(t)) Object.assign(filters, { scoreState: /\bleading\b/.test(t) ? 'leading' : 'trailing' });
+    if (!['tendencies', 'splitwhy'].includes(brain.kind) && !filters.scoreState && /\b(when|while) (leading|trailing)\b/.test(t)) Object.assign(filters, { scoreState: /\bleading\b/.test(t) ? 'leading' : 'trailing' });
+    // A why-question that names a condition ("better in night games", "worse on 3rd and long") compares that condition with the rest.
+    const named = Object.keys(filters).filter((k2) => k2 !== 'playType');
+    if (named.length && (brain.kind === 'why' || (['influencers', 'change'].includes(brain.kind) && !brain.lately && /^(why|how come|what makes)\b/.test(t)))) brain.kind = 'condwhy';
+    if (brain.kind === 'why') brain.kind = 'influencers';
     const usePlayer = first && (!teams.length || brain.kind === 'withWithout' || brain.kind === 'versus');
     const out = { ...q, intent: 'brain', brain, filters, subject: usePlayer && brain.kind !== 'withWithout' ? playerSubject(first.player) : teamSubject(teams[0]?.code || (first ? first.player.team : ctx.followed)),
       scope: { kind: 'season', season: ctx.season }, compare: null, hasStatWords: true, confidence: 0.9 };
@@ -330,6 +337,12 @@ function isBuiltIn(spec, q, t) {
 function custom(q, spec, t, { ctx, first, teams, ours }) {
   const f = parseFilters(spec.rest || '', { season: ctx.season, runContext: roleWords(t) === 'rusher' });
   Object.assign(q.filters, f.filters);
+  // Breakdowns ("month by month", "first half of the season vs second") apply to made-up stats too.
+  const split = parseBreakdown(t, { passing: false, runContext: false });
+  if (split && split.title && ['month', 'half of the season', 'quarter', 'down', 'half'].includes(split.title)) {
+    q.compare = split;
+    for (const v of split.values) for (const k of Object.keys(v.filters)) delete q.filters[k];
+  }
   const leaders = /\b(who|whos|which|what (player|team|back|receiver|qb)|leaders?|leads?|rank\w*|top \d+)\b/.test(t);
   Object.assign(q, { intent: 'custom', spec, scope: f.scope, saidScope: !!f.scope, dir: f.dir, gap: f.gap, mode: leaders ? 'leaders' : 'value',
     league: /\b(nfl|league|which team|what team)\b/.test(t) || !!conferenceNamed(t) || (leaders && !teams.length && !ours && !first), words: { role: roleWords(t), defense: false }, hasStatWords: true });

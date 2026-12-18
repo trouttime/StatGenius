@@ -151,17 +151,21 @@ export async function loadPlays({ store, meta }, subject, seasons, side = 'offen
 
 // ---- reading the question ----
 export function detectBrain(t, { two = false } = {}) {
+  // Broad "why … better / worse / struggle" — the parser turns it into a condition-vs-the-rest comparison when a condition is named.
+  const whyComp = /^(why|how come)\b.{0,70}\b(better|worse|struggle\w*|so good|so bad|good|bad|great|poorly|well|dominat\w*|effective|efficient|explosive)\b|^what makes\b.{0,50}\b(better|worse|so good|so bad|great|dangerous|effective)\b/.test(t);
   if (two && /\bwhy (is|are|does|do|has|have)\b.{0,40}\b(better|worse|more|less|faster|slower)\b.{0,30}\bthan\b/.test(t)) return { kind: 'versus' };
   if (/\b(clutch|ice in (his|their) veins|in crunch time|when it matters( most)?|in big moments)\b/.test(t)) return { kind: 'clutch' };
   if (/\bwith( and| or)? without\b|\bhow much (better|worse)\b.{0,30}\bwith(out)?\b|\bwhen \w+ (doesn t|does not|didn t) play\b|\bwithout (him|\w+)\b.{0,20}\b(better|worse|how)\b|\b(better|worse) (with|without)\b/.test(t)) return { kind: 'withWithout' };
   if (/\b(predictable|predictability|tendenc\w*|tip(ping)? (off|their hand)|give away the play|run heavy|pass heavy|more (likely to )?(run|pass)|run rate|pass rate)\b/.test(t)) return { kind: 'tendencies' };
   if (/\b(something|anything|stuff) (interesting|cool|crazy|weird|wild|surprising|niche|unusual|nerdy|random)\b|\b(interesting|crazy|cool|weird|niche|hidden|wild|fun|surprising|nerdy|obscure|random|deep) (stats?|facts?|splits?|trends?|insights?|numbers?|tidbits?)\b|\bsurprise me\b|\bblow my mind\b|\bfind (me )?(a |some )?(cool |crazy |weird )?(stats?|trends?|splits?|patterns?)\b/.test(t)) return { kind: 'insights' };
   if (/\bwhy did (the )?[a-z .'-]{2,30} (lose|lost|win|won|beat|fall|get (blown out|beat|crushed))\b|\bhow did (the )?[a-z .'-]{2,30} (lose|win)\b|\bwhat went (wrong|right)\b|\bwhy (they|we) (lost|won)\b/.test(t)) return { kind: 'result' };
+  if (/\b(is|are|has|have)\b.{1,40}\b(getting|gotten|been getting) (better|worse)\b|\b(improving|regressing|trending (up|down)|heating up|cooling off|on the rise|in a slump|slumping)\b/.test(t)) return { kind: 'change', lately: true };
   if (/\bwhy (is|are|has|have|s)\b.{0,50}\b((?<!(1st|2nd|3rd|4th|first|second|third|fourth) )down|up|worse|better|dropped|declined|improved|fallen|fell|lower|higher|regressed|slumping|slipping|off)\b|\bwhat changed\b|\bwhy the (drop|dip|decline|jump|improvement)\b/.test(t)) {
     return { kind: 'change', lately: /\b(lately|recently|last (few|\d+) (games|weeks))\b/.test(t) };
   }
   if (/\b(home|road|away|indoors|outdoors|1st half|first half|2nd half|second half|shotgun|under center|leading|trailing|winning|losing) or (on )?(the )?(home|road|away|indoors|outdoors|1st half|first half|2nd half|second half|shotgun|under center|leading|trailing|winning|losing)\b/.test(t) || /\b(do|does|is|are)\b.{0,30}\b(better|worse|well|good|bad)\b.{0,15}\b(when (they are |he is |the [a-z]+ are )?(leading|winning|ahead|trailing|losing|behind)|at home|on the road|indoors|outdoors|in (the )?shotgun|under center|in the (1st|first|2nd|second) half)\b/.test(t)) return { kind: 'splitwhy' };
   if (/^why (is|are|does|do|has|have|s)\b/.test(t) && /\b(so many|so much|so few|so often|so good|so effective|so efficient|so explosive|so dangerous|good on|bad on|great on|struggle on|score so|throw so|fumble|interceptions?|picks|sacks?|big plays|red zone|3rd down|third down|4th down)\b/.test(t)) return { kind: 'influencers', trait: true };
   if (/\bwhat makes\b|\bwhen (is|are|does|do)\b.{0,30}\b(best|worst|most (successful|effective|dangerous|efficient)|struggle|at (his|their|its) (best|worst)|thrive|shine)\b|\bwhat (drives|leads to|causes|predicts)\b|\bkey(s)? to\b|\bsecret to\b|\bwhat situations?\b|\bwhere (is|are|does|do) .{0,20} (best|worst|thrive|struggle)\b|\bbest situations?\b|\bwhen should\b/.test(t)) return { kind: 'influencers' };
+  if (whyComp) return { kind: 'why', broad: true };
   return null;
 }

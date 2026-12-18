@@ -44,6 +44,31 @@ export async function brainAnswer(q, env) {
     };
   }
 
+  if (k === 'condwhy') {
+    const all = await loadPlays(env, subject, years, side);
+    const f = { ...(q.filters || {}) };
+    const kind = f.playType; delete f.playType;
+    const pool = all.filter((p) => snap(p) && (!kind || (kind === 'run' ? isRun(p) : ['pass', 'sack', 'scramble'].includes(p.playType))));
+    const inSet = new Set(applyFilters(pool, f, side === 'defense' ? 'offense' : (subject.kind === 'player' ? 'player' : 'offense')));
+    const A = pool.filter((p) => inSet.has(p)); const B = pool.filter((p) => !inSet.has(p));
+    const m = kind === 'run' || /RB|FB/.test(subject.pos || '') ? 'ypc' : 'ypp'; const MM = METRICS[m];
+    const r = drivers(A, B, m);
+    r.list = r.list.filter((x) => x.dim.key !== 'type' || (!kind && subject.kind !== 'player'));
+    const cond = filtersPhrase(f).trim() || 'in that situation';
+    if (r.nT < 12) return { headline: `Only ${r.nT} plays for ${who} ${cond} ${career ? `since ${years.at(-1)}` : `in ${season}`}, too few to explain.`, notes: [], plays: [], empty: true, clarify: null };
+    const sA = mean(A, (p) => (success(p) ? 1 : 0)); const sB = mean(B, (p) => (success(p) ? 1 : 0));
+    const askedBetter = /\b(better|good|great|well|dominat|effective|efficient|explosive)/.test(said) && !/\b(worse|struggle|bad|poor)/.test(said);
+    const isBetter = side === 'defense' ? r.total < 0 : r.total > 0;
+    const premise = askedBetter === isBetter ? '' : `Actually ${isBetter ? 'better' : 'worse'}: `;
+    const say = (x) => (Math.abs(x.rate) >= Math.abs(x.mix) ? `${x.dim.say(x.v)} (${MM.fmt(x.mT)} ${cond} vs ${MM.fmt(x.mC)} otherwise)` : `they’re ${x.dim.say(x.v)} on ${Math.round(x.wT * 100)}% of plays ${cond} vs ${Math.round(x.wC * 100)}% otherwise`);
+    const top = r.list.filter((x) => Math.sign(x.contrib) === Math.sign(r.total)).slice(0, 2);
+    return {
+      headline: `${premise}${cap(who)}${kind ? (kind === 'run' ? ' on runs' : ' on dropbacks') : ''} ${cond}: ${MM.fmt(r.mT)} ${MM.label} vs ${MM.fmt(r.mC)} otherwise (success ${Math.round(sA * 100)}% vs ${Math.round(sB * 100)}%).${top.length ? ` What drives it: ${top.map(say).join('; ')}.` : ''}`,
+      table: { head: ['Situation', cap(cond), 'Otherwise', 'Explains'], rows: r.list.slice(0, 8).map((x) => [cap(x.dim.say(x.v)), MM.fmt(x.mT), MM.fmt(x.mC), r.total ? `${Math.round((100 * x.contrib) / r.total)}%` : '—']) },
+      notes: [`${r.nT} plays ${cond}, ${r.nC} otherwise, ${career ? `since ${years.at(-1)}` : `in ${season}`}.`, 'Each situation’s part of the gap is how often it comes up and how well they do in it.'], plays: [],
+    };
+  }
+
   if (k === 'splitwhy') {
     const pairs = [[/\b(home|road|away)\b/, [{ isHome: true }, 'at home'], [{ isHome: false }, 'on the road']], [/\b(indoors|outdoors|dome)\b/, [{ in: 1 }, 'indoors'], [{ in: 0 }, 'outdoors']],
       [/\b(shotgun|under center)\b/, [{ gun: 1 }, 'from shotgun'], [{ gun: 0 }, 'from under center']], [/\b(half)\b/, [{ half: 1 }, 'in the 1st half'], [{ half: 2 }, 'in the 2nd half']],

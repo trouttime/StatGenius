@@ -20,6 +20,9 @@ export function parseBreakdown(t, { passing, runContext }) {
   if (named.length >= 2 || sideAsk || (by && /\b(direction|side|which way|where)\b/.test(t))) {
     return make('direction', passing ? 'passLocation' : 'runLocation', named.length >= 2 ? named : SIDES);
   }
+  // Over the season: month by month, or the first half of the season against the second.
+  if (/\b(month by month|by month|each month|every month|per month|monthly)\b/.test(t)) return make('month', 'month', [['Sep', 9], ['Oct', 10], ['Nov', 11], ['Dec', 12], ['Jan', 1]]);
+  if (/\b(first|1st) half of the (season|year)\b.{0,25}\b(second|2nd) half\b|\b(early|first half) (vs|versus|or|compared to) (late|second half)( season)?\b/.test(t)) return { by: 'split', name: 'breakdown', title: 'half of the season', values: [{ label: 'Weeks 1-9', filters: { weekMax: 9 } }, { label: 'Week 10 on', filters: { weekMin: 10 } }] };
   if (by && /\b(quarters?)\b/.test(t)) return make('quarter', 'quarter', [['1st', 1], ['2nd', 2], ['3rd', 3], ['4th', 4]]);
   if (by && /\b(downs?)\b/.test(t)) return make('down', 'down', [['1st down', 1], ['2nd down', 2], ['3rd down', 3], ['4th down', 4]]);
   if (by && /\b(halves|half)\b/.test(t)) return make('half', 'half', [['1st half', 1], ['2nd half', 2]]);
@@ -41,7 +44,7 @@ export function parseSplits(t, runContext) {
   }
   if (has(/\bhome\b/) && has(/\b(road|away)\b/)) return make('home', 'Home', { home: true }, 'Road', { home: false });
   if (has(/\bgrass\b/) && has(/\bturf\b/)) return make('surface', 'Grass', { surface: 'grass' }, 'Turf', { surface: 'turf' });
-  if (has(/\b1st half\b/) && has(/\b2nd half\b/)) return make('half', '1st half', { half: 1 }, '2nd half', { half: 2 });
+  if (has(/\b1st half\b(?! of the (season|year))/) && has(/\b2nd half\b(?! of the (season|year))/) && !/half of the (season|year)/.test(t)) return make('half', '1st half', { half: 1 }, '2nd half', { half: 2 });
   if (has(/\bleft\b/) && has(/\bright\b/)) return make('side', 'Left', { dir: 'left' }, 'Right', { dir: 'right' });
   if (has(/\b(leading|ahead|winning)\b/) && has(/\b(trailing|behind|losing)\b/)) {
     return make('score', 'Leading', { scoreState: 'leading' }, 'Trailing', { scoreState: 'trailing' });
@@ -61,7 +64,11 @@ export function parseFilters(text, { season, runContext }) {
     return !!m;
   };
 
-  on(/\bweek (\d+)\b/, (m) => { filters.week = Number(m[1]); });
+  // Week ranges: "since week 10", "weeks 5 through 9", "before week 8", "after the bye week" handled elsewhere.
+  on(/\b(since|from|after) week (\d+)\b/, (m) => { filters.weekMin = Number(m[2]) + (m[1] === 'after' ? 1 : 0); });
+  on(/\b(before|until|through|thru|up to) week (\d+)\b/, (m) => { filters.weekMax = Number(m[2]) - (m[1] === 'before' ? 1 : 0); });
+  on(/\bweeks? (\d+) ?(-|to|through|thru) ?(\d+)\b/, (m) => { filters.weekMin = Number(m[1]); filters.weekMax = Number(m[3]); });
+  on(/\bweek (\d+)\b/, (m) => { if (filters.weekMin == null && filters.weekMax == null) filters.week = Number(m[1]); });
   on(/\b(in |during )?(the |their |his )?(season opener|opener|opening game|(first|1st) game of the (season|year))\b/, () => { filters.week = 1; });
   // One named game: "the Packers game", "the game against Dallas" is the most recent meeting (the team word stays for the parser).
   const named = t.match(new RegExp(`\\b(in|during|from) the (${TEAM_ANY}) game\\b`));
@@ -125,7 +132,7 @@ export function parseFilters(text, { season, runContext }) {
   on(/\binside (the |their |the opponents? |the opponent s )?(\d+)\b/, (m) => { const n = Number(m[2]); if (n === 20) filters.redZone = true; else filters.insideYd = n; });
   on(/\b(1st|2nd|3rd|4th|first|second|third|fourth) and (\d+)\b/, (m) => { filters.down = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3 }[m[1]] || 4; filters.toGoMin = Number(m[2]); filters.toGoMax = Number(m[2]); });
   on(/\b([1-4])(st|nd|rd|th) (quarter|qtr)\b/, (m) => { filters.quarter = Number(m[1]); });
-  on(/\b(1st|2nd) half\b/, (m) => { filters.half = m[1] === '1st' ? 1 : 2; });
+  on(/\b(1st|2nd) half\b(?! of the (season|year))/, (m) => { if (!/half of the (season|year)/.test(t)) filters.half = m[1] === '1st' ? 1 : 2; });
   on(/\b(after (the )?half ?time|after the (half|break)|coming out of (the )?half ?time)\b/, () => { filters.half = 2; });
   on(/\b(before (the )?half ?time|before the half)\b/, () => { filters.half = 1; });
   // "in the 4th" alone is the quarter ("4th and 2", "4th down" are not).

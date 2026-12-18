@@ -21,3 +21,9 @@ done here with the before/after pass rate. Rules for every run: see "Rules" at t
 - Every number in an answer must come from code over real data. Honest "I can't" beats a plausible wrong number.
 - Keep files under ~400 lines; bump the cache name in `sw.js` and add new files to its SHELL; add a short section to PROGRESS.md.
 - Add the questions that failed (and now pass) to `tests/questions.json` when the small test data has the players involved.
+
+
+## 2026-12-18 tough round (fuzz3.mjs, 1,200 questions)
+- Families: trend, formula, college, messy wording, head-to-head, why-with-condition, kitchen-sink.
+- First run 84.1% → 99.9%. Regression lock (golden.mjs) held 5,736/5,736 readings unchanged; golden set now includes the fuzz3 questions.
+- Remaining: genuinely ambiguous surnames (Willis, Ward, Murphy, Hughes, Jones).

@@ -30,6 +30,22 @@ const byRole = (spec, q) => (q.role === 'passer' && spec.den?.[0]?.id === 'int'
 const COLLEGE_MISSING = ['snaps', 'penyds', 'puntyds', 'pryds', 'kryds', 'xpm', 'air', 'yac', 'salary'];
 
 export async function customAnswer(q, env) {
+  // A made-up stat over a breakdown ("yards per target month by month"): the same stat once per column.
+  if (q.compare?.by === 'split' && q.compare.values?.length && q.mode !== 'leaders') {
+    const parts = [];
+    for (const v of q.compare.values) {
+      const a = await customAnswer({ ...q, compare: null, filters: { ...q.filters, ...v.filters } }, env);
+      parts.push({ label: v.label, a });
+    }
+    const shown = parts.filter((p) => !p.a.empty);
+    if (!shown.length) return parts[0].a;
+    const num = (a) => (String(a.headline).match(/\b(?:is|was|are) (-?\d[\d,]*\.?\d*%?)/) || String(a.headline).match(/(-?\d[\d,]*\.\d+%?)/) || [])[1] || '—';
+    return {
+      headline: `${shown[0].a.headline.split(/ is | in /)[0]}, ${q.compare.title || 'by split'}: ${shown.map((p) => `${p.label} ${num(p.a)}`).join(', ')}.`,
+      table: { head: ['', 'Value', 'Worked out'], rows: parts.map((p) => [p.label, p.a.empty ? '—' : num(p.a), p.a.empty ? 'no plays' : (p.a.line || '').slice(0, 60)]) },
+      notes: parts.find((p) => !p.a.empty)?.a.notes || [], plays: [],
+    };
+  }
   const { store, meta, season, college } = env;
   if (meta.noData) return none('Custom stats need the stats files, which aren’t built yet.');
   if (q.spec.error) return none(q.spec.error);

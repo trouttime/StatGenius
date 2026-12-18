@@ -113,7 +113,10 @@ export function makeEntities(players, collegeNames = null) {
     .sort((x, y) => y.word.length - x.word.length);
   const maps = { full: new Map(), last: new Map(), first: new Map() };
   const push = (map, key, p) => { if (key) (map.get(key) || map.set(key, []).get(key)).push(p); };
+  // Box-score team rows that slipped into college data as "players" ("TEAM", "Indiana") are not people.
+  const person = (p) => !(String(p.id).startsWith('c-') && ((String(p.name).match(/[A-Za-z]{2,}/g) || []).length < 2 || /\bteam\b|^\W|recovered|marks\./i.test(p.name)));
   for (const p of players) {
+    if (!person(p)) continue;
     push(maps.full, nameKey(p.name), p);
     push(maps.last, nameKey(p.lname), p);
     push(maps.first, nameKey(p.first), p);

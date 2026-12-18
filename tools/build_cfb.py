@@ -41,6 +41,9 @@ def person(r, key, suffix=""):
     num = clean(r.get(f"{key}_player_id{suffix}"))
     if not name:
         return None
+    # Box-score rows like "TEAM", "- Team" or a school name carry no athlete id and are not people.
+    if num in (None, "") and (len(re.findall(r"[A-Za-z]{2,}", name)) < 2 or re.search(r"\bteam\b|^\W|recovered|marks\.", name, re.I)):
+        return None
     pid = f"c{int(float(num))}" if num not in (None, "") else "c-" + re.sub(r"[^a-z]+", "-", name.lower()).strip("-")
     return pid, name.strip()
 

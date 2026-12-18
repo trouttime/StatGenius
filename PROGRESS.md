@@ -253,3 +253,9 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Names: "least" (Yeast), "prime" (Price), "recorded", "straight", "held", "wins" and others no longer match players; "in prime time" is the broadcast window, not Deion Sanders; "had an interception" only leans toward a defensive back, so Lamar Jackson is the quarterback.
 - Still open: team points inside games (by quarter); defenders by down or score; "has Goff gone without an interception in his last 5 games" (a yes/no over a span) is read as a plain total; same-surname defenders ("Miller had a sack" can pick Ventrell Miller over Von Miller).
 - Style 3 (trends) is still marked in progress: an earlier run claimed it and stopped without pushing. Its unfinished work was set aside unpushed.
+
+## 2026-12-18 — Tough 1,200 round + regression lock
+- New `tools/dev/fuzz3.mjs` (7 tough families) and `tools/dev/golden.mjs` (records how every past question is read; `check` fails on any change).
+- Why-with-condition reasoning ("why do the Lions run better on 3rd and long", "why does Hill struggle in night games"): compares the condition with all other plays, checks the premise, names what drives the gap.
+- Made-up stats over splits (month by month, first vs second half of season); week ranges (since/after/through week N); short forms (dec, qtr, redzone, in cold); one-score per-game stats; college team rows no longer read as players.
+- Results: fuzz3 84.1% → 99.9%; all older suites ≥99.5%; golden 0 changed readings.
