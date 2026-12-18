@@ -5,7 +5,7 @@
 import { LISTS } from './alltime.js';
 
 const LEAGUE = { N: 'NFL', F: 'AFL', A: 'AAFC' };
-const SEASON_KEY = { passing_yards: 'pyds', passing_touchdowns: 'ptd', rushing_yards: 'ryds', rushing_touchdowns: 'rtd', receiving_yards: 'recyds', receptions: 'rec', receiving_touchdowns: 'rectd', sacks: 'sk', interceptions: 'dint' };
+export const SEASON_KEY = { passing_yards: 'pyds', passing_touchdowns: 'ptd', rushing_yards: 'ryds', rushing_touchdowns: 'rtd', receiving_yards: 'recyds', receptions: 'rec', receiving_touchdowns: 'rectd', sacks: 'sk', interceptions: 'dint' };
 const STAT_WORDS = '(yards?|yds|touchdowns?|tds?|receptions?|catches|passes|sacks?|interceptions?|picks|points)';
 const LEAD = /\b(led|lead|leads|leader|leaders|leading|won|champion|tops?|topped|best|most)\b/;
 const THRESH = /\b(last time|(first|1st) (player|person|one|guy|quarterback|qb|running back|rb|receiver|wr|back)?|since when|who last|has anyone|anyone|has any(one|body)|ever|how many (times|seasons|years))\b/;
@@ -13,7 +13,7 @@ const RECORD = /\b(single[- ]season|in a (single )?season|one season|season reco
 
 const LABEL = Object.fromEntries(LISTS.map(([k, , l]) => [k, l]));
 // Which season stat a question is about, from the direction word (pass, run, catch) and what is counted.
-function statOf(t) {
+export function statOf(t) {
   const td = /\b(touchdowns?|tds?)\b/.test(t);
   const pass = /\b(pass(ing|es|ed)?|thr(ew|ow|own|ows)|passers?|quarterbacks?|qbs?)\b/.test(t);
   const rush = /\b(rush(ing|ed|es|ers?)?|ran|run(ning)?|backs?|rbs?)\b/.test(t);
@@ -55,7 +55,7 @@ const key = (s) => s.toLowerCase().replace(/[^a-z]/g, '');
 const fmt = (n) => n.toLocaleString('en-US');
 
 // Every season's leaders for one stat, with the current season worked out from the season file when the list stops short.
-async function rowsFor(stat, { store, meta }) {
+export async function rowsFor(stat, { store, meta }) {
   const file = await store.file('history/annual').catch(() => null);
   if (!file?.lists?.[stat]) return null;
   const rows = Object.entries(file.lists[stat]).flatMap(([lg, raw]) => parse(raw, lg));
@@ -76,7 +76,7 @@ async function rowsFor(stat, { store, meta }) {
 }
 
 const who = (r) => `${r.name} (${r.team}${r.lg !== 'N' ? `, ${LEAGUE[r.lg]}` : ''})`;
-const isMax = (rows, r) => rows.filter((x) => x.season === r.season && x.lg === r.lg).every((x) => x.value <= r.value);
+export const isMax = (rows, r) => rows.filter((x) => x.season === r.season && x.lg === r.lg).every((x) => x.value <= r.value);
 
 export async function seasonRecAnswer(q, env) {
   const { mode: kind, stat, label, year, n } = q.smart;

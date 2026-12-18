@@ -8,6 +8,7 @@ import { COMEBACK, comebackAnswer } from './comeback.js';
 import { historyFor } from './history.js';
 import { readAllTime, allTimeAnswer } from './alltime.js';
 import { readSeasonRec, seasonRecAnswer } from './seasonrec.js';
+import { readContext, contextAnswer } from './seasonctx.js';
 import { readPair, pairAnswer } from './pair.js';
 import { SACK_RATE, sackRateAnswer } from './rates.js';
 import { readRecordWhen, recordWhenAnswer } from './recordwhen.js';
@@ -79,6 +80,8 @@ const STARTER = /\b(starting|starter|starts?)\b.*\b(quarterback|qb|running back|
 export function detectSmart(t, { first, second, teams, text }) {
   const pair = readPair(text || t, first, second);
   if (pair) return pair;
+  const ctx = readContext(t, { first, teams, text: text || t });
+  if (ctx) return ctx;
   const seasonRec = readSeasonRec(t, { teams, first });
   if (seasonRec) return { kind: 'seasonRec', ...seasonRec, said: t };
   const alltime = readAllTime(t, { first, teams });
@@ -255,6 +258,7 @@ export async function smartAnswer(q, env) {
   if (q.smart.kind === 'streak') return streakAnswer(q, env);
   if (q.smart.kind === 'margin') return marginAnswer(q, env);
   if (q.smart.kind === 'pair') return pairAnswer(q, env);
+  if (q.smart.kind === 'context') return contextAnswer(q, env);
   if (q.smart.kind === 'seasonRec') return seasonRecAnswer(q, env);
   if (q.smart.kind === 'allTime') return allTimeAnswer(q, env);
   if (q.smart.kind === 'sackRate') return sackRateAnswer(q, env);

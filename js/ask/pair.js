@@ -7,7 +7,7 @@ const PAIR = /\b(thr(ow|ew|own|ows)|target(s|ed)?|pass(es|ed)? to|connect\w*|com
 export function readPair(text, first, second) {
   if (!first || !second) return null;
   const a = first.player, b = second.player;
-  if (!PAIR.test(text)) return null;
+  if (!PAIR.test(text) || /\b(since|first|1st|rare|compare\w*)\b/.test(text)) return null;
   // Which one throws: the quarterback, or whoever is listed first when neither is.
   const qb = [a, b].find((p) => (p.pos || p.position) === 'QB');
   const rec = qb ? (qb === a ? b : a) : null;

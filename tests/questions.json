@@ -1500,5 +1500,29 @@
   "expect": {
    "intent": "custom"
   }
+ },
+ {
+  "q": "is Gibbs the first to rush for 1800 yards since 1965",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "how does Gibbs rushing yards compare to the league leader",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "has any Lion rushed for more yards in a season than Gibbs",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "Goff touchdown passes compared to the Lions record",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]
