@@ -41,7 +41,9 @@ export function detectTeam(t, { players, teams, season }) {
   const metric = METRICS.find((x) => x.re.test(t) && (!x.needs || x.needs.test(t)));
   if (!metric) return null;
   // What's left after the stat's own words must not turn it into a different stat or a situation.
-  const rest = t.replace(metric.re, ' ').replace(metric.id === 'goforit' ? /\b(on )?4th downs?\b/ : /$^/, ' ');
+  const DIFF = /\b(minus|differential|net|gap|vs|versus|compared (to|with)|against)\.? (their |the |our )?(opponents?|opposition|opponent s)\b/;
+  const diff = DIFF.test(t) && !metric.noSide;
+  const rest = t.replace(metric.re, ' ').replace(DIFF, ' ').replace(metric.id === 'goforit' ? /\b(on )?4th downs?\b/ : /$^/, ' ');
   if (/\b(per|divided|plus|minus|times|multiplied)\b/.test(rest.replace(/\b(per|a) (game|play)\b/g, ' '))) return null;
   if (!metric.only && /\b(who|whos|leaders?|leads?|player|receiver|back|qb|quarterback)\b/.test(t) && !/\b(which|what) teams?\b/.test(t)) return null;
   const { filters } = parseFilters(rest, { season, runContext: false });
@@ -51,5 +53,6 @@ export function detectTeam(t, { players, teams, season }) {
   let side = DEFENSE.test(t) ? 'defense' : 'offense';
   if (metric.id === 'sacked') side = /\b(allow\w*|taken|given up|gave up|gives? up|offense|offensive)\b/.test(t) ? 'offense' : 'defense';
   const kind = RANK.test(t) || /\b(who|whos)\b/.test(t) || (teams === 0 && /\b(most|fewest|highest|lowest)\b/.test(t)) ? 'rank' : 'value';
+  if (diff && teams <= 1) return { kind: 'diff', metric: metric.id, side: 'offense' };
   return { kind, metric: metric.id, side, versus: teams > 1 && /\b(compar\w*|or|and)\b/.test(t) };
 }

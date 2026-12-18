@@ -70,6 +70,19 @@ export async function teamAnswer(q, env) {
   if (kind === 'quarters') return quarters(data, me, when, q.said || '');
   if (kind === 'sheet') return sheet(data, me, versus, side, when);
 
+  if (kind === 'diff') {
+    const m = byId[q.team.metric];
+    const mine = table(data, m, 'offense', [me]).find((x) => x.code === me);
+    const theirs = table(data, m, 'defense', [me]).find((x) => x.code === me);
+    if (!mine || !theirs) return none(`I don’t have ${m.label} for ${theTeam(me, false)} ${when}.`);
+    const gap = mine.v - theirs.v;
+    const shown = m.show(Math.abs(gap));
+    const unit = /rate|percent|%/.test(m.label) ? ' percentage points' : '';
+    return {
+      headline: `${owner(cap(theTeam(me, false)))} ${m.label} ${when} is ${m.show(mine.v)}, against ${m.show(theirs.v)} for their opponents: ${gap === 0 ? 'no gap' : `${gap > 0 ? '+' : '−'}${shown.replace('%', '')}${unit}`}.`,
+      line: `Offense ${mine.work} · opponents ${theirs.work}`, notes: ['Opponents’ number is what other teams did in the same games.'], plays: [],
+    };
+  }
   let metric = byId[q.team.metric];
   if (metric.nfl && env.college) return none(`College data doesn’t record ${metric.label.replace(' per game', '')}.`);
   const include = [me, versus].filter(Boolean);

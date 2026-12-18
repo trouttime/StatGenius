@@ -1590,5 +1590,17 @@
   "expect": {
    "intent": "smart"
   }
+ },
+ {
+  "q": "Lions third down conversion rate minus opponents",
+  "expect": {
+   "intent": "team"
+  }
+ },
+ {
+  "q": "who has the most receiving yards after the catch in the NFL",
+  "expect": {
+   "intent": "fact"
+  }
  }
 ]

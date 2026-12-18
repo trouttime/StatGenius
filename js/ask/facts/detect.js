@@ -33,6 +33,7 @@ const first = (list, t) => list.find(([, re]) => re.test(t))?.[0] || null;
 export function detectFact(t, { subject, role }) {
   const player = subject?.kind === 'player';
   if (/\b(fantasy|odds|betting|spread|over under|parlay|moneyline)\b/.test(t)) return { topic: 'none', what: 'fantasy or betting' };
+  if (/\b(most|leads?|leaders?|who has|best|top)\b.*\b(yards after (the )?catch|after the catch|yac)\b/.test(t) && !player) return { topic: 'none', what: 'yards after the catch leaders', message: 'I can’t rank the league in yards after the catch. That needs every catch in the league, and I only hold the totals. I can give one player’s yards after the catch per completion, like “St. Brown yac”.' };
   if (/\b(injur\w*|hurt|healthy|questionable|doubtful|ruled out|injury report)\b|\bwhos out\b/.test(t)
     || (player && /\bis (playing|out|active)\b|\b(playing|play) (this week|sunday|tonight|today)\b/.test(t))) return { topic: 'injury' };
   if (/\b(salary|salaries|contracts?|paid|cap hit|highest paid|guaranteed money)\b|\b(how much|what)\b.*\b(make|makes|money|earn\w*)\b/.test(t)) return { topic: 'salary' };
