@@ -3,9 +3,9 @@
 // Every sentence comes from a number computed here; the biggest gaps lead.
 import { teamName } from './describe.js';
 
-const WHY = /\b(why|how come|what s wrong|whats wrong|what wrong|what is wrong|how (good|bad|well|effective|efficient|dangerous) (is|are|has|have|was|were)|what s going on|whats going on|what happened|explain|analy[sz]e|diagnos\w*|break( it)? down|how (is|are|has|have|s) ?.{0,30} (doing|playing|looking|been|performing)|struggl\w*|suck\w*|so bad|so good|bad|terrible|awful|dominat\w*|on fire|cooking|rolling|working|clicking|problem|issues?|stalling|stalled|can t (move|stop|run|pass|score)|cant (move|stop|run|pass|score)|keep (punting|stalling))\b/;
-const NEG = /\b(suck\w*|wrong|bad|terrible|awful|struggl\w*|wrong|problem|issues?|stall\w*|can t|cant|not working|isn t working|isnt working|keep punting|so bad|worse|poor|slow)\b/;
-const POS = /\b(good|great|dominat\w*|on fire|cooking|rolling|clicking|so good|better|elite|hot)\b/;
+const WHY = /\b(why|how come|(biggest|main|greatest|real) (weakness|weaknesses|strength|strengths|problem|problems|issue|flaw|concern|edge)|what s wrong|whats wrong|what wrong|what is wrong|how (good|bad|well|effective|efficient|dangerous) (is|are|has|have|was|were)|what s going on|whats going on|what happened|explain|analy[sz]e|diagnos\w*|break( it)? down|how (is|are|has|have|s) ?.{0,30} (doing|playing|looking|been|performing)|struggl\w*|suck\w*|so bad|so good|bad|terrible|awful|dominat\w*|on fire|cooking|rolling|working|clicking|problem|issues?|stalling|stalled|can t (move|stop|run|pass|score)|cant (move|stop|run|pass|score)|keep (punting|stalling))\b/;
+const NEG = /\b(weakness\w*|problems?|flaw|concern|suck\w*|wrong|bad|terrible|awful|struggl\w*|wrong|problem|issues?|stall\w*|can t|cant|not working|isn t working|isnt working|keep punting|so bad|worse|poor|slow)\b/;
+const POS = /\b(strengths?|edge|good|great|dominat\w*|on fire|cooking|rolling|clicking|so good|better|elite|hot)\b/;
 
 export function detectAnalysis(t) {
   if (!WHY.test(t)) return null;

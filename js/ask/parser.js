@@ -5,6 +5,7 @@ import { detectFact } from './facts/detect.js';
 import { detectGame } from './gamebook.js';
 import { readAfter } from './after.js';
 import { detectAnalysis } from './analyze.js';
+import { detectBrain } from './brain.js';
 import { parseExpression } from './custom/parse.js';
 import { detectTeam } from './team/detect.js';
 import { detectSmart, missingData } from './smart.js';
@@ -120,6 +121,24 @@ export function parseQuestion(question, ctx) {
   // Things the data can't show are said plainly; streaks, "games with N+" and "who starts" have their own answers.
   const gap = missingData(t);
   if (gap) return { ...q, intent: 'fact', topic: 'none', what: gap.what, message: `I can’t do ${gap.what}. ${gap.note}`, scope: { kind: 'season', season: ctx.season }, filters: {}, hasStatWords: true };
+  // Reasoning questions: what changed, what makes him good, why they lost, find me something wild.
+  const brain = after || detectGame(t) ? null : detectBrain(t, { two: !!second });
+  if (brain && (teams.length || first || /\b(offense|defense|defence|we|us|our|they|them|lions?)\b/.test(t) || ['result', 'clutch', 'tendencies'].includes(brain.kind))) {
+    const bf = parseFilters(tMain, { season: ctx.season, runContext });
+    delete bf.filters.scoreState; // "when leading" is part of the question here, not a filter, for tendencies
+    // The thing being explained is not a filter: "why so many big plays" looks at all plays, not only big ones.
+    for (const k2 of ['explosive', 'touchdown', 'firstDown', 'success', 'interception', 'sack', 'complete', 'fumble', 'turnover', 'isHome', 'home', 'away', 'roof', 'shotgun', 'half']) if (brain.kind === 'splitwhy' || ['explosive', 'touchdown', 'firstDown', 'success', 'interception', 'sack', 'complete', 'fumble', 'turnover'].includes(k2)) delete bf.filters[k2];
+    if (/\b(run(ning)? game|ground game|rushing attack|run offense)\b/.test(t)) bf.filters.playType = 'run';
+    if (/\b(pass(ing)? game|passing attack|air attack)\b/.test(t)) bf.filters.playType = 'pass';
+    const filters = brain.kind === 'tendencies' ? bf.filters : { ...bf.filters, ...(after?.filter ? { after: after.filter } : {}) };
+    if (!['tendencies', 'splitwhy'].includes(brain.kind) && /\b(when|while) (leading|trailing)\b/.test(t)) Object.assign(filters, { scoreState: /\bleading\b/.test(t) ? 'leading' : 'trailing' });
+    const usePlayer = first && (!teams.length || brain.kind === 'withWithout' || brain.kind === 'versus');
+    const out = { ...q, intent: 'brain', brain, filters, subject: usePlayer && brain.kind !== 'withWithout' ? playerSubject(first.player) : teamSubject(teams[0]?.code || (first ? first.player.team : ctx.followed)),
+      scope: { kind: 'season', season: ctx.season }, compare: null, hasStatWords: true, confidence: 0.9 };
+    if (brain.kind === 'versus' && second) out.other = playerSubject(second.player);
+    if (brain.kind === 'withWithout' && first) { out.withPlayer = playerSubject(first.player); out.withTeam = teams[0]?.code || first.player.team; }
+    return out;
+  }
   // Open questions ("why is the offense sucking", "how good has Gibbs been"): measure and explain.
   const an = after || detectGame(t) ? null : detectAnalysis(t);
   if (an && (teams.length || first || /\b(offense|defense|defence|we|us|our|they|them)\b/.test(t))) {
@@ -131,9 +150,10 @@ export function parseQuestion(question, ctx) {
   if (smart) {
     const f = parseFilters(t, { season: ctx.season, runContext: false });
     const gameFilters = ['opponent', 'home', 'week', 'holiday', 'stadium', 'roof', 'surface', 'tempMax', 'tempMin', 'windMin', 'month', 'primetime', 'division', 'playoffs', 'afterBye', 'afterLoss', 'afterWin', 'marginWin', 'marginLoss', 'weekday'];
-    Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => gameFilters.includes(k))));
+    // Pair and target questions work play by play, so situations (3rd down, red zone, trailing) apply too.
+    Object.assign(q.filters, Object.fromEntries(Object.entries(f.filters).filter(([k]) => smart.kind === 'pair' || gameFilters.includes(k))));
     if (['streak', 'starter', 'margin', 'overview', 'comeback', 'sackRate', 'franchise'].includes(smart.kind)) q.subject ||= teamSubject(teams[0]?.code || ctx.followed);
-    return { ...q, intent: 'smart', smart, scope: f.scope, explicitScope: !!f.scope, words: { role: null, defense: false }, hasStatWords: true, compare: null };
+    return { ...q, intent: 'smart', smart, scope: f.scope || (smart.kind === 'pair' ? { kind: 'season', season: ctx.season } : f.scope), explicitScope: !!f.scope, words: { role: null, defense: false }, hasStatWords: true, compare: null };
   }
 
   // Whole-team numbers: conversions, red zone, ranks, stat sheets and side-by-sides.

@@ -2050,5 +2050,65 @@
   "expect": {
    "intent": "stat"
   }
+ },
+ {
+  "q": "what makes gibbs so good",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "when is goff at his best",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "find me something crazy about amon-ra st brown",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "surprise me with a lions stat",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "why is gibbs's yards per carry down",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "why did the lions lose",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "what changed for laporta",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "what leads to lions big plays",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "when does the lions defense struggle",
+  "expect": {
+   "intent": "brain"
+  }
+ },
+ {
+  "q": "why is goff worse lately",
+  "expect": {
+   "intent": "brain"
+  }
  }
 ]

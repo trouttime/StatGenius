@@ -4,7 +4,7 @@ import { filtersPhrase, scopePhrase, plural } from './describe.js';
 
 const PAIR = /\b(thr(ow|ew|own|ows)|target(s|ed)?|pass(es|ed)? to|connect\w*|complet\w+|caught from|catch\w* from|combo|chemistry|to)\b/;
 
-const TOP = /\b(throw(ing|s|n)? to (the )?most|(favorite|favourite|top|main|go to|number one|no 1) (target|receiver|guy)|who (is|does|has) (he|\w+) (throw|thrown|target)\w* (to )?(the )?most|who (is )?(\w+ )?(throwing|targeting) (to )?(the )?most)\b/;
+const TOP = /\b((favorite|favourite|go-?to|top|main|preferred)( (target|receiver|guy|option|weapon))?\b(?=.{0,10}\b(on|in|when|today|this|$))|throw(ing|s|n)? to (the )?most|(favorite|favourite|top|main|go to|number one|no 1) (target|receiver|guy)|who (is|does|has) (he|\w+) (throw|thrown|target)\w* (to )?(the )?most|who (is )?(\w+ )?(throwing|targeting) (to )?(the )?most)\b/;
 export function readPair(text, first, second) {
   if (first && !second && TOP.test(text) && (first.player.pos || first.player.position) === 'QB') return { kind: 'pair', passer: { id: first.player.id, name: first.player.name }, receiver: null };
   if (!first || !second) return null;
@@ -30,6 +30,8 @@ export async function pairAnswer(q, env) {
     if (live) { pool = live.plays; scope = { kind: 'game', gameId: live.gameId }; ctx.gameLabel = live.state === 'in' ? 'today' : `in ${live.label}`; }
     else { const last = plays.filter((p) => p.passer?.id === passer.id).at(-1); scope = { kind: 'game', gameId: last?.gameId }; ctx.gameLabel = last ? `in Week ${last.week} of ${last.season}` : 'in his last game'; }
   }
+  // "Which Lions receiver is Goff's favorite": the team named is his own, not an opponent.
+  if (q.filters?.opponent && pool.some((p) => p.passer?.id === passer.id && p.offense === q.filters.opponent)) { q = { ...q, filters: { ...q.filters } }; delete q.filters.opponent; }
   if (!receiver) return topTargets(q, passer, pool, scope, ctx);
   const base = pool.filter((p) => p.passer?.id === passer.id && p.receiver?.id === receiver.id && p.playType === 'pass');
   const list = applyFilters(applyScope(base, scope, ctx), q.filters, 'passer');
