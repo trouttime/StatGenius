@@ -56,6 +56,7 @@ def build_history(out, cache):
     seed = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "seed", "alltime_leaders.json")
     os.makedirs(f"{out}/history", exist_ok=True)
     shutil.copy(seed, f"{out}/history/leaders.json")
+    shutil.copy(seed.replace("alltime_leaders", "annual_leaders"), f"{out}/history/annual.json")
     print("history", len(rows), "games", flush=True)
 
 

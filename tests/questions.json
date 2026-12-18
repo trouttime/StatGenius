@@ -1434,5 +1434,41 @@
   "expect": {
    "intent": "stat"
   }
+ },
+ {
+  "q": "who led the nfl in rushing in 1977",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "how many times did Jim Brown lead the league in rushing",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "when was the last time someone ran for 2000 yards in a season",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "single season record for sacks",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "last time a Lion led the league in rushing",
+  "expect": {
+   "intent": "smart"
+  }
+ },
+ {
+  "q": "league leaders in 1984",
+  "expect": {
+   "intent": "smart"
+  }
  }
 ]

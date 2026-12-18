@@ -2,7 +2,7 @@
 // come from a separate list of career leaders (seed/alltime_leaders.json, copied to data/history/leaders.json).
 import { plural } from './describe.js';
 
-const LISTS = [
+export const LISTS = [
   ['passing_touchdowns', /\b(pass(ing)? (touchdowns?|tds?)|touchdown passes|td passes|tds? thrown|touchdowns? thrown)\b/, 'passing touchdowns'],
   ['passing_completions', /\b(completions?|completed passes)\b/, 'passing completions'],
   ['passing_yards', /\b(pass(ing)? (yards?|yardage|leaders?)|yards? (passing|thrown)|quarterbacks?|qbs?|passers?)\b/, 'passing yards'],
@@ -57,7 +57,9 @@ export async function allTimeAnswer(q, { store, player, meta }) {
     if (i < 0) {
       const log = LOG_KEY[stat] ? await store.file(`log/${want.id}`).catch(() => null) : null;
       const total = log ? log.reduce((a, r) => a + (r[2]?.[LOG_KEY[stat]] || 0), 0) : null;
-      const own = total != null ? ` He has ${fmt(total)} since ${meta.manifest.seasons[0]}.` : '';
+      const old = LOG_KEY[stat] ? await store.file('history/seasons').catch(() => null) : null;
+      const before = old ? old.rows.filter((r) => r[0] === want.id).reduce((a, r) => a + (r[5]?.[LOG_KEY[stat]] || 0), 0) : 0;
+      const own = total != null ? ` He has ${fmt(total + before)} since ${before ? 1999 : meta.manifest.seasons[0]}.` : '';
       return { headline: `${want.name} isn’t in the top ${rows.length} career leaders in ${word}; the list stops at ${fmt(rows.at(-1).value)}.${own}`, notes: [note], plays: [], empty: true };
     }
     const near = rows.slice(Math.max(0, i - 2), i + 3);

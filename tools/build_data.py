@@ -12,6 +12,7 @@ import build_team
 import build_defense
 from build_cfb import build_cfb
 from build_history import build_history
+from build_history_players import build_history_players
 
 FIRST_SEASON = 2010
 GAMES = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"
@@ -215,6 +216,7 @@ def main():
         write(f"{a.out}/players/{pid}.json", shard(list_))
     write(f"{a.out}/meta/games.json", games_file(a.cache, seasons))
     build_history(a.out, a.cache)
+    build_history_players(a.out, a.cache)
     # Recent involvement ranks players who share a name.
     volume = {pid: sum(1 for e in list_ if e[0] >= done[-1] - 1) for pid, list_ in by_player.items()}
     players = players_file(a.cache, done, set(by_player), volume)
