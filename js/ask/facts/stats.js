@@ -108,7 +108,7 @@ export function playerLogAnswer(q, player, log, games, ctx) {
     const g = rows.window[rows.window.length - 1].g;
     const label = rows.window.length === 1 ? `the last game (Week ${g.week})` : `the last ${rows.window.length} games`;
     const askedYesNo = /^\s*(did|does|do|has|have|had|was|were)\b/.test(q.said || '');
-    return { headline: `${askedYesNo ? 'No. ' : ''}${player.name} has no recorded stats in ${label}.`, notes: ['He may not have played, or nothing was credited to him.'], plays: [] };
+    return { headline: `${askedYesNo ? 'No. ' : ''}${player.name} has no recorded stats in ${label}.`, notes: ['He may not have played, or nothing was credited to him.'], plays: [], noStats: true };
   }
   if (!rows.length) return { headline: `I have no games for ${player.name} ${filtersPhrase(q.filters)} ${scopePhrase(q.scope, ctx)}.`.replace(/\s+/g, ' '), notes: [], plays: [], empty: true };
   const stats = rows.map((r) => r.stats);

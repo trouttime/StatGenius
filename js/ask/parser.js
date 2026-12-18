@@ -79,6 +79,18 @@ export function parseQuestion(question, ctx) {
   if (first) {
     q.subject = playerSubject(first.player);
     q.alternatives = first.alternatives.map(playerSubject);
+    // Two players compared play comparable positions: "Egbuka vs Fields" is the receiver Fields, not the quarterback.
+    const group = (pos) => (pos === 'QB' ? 'QB' : ['RB', 'FB'].includes(pos) ? 'RB' : ['WR', 'TE'].includes(pos) ? 'REC' : 'DEF');
+    if (second) {
+      const fix = (one, other) => {
+        if (group(one.player.pos) === group(other.player.pos)) return;
+        const alt = (one.alternatives || []).find((p) => group(p.pos) === group(other.player.pos));
+        if (alt && (one.ambiguous || !one.phrase.includes(' '))) { one.alternatives = [one.player, ...one.alternatives.filter((p) => p !== alt)]; one.player = alt; }
+      };
+      fix(second, first); fix(first, second);
+      q.subject = playerSubject(first.player);
+      q.alternatives = first.alternatives.map(playerSubject);
+    }
     if (first.ambiguous) q.confidence = 0.5;
     if (first.typo) q.confidence = Math.min(q.confidence, 0.7);
     if (second) q.compare = { by: 'subject', subject: playerSubject(second.player) };
@@ -169,7 +181,7 @@ export function parseQuestion(question, ctx) {
   if (spec && !isBuiltIn(spec, q, t)) return custom(q, spec, t, { ctx, first, teams, ours });
 
   // Biography questions need no filters.
-  const fact = detectFact(tMain, { subject: q.subject, role: first ? posRole(first.player.pos) : null });
+  const fact = detectFact(tMain, { subject: q.subject, role: first ? posRole(first.player.pos) : null, twoPlayers: !!second });
   const bio = BIO.find(([, re]) => re.test(t));
   // A question like “where did Hutch go to school” is about the person, even though he’s a defender.
   const personal = !fact || fact.stat === 'defense' || (fact.topic === 'rank' && !fact.stat);

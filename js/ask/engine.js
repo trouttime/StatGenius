@@ -125,7 +125,12 @@ export function makeAsk(env) {
 
   // College names need different grammar from NFL nicknames.
   async function run(q) {
-    const out = await compute(q);
+    let out = await compute(q);
+    // The game logs can trail the play-by-play by a week. A skill player with "no recorded stats" gets checked against the plays.
+    if (out?.noStats && q.subject?.kind === 'player' && ['passer', 'rusher', 'receiver'].includes(q.role)) {
+      const viaPlays = await compute({ ...q, intent: 'stat', topic: undefined, stat: undefined }).catch(() => null);
+      if (viaPlays && !viaPlays.empty) out = viaPlays;
+    }
     for (const k of ['headline', 'context']) if (out[k]) out[k] = schoolGrammar(out[k]);
     return out;
   }

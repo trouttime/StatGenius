@@ -6,6 +6,8 @@ const PAIR = /\b(thr(ow|ew|own|ows)|target(s|ed)?|pass(es|ed)? to|connect\w*|com
 
 const TOP = /\b((favorite|favourite|go-?to|top|main|preferred)( (target|receiver|guy|option|weapon))?\b(?=.{0,10}\b(on|in|when|today|this|$))|throw(ing|s|n)? to (the )?most|(favorite|favourite|top|main|go to|number one|no 1) (target|receiver|guy)|who (is|does|has) (he|\w+) (throw|thrown|target)\w* (to )?(the )?most|who (is )?(\w+ )?(throwing|targeting) (to )?(the )?most)\b/;
 export function readPair(text, first, second) {
+  // "Hurts or Darnold", "compare Egbuka and London": a comparison, not a passer and his receiver.
+  if (second && (/\b(vs|versus|or|compare[ds]?|comparison|better|than|who was|who is)\b/.test(text) || (first.player.pos === second.player.pos && first.player.pos === 'QB'))) return null;
   if (first && !second && TOP.test(text) && (first.player.pos || first.player.position) === 'QB') return { kind: 'pair', passer: { id: first.player.id, name: first.player.name }, receiver: null };
   if (!first || !second) return null;
   const a = first.player, b = second.player;

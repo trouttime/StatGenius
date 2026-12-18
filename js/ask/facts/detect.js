@@ -30,7 +30,7 @@ const LEADER = /\b(who|whos|which)\b.*\b(most|leads?|leader|leading|top|best)\b|
 const first = (list, t) => list.find(([, re]) => re.test(t))?.[0] || null;
 
 // t: normalized question with names removed. Returns { topic, stat?, league?, leader? } or null.
-export function detectFact(t, { subject, role }) {
+export function detectFact(t, { subject, role, twoPlayers = false }) {
   const player = subject?.kind === 'player';
   if (/\b(score|scoreboard|who is winning|whos winning|who winning|who is leading the game|who is ahead|who is up|who won|are we winning)\b/.test(t) && !/\b(points?|touchdowns?|yards|scoring|first|last|average|per|most|best|season|career|since)\b/.test(t) && !player) return { topic: 'score', what: 'score' };
   if (/\b(fantasy|odds|betting|spread|over under|parlay|moneyline)\b/.test(t)) return { topic: 'none', what: 'fantasy or betting' };
@@ -57,7 +57,8 @@ export function detectFact(t, { subject, role }) {
   if (logStat) return { topic: 'log', stat: logStat, leader: LEADER.test(t) };
   if (role === 'defender') return { topic: 'log', stat: 'defense' };
 
-  if (!/\d/.test(t) && /\b(last (time|meeting|matchup|game)|last played)\b/.test(t) && !/\b(did|do|does|has|have|had)\b.*\b(yards|touchdowns?|catches|carries|sacks?|interceptions?|score[sd]?)\b/.test(t) && /\b(vs|versus|against|beat|play(ed)?|face[sd]?|meet|met)\b/.test(t)) return { topic: 'result' };
+  // "Vaki vs Pacheco last game" compares two players; only a team after "vs" asks for a game result.
+  if (!twoPlayers && !/\d/.test(t) && /\b(last (time|meeting|matchup|game)|last played)\b/.test(t) && !/\b(did|do|does|has|have|had)\b.*\b(yards|touchdowns?|catches|carries|sacks?|interceptions?|score[sd]?)\b/.test(t) && /\b(vs|versus|against|beat|play(ed)?|face[sd]?|meet|met)\b/.test(t)) return { topic: 'result' };
   if (/\b(did .*(win|lose|beat)|who won|final score|score of|what was the score|result)\b|\b(most recent (game|meeting|matchup))\b|\bwhen did .* last (play|face|meet)\b|\bhow did .* (do|fare|play|go) (against|vs|versus)\b/.test(t)) return { topic: 'result' };
   if (/\b(history|series|head to head|h2h|all ?time)\b/.test(t) && !/\b(yards|touchdowns|catches|carries|rating)\b/.test(t)) return { topic: 'record' };
   if (/\b(record|wins|losses|how many games .*(won|lost))\b/.test(t)) return { topic: 'record' };

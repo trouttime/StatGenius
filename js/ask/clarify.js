@@ -9,7 +9,8 @@ const LABEL = (k, v) => filtersPhrase({ [k]: v }).trim() || k;
 const start = (p) => p.rookie || p.dyear || (p.last ? p.last - 18 : 0);
 const fits = (p, y) => !!p && (!p.last || p.last >= y) && start(p) <= y;
 export function fitYear(q, players = []) {
-  const y = q.scope?.kind === 'season' ? q.scope.season : q.scope?.kind === 'seasons' ? q.scope.from : null;
+  // Only a single past season pins down who is meant; "since 2024" just needs the career to overlap.
+  const y = q.scope?.kind === 'season' ? q.scope.season : null;
   if (!y || q.subject?.kind !== 'player' || !players.length) return q;
   const rec = (id) => players.find((p) => p.id === id);
   if (fits(rec(q.subject.id), y)) return q;

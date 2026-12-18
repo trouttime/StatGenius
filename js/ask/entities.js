@@ -58,7 +58,8 @@ function situationRewrite(t) {
     .replace(/\b(when|while|if) (the )?([a-z.'-]+( [a-z.'-]+)?) (are|is|were|was|re|s) (winning|leading|ahead|up)\b/g, 'when leading')
     .replace(/\bwhen trailing (by )?(\d+)/g, 'trailing by $2').replace(/\bwhen leading (by )?(\d+)/g, 'leading by $2');
 }
-function nicknames(t) { let out = t; for (const [re, to] of FAN_NAMES) out = out.replace(re, to); return out; }
+// C.J. → cj, the way names are keyed.
+function nicknames(t) { let out = t.replace(/\b([a-z])\. ?([a-z])\.(?=\s|$)/g, '$1$2'); for (const [re, to] of FAN_NAMES) out = out.replace(re, to); return out; }
 
 export function normalize(text) {
   return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(situationRewrite(nicknames(repair(String(text).toLowerCase())))))));
@@ -116,12 +117,17 @@ export function makeEntities(players, collegeNames = null) {
 
   // ctx: { followed: 'DET', season, liveIds: Set }
   function rank(list, ctx) {
-    const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 500 : 0)
-      + (p.last >= ctx.season ? 300 : p.last >= ctx.season - 1 ? 150 : 0) + Math.min(p.vol || 0, 2000) / 10;
+    // A stat word says which position is meant: "Wright rushing yards" is a running back, not the tight end.
+        const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 300 * Math.min(1, (p.vol || 0) / 60) : 0)
+      + (p.last >= ctx.season ? 300 : p.last >= ctx.season - 1 ? 150 : 0) + Math.min(p.vol || 0, 2000) / 4
+      + (ctx.posHint && ctx.posHint.includes(p.pos) ? 450 : 0);
     return list.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || b.p.last - a.p.last);
   }
 
-  function find(text, ctx) {
+  function find(text, ctx0) {
+    const posHint = /\b(rush\w*|carr(y|ies)|ypc|running backs?|rbs?)\b/.test(text) ? ['RB', 'FB'] : /\b(pass(ing|er|es)?|complet\w*|throw\w*|qbs?|quarterbacks?|passer rating)\b/.test(text) ? ['QB']
+      : /\b(receiv\w*|catch\w*|targets?|recept\w*)\b/.test(text) ? ['WR', 'TE', 'RB'] : /\b(sacks?|tackles?|pressures?|qb hits?)\b/.test(text) ? ['DE', 'DT', 'DL', 'LB', 'OLB', 'ILB', 'EDGE', 'NT'] : /\b(interceptions?|picks?|pass breakups?)\b/.test(text) && !/\bthr(ew|own|ows)\b/.test(text) ? ['CB', 'S', 'FS', 'SS', 'DB', 'LB'] : null;
+    const ctx = { ...ctx0, posHint };
     let rest = ` ${text} `;
     const found = { players: [], teams: [] };
     const take = (phrase) => { rest = rest.replace(` ${phrase} `, ' | '); };
@@ -150,9 +156,6 @@ export function makeEntities(players, collegeNames = null) {
       if (teamHit) for (const w of teamWords[team].split('|')) rest = rest.replace(` ${w} `, ' | ');
     }
 
-    for (const [nick, full] of Object.entries(NICKNAMES)) {
-      if (rest.includes(` ${nick} `) && maps.full.has(nameKey(full))) add(maps.full.get(nameKey(full)), nick);
-    }
     const scan = (size, map) => {
       for (;;) {
         const words = rest.trim().split(' ');
@@ -169,6 +172,10 @@ export function makeEntities(players, collegeNames = null) {
     };
     scan(3, maps.full);
     scan(2, maps.full);
+    // Nicknames after full names, so "Demetrius Knight" is never Montgomery's "Knight".
+    for (const [nick, full] of Object.entries(NICKNAMES)) {
+      if (rest.includes(` ${nick} `) && maps.full.has(nameKey(full))) add(maps.full.get(nameKey(full)), nick);
+    }
     scan(3, maps.last);
     scan(2, maps.last);
 
@@ -191,7 +198,7 @@ export function makeEntities(players, collegeNames = null) {
     }
 
     // Typos. Only when the question is about stats at all: "tell me a joke" is not about David Oke.
-    const statTalk = /\b(yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|stats?|rating|record|season|career|games?|plays?|quarter|half|down|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|how many|age|old|college|drafted|contract|salary|doing|playing|looking|performance|injur\w*|hurt|healthy|starter|starting|rank\w*|better|best|worst|vs|versus|against|touch\w*|snaps?|penalt\w+|bio|from|born|height|weight)\b/.test(text) || text.trim().split(' ').length <= 2;
+    const statTalk = /\b(so good|so bad|struggl\w*|best|worst|crazy|interesting|niche|makes|why|clutch|splits?|trends?|surprise|compare[ds]?|comparison|vs|versus|since|better|worse|numbers?|production|performance|stat ?line|line|box ?score|how did|how is|how was|what did|doing|did he|week \d+|yards?|touchdowns?|tds?|sacks?|tackles?|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|stats?|rating|record|season|career|games?|plays?|quarter|half|down|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|how many|age|old|college|drafted|contract|salary|doing|playing|looking|performance|injur\w*|hurt|healthy|starter|starting|rank\w*|better|best|worst|vs|versus|against|touch\w*|snaps?|penalt\w+|bio|from|born|height|weight)\b/.test(text) || text.trim().split(' ').length <= 2;
     if (!found.players.length && statTalk) {
       for (const w of rest.trim().split(' ')) {
         if (w === '|' || STOPWORDS.has(w) || w.length < 4 || /\d/.test(w) || PLAIN_WORD.test(w)) continue;

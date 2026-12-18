@@ -101,7 +101,13 @@ export function buildAnswer(q, data) {
     const show = (c) => (m === 'ypa' && q.role === 'receiver' ? fmt(val(c)) : metricValue(c.line, m));
     const [a, b] = columns;
     const label = m === 'ypa' && q.role === 'receiver' ? 'yards per target' : name;
+    // Two players and no particular stat asked ("Vaki vs Pacheco stats"): give each one's whole line.
+    const line = (c) => (q.role === 'passer' ? `${c.line.cmp ?? c.line.completions ?? '?'}/${c.line.att ?? c.line.n} for ${c.line.yards} yards, ${c.line.tds ?? 0} TD, ${c.line.ints ?? 0} INT`
+      : q.role === 'receiver' ? `${c.line.rec ?? c.line.completions ?? '?'} catches on ${c.line.targets ?? c.line.n} targets for ${c.line.yards} yards${c.line.tds ? `, ${c.line.tds} TD` : ''}`
+        : `${c.line.n} carries for ${c.line.yards} yards (${fmt(ratio(c.line.yards, c.line.n))} a carry)${c.line.tds ? `, ${c.line.tds} TD` : ''}`);
+    const whole = q.compare.by === 'subject' && !q.metric && val(a) != null && val(b) != null;
     const lead = val(a) == null || val(b) == null ? 'There is not enough to compare'
+      : whole ? join(`${when ? when.charAt(0).toUpperCase() + when.slice(1) : 'Head to head'}${filtersPhrase(q.filters) ? ` ${filtersPhrase(q.filters)}` : ''}: ${a.label} ${line(a)}; ${b.label} ${line(b)}`)
       : q.compare.by === 'split'
         ? join(`${possessive(q.subject)} ${label}`, filtersPhrase(q.filters), when, `is ${show(a)} ${low(a.label)} and ${show(b)} ${low(b.label)}`)
         : join(`${label[0].toUpperCase()}${label.slice(1)}`, filtersPhrase(q.filters), `${when}: ${a.label} ${show(a)}, ${b.label} ${show(b)}`);

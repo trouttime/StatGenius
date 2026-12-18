@@ -2110,5 +2110,47 @@
   "expect": {
    "intent": "brain"
   }
+ },
+ {
+  "q": "last game vaki vs pacheco stats",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "vaki pacheco last game",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "how did vaki and pacheco do last game",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "st brown vs laporta stats last game",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "compare kyle pitts and goedert since 2024",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "ward versus winston completion percentage since 2024",
+  "expect": {
+   "intent": "stat"
+  }
+ },
+ {
+  "q": "nabers numbers in week 12",
+  "expect": {
+   "intent": "stat"
+  }
  }
 ]
