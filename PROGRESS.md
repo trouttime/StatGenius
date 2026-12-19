@@ -268,3 +268,11 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - College players named in full win over an NFL player matching only the surname or only a misfit position (Joe Jackson rushing → the college back).
 - "and Trey McBride?" keeps the earlier conditions. "inside the 10 outdoors" is no longer an indoors-vs-outdoors split.
 - fuzz4 83.2% → 99.8%; golden set 7,140 → see tests/golden.json, 0 changed readings apart from 2 accepted fixes.
+
+## 2026-12-18 (c) — "Who is the Indiana punter" fix
+- Hayden asked for the IU punter and Ask couldn't give him. Three causes, all fixed:
+  - "IU" wasn't a school word, so "who is the IU punter" fell back to the followed team (Lions). Added `iu` to Indiana's words in `schools.js`.
+  - A bare "Indiana punter" / "Hoosiers punter" / "who punts for Indiana" was read as a team punt ranking ("Indiana has 50 punts, tied for 38th"). `facts/detect.js` now treats "punter"/"kicker" (or "who punts/kicks for") as asking for the person unless a metric word (average, yards, percent, long, rank...) is there.
+  - The answer now says who he is: "Billy Gowers is the punter for Indiana, with 50 punts in 2026."
+- College punters had no punt yards, so a player's punting average read 0.0. `build_cfb.py` now records `puntyds` and `puntlong` from the source's `yds_punted` (Gowers 2026: 40.7 avg). "In 20" shows a dash for college (no landing spot in the source).
+- New cases in `tests/questions.json`; `node tests/node.js` all passing. Data needs the nightly rebuild before the punting average shows in the app.

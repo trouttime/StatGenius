@@ -16,7 +16,7 @@ const LOGS = {
   penalties: { cols: [['Penalties', (r) => sum(r, 'pen')], ['Yards', (r) => sum(r, 'penyds')]], say: (r) => `has ${plural(sum(r, 'pen'), 'penalty', 'penalties')}${sum(r, 'penyds') ? ` for ${sum(r, 'penyds')} yards` : ''}` },
   fg: { cols: [['FG', (r) => `${sum(r, 'fgm')}/${sum(r, 'fga')}`], ['Long', (r) => max(r, 'fglong') || '—'], ['XP', (r) => `${sum(r, 'xpm')}/${sum(r, 'xpa')}`]], say: (r) => `is ${sum(r, 'fgm')} of ${sum(r, 'fga')} on field goals, long of ${max(r, 'fglong') || '—'}` },
   xp: { cols: [['XP', (r) => `${sum(r, 'xpm')}/${sum(r, 'xpa')}`]], say: (r) => `is ${sum(r, 'xpm')} of ${sum(r, 'xpa')} on extra points` },
-  punts: { cols: [['Punts', (r) => sum(r, 'punts')], ['Avg', (r) => each(sum(r, 'puntyds'), sum(r, 'punts'))], ['In 20', (r) => sum(r, 'puntin20')], ['Long', (r) => max(r, 'puntlong') || '—']], say: (r) => `has ${plural(sum(r, 'punts'), 'punt')}${sum(r, 'puntyds') ? `, averaging ${each(sum(r, 'puntyds'), sum(r, 'punts'))} yards` : ''}` },
+  punts: { cols: [['Punts', (r) => sum(r, 'punts')], ['Avg', (r) => each(sum(r, 'puntyds'), sum(r, 'punts'))], ['In 20', (r) => (r.some((x) => x.puntin20 != null) ? sum(r, 'puntin20') : '—')], ['Long', (r) => max(r, 'puntlong') || '—']], say: (r) => `has ${plural(sum(r, 'punts'), 'punt')}${sum(r, 'puntyds') ? `, averaging ${each(sum(r, 'puntyds'), sum(r, 'punts'))} yards` : ''}` },
   puntReturns: { cols: [['PR', (r) => sum(r, 'pr')], ['Yards', (r) => sum(r, 'pryds')]], say: (r) => `has ${plural(sum(r, 'pr'), 'punt return')} for ${sum(r, 'pryds')} yards` },
   kickReturns: { cols: [['KR', (r) => sum(r, 'kr')], ['Yards', (r) => sum(r, 'kryds')]], say: (r) => `has ${plural(sum(r, 'kr'), 'kickoff return')} for ${sum(r, 'kryds')} yards` },
   snaps: { cols: [['Off', (r) => sum(r, 'osn')], ['Def', (r) => sum(r, 'dsn')], ['ST', (r) => sum(r, 'ssn')]],
@@ -241,6 +241,9 @@ export function leadersAnswer(q, season, year, weeks, { team = null, player = nu
   const league = pool ? pool.label : 'the NFL';
   const where = team ? `for ${theTeam(team, false)}` : `in ${league}`;
   let headline = `${list[0].name} leads ${team ? '' : `${league} `}with ${show(list[0].v)} ${label}${team ? ` for ${theTeam(team, false)}` : ''} in ${year}.`;
+  // "Who is the punter" asks who he is; the count backs it up.
+  const job = team && !player && /\b(punter|kicker)\b|\bwho (punts|kicks) for\b/.test(q.said || '') ? (q.stat === 'punts' ? 'punter' : 'kicker') : null;
+  if (job) headline = `${list[0].name} is the ${job} for ${theTeam(team, false)}, with ${show(list[0].v)} ${label} in ${year}.`;
   if (player) {
     headline = mine ? `${player.name} has ${show(mine.v)} ${label} in ${year}, ${ordinal(list.filter((x) => x.v > mine.v).length + 1)} ${where}.`
       : `${player.name} doesn’t have enough to be ranked in ${label} for ${year}.`;

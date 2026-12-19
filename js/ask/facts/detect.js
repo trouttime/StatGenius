@@ -41,7 +41,8 @@ export function detectFact(t, { subject, role, twoPlayers = false }) {
   if (/\b(standings|division race|first place|in the division)\b.*/.test(t) && !/\bin division games\b/.test(t)) return { topic: 'standings' };
   if (/\b(next game|play next|playing next|who (do|does) .*play|when (do|does|is) .*(play|game)|schedule)\b/.test(t)) return { topic: 'next' };
 
-  if (/\b(who|whos)\b.*\b(punter|kicker)\b/.test(t)) return { topic: 'log', stat: /punter/.test(t) ? 'punts' : 'fg', leader: true };
+  // "Who is the Indiana punter", "who punts for Indiana" and a bare "Indiana punter" all ask for the person. A kicking metric ("punting average") still asks for the number.
+  if (/\b(who|whos)\b.*\b(punter|kicker)\b|\bwho (punts|kicks) for\b/.test(t) || (!player && /\b(punter|kicker)\b/.test(t) && !/\b(averag\w*|avg|yards?|percent\w*|pct|long\w*|rank\w*|per|in 20|inside|touchbacks?)\b/.test(t))) return { topic: 'log', stat: /punt/.test(t) ? 'punts' : 'fg', leader: true };
   if (/\bwhich team\b|\bwhat team\b/.test(t)) {
     const stat = first(DEFENSE_STATS, t) || first(LOG_STATS, t) || first(RANK_STATS, t);
     if (stat) return { topic: 'rank', league: true, leader: true, stat: stat === 'points' && /\b(allow\w*|give|gives|fewest)\b/.test(t) ? 'pointsAllowed' : stat };

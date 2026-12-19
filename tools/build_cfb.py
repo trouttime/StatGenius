@@ -25,7 +25,7 @@ COLS = ["game_id", "week", "season_type", "homeTeamId", "awayTeamId", "homeTeamA
         "receiver_player_name", "rusher_player_id", "passer_player_id", "receiver_player_id", "sack_player_id",
         "sack_player_id2", "sack_player_name", "sack_player_name2", "penalty_team_id",
         # The source's own readings; the play text and statYardage are not reliable on turnovers and returns.
-        "yds_rushed", "yds_receiving", "yds_sacked", "int_turnover", "pos_fumble_lost", "def_fumble_lost",
+        "yds_rushed", "yds_receiving", "yds_sacked", "yds_punted", "int_turnover", "pos_fumble_lost", "def_fumble_lost",
         "first_down_earned", "yds_penalty"]
 COLS += [f"{k}_player_{f}" for k in ONE for f in ("id", "name")]
 PLAY_COLS = "g off q sec dn tg yl sd t f rl rg pl pd air yac yds epa cpoe dr pa ru re desc".split()
@@ -125,7 +125,12 @@ def credit(season, r, t, gid, off, deff, kind, yards, complete, td, pick, lost, 
             row = season.players[(who[0], gid)][3]
             row["fglong"] = max(row.get("fglong", 0), dist)
     if t == "u":
-        both(person(r, "punter"), off, deff, "P", punts=1)
+        who = person(r, "punter")
+        dist = int(clean(r.get("yds_punted")) or 0)  # the distance in the play text, before any return
+        both(who, off, deff, "P", punts=1, puntyds=dist)
+        if who and off in CODES and dist:
+            row = season.players[(who[0], gid)][3]
+            row["puntlong"] = max(row.get("puntlong", 0), dist)
     if lost:
         who = person(r, "fumble")
         if who and off in CODES:
@@ -338,7 +343,7 @@ def finish_year(out, year, totals, games, people, logs, flagged):
         sums[1] = team
         sums[2]["games"] = sums[2].get("games", 0) + 1
         for k, v in stats.items():
-            sums[2][k] = max(sums[2].get(k, 0), v) if k == "fglong" else round(sums[2].get(k, 0) + v, 1)
+            sums[2][k] = max(sums[2].get(k, 0), v) if k in ("fglong", "puntlong") else round(sums[2].get(k, 0) + v, 1)
     write(f"{out}/cfb/season/{year}.json", {
         "players": [[pid, name, None, team, stats] for pid, (name, team, stats) in season_totals.items()],
         "teams": [[gid, team, opp, kind, {k: round(v, 2) for k, v in stats.items()}] for (gid, team), (opp, kind, stats) in totals.teams.items()]})

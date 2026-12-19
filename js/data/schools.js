@@ -18,7 +18,7 @@ export const SCHOOLS = [
   { id: '245', abbr: 'TA&M', city: 'Texas A&M', name: 'Aggies', conf: 'SEC', words: 'aggies|texas a and m|texas am' },
   { id: '238', abbr: 'VAN', city: 'Vanderbilt', name: 'Commodores', conf: 'SEC', words: 'commodores|vandy' },
   { id: '356', abbr: 'ILL', city: 'Illinois', name: 'Fighting Illini', conf: 'Big Ten', words: 'illini' },
-  { id: '84', abbr: 'IU', city: 'Indiana', name: 'Hoosiers', conf: 'Big Ten', words: 'hoosiers' },
+  { id: '84', abbr: 'IU', city: 'Indiana', name: 'Hoosiers', conf: 'Big Ten', words: 'hoosiers|iu' },
   { id: '2294', abbr: 'IOWA', city: 'Iowa', name: 'Hawkeyes', conf: 'Big Ten', words: 'hawkeyes' },
   { id: '120', abbr: 'MD', city: 'Maryland', name: 'Terrapins', conf: 'Big Ten', words: 'terrapins|terps' },
   { id: '130', abbr: 'MICH', city: 'Michigan', name: 'Wolverines', conf: 'Big Ten', words: 'wolverines' },

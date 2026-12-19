@@ -874,6 +874,28 @@
   }
  },
  {
+  "q": "lions punter",
+  "expect": {
+   "topic": "log",
+   "stat": "punts",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "who punts for the lions",
+  "expect": {
+   "topic": "log",
+   "stat": "punts",
+   "team": "DET"
+  }
+ },
+ {
+  "q": "lions punting average",
+  "expect": {
+   "team": "DET"
+  }
+ },
+ {
   "q": "gibbs week 3",
   "expect": {
    "filters": {
