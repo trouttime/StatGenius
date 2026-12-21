@@ -1,0 +1,80 @@
+// The analysis tools the model may choose from. The model only names a tool and its settings; the code here does the
+// work on real data and returns an answer in the app's usual shape, so every number is computed, never written by a model.
+import { TEAMS } from '../../data/teams.js';
+import { toCode } from '../../data/liveadapter.js';
+import { teamName } from '../describe.js';
+import { fetchInjuries } from '../facts/people.js';
+import { playerValues, injuryImpact, MISS, REPLACEMENT } from './impact.js';
+
+export const TOOLS = {
+  injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
+  player_impact: 'How much one player matters to his team: usage, production, and what a replacement would cost. args: { player: "Jahmyr Gibbs" }',
+};
+
+const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+const f2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
+const METHOD = 'Method: value = EPA per game from his plays and tackles, or snaps for linemen, scaled by how much he is on the field; impact = value over a replacement × chance he misses (Out/IR 100%, Doubtful 90%, Questionable 35%).';
+
+// Season plays for all teams plus season totals, cached for the session.
+async function base(env, meta, season) {
+  const key = `${meta.manifest.built}:${season}`;
+  if (base.key === key) return base.val;
+  const teams = TEAMS.map((t) => toCode(t.abbr));
+  const shards = await Promise.all(teams.map((t) => env.store.shard(`teams/${t}_${season}`).catch(() => [])));
+  const plays = shards.flat().filter((p) => p.seasonType === 'REG');
+  const totals = (await env.store.file(`season/${season}`).catch(() => null))?.players || [];
+  const val = { teams, values: playerValues(plays, totals) };
+  base.key = key; base.val = val;
+  return val;
+}
+
+const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
+
+export async function runTool(name, args, ctx) {
+  const { env, meta, season } = ctx;
+  if (meta.noData) return none('I need the season data for that, and it isn’t loaded.');
+  const { teams, values } = await base(env, meta, season);
+  if (name === 'injury_impact') {
+    let list;
+    try { list = await (env.injuries || fetchInjuries)(); } catch { return none('I couldn’t reach the injury report just now.'); }
+    let rows = injuryImpact(list, meta.players, values, teams);
+    const side = args.side === 'offense' || args.side === 'defense' ? args.side : null;
+    if (side) {
+      rows = rows.map((r) => { const items = r.items.filter((i) => values.get(meta.players.find((p) => p.name === i.name && p.team === r.team)?.id)?.side === side); return { ...r, items, total: items.reduce((a, b) => a + b.impact, 0) }; })
+        .sort((a, b) => b.total - a.total).map((r, i) => ({ ...r, rank: i + 1 }));
+    }
+    const code = args.team && teams.includes(String(args.team).toUpperCase()) ? String(args.team).toUpperCase() : null;
+    if (code) {
+      const r = rows.find((x) => x.team === code);
+      const worst = r.items.slice(0, 6);
+      return {
+        headline: `${teamName(code)} rank ${r.rank} of 32 for injury impact${side ? ` on ${side}` : ''}: about ${f1(r.total)} points per game lost.`,
+        line: worst.length ? `Biggest losses: ${worst.slice(0, 3).map((i) => `${i.name} (${i.status}, ${f1(i.impact)})`).join('; ')}.` : 'No one important is listed.',
+        table: { head: ['Player', 'Pos', 'Status', 'On field', 'Impact'], rows: worst.map((i) => [i.name, i.pos, i.status, `${Math.round(i.usage * 100)}%`, f2(i.impact)]) },
+        notes: [METHOD, 'Injury list is live from ESPN; the model is mine, not the league’s.'], plays: [],
+      };
+    }
+    const n = Math.min(Math.max(Number(args.n) || 10, 3), 32);
+    const top = rows.slice(0, n);
+    return {
+      headline: `${teamName(top[0].team)} are hurt most by injuries right now: about ${f1(top[0].total)} points per game lost.`,
+      line: `Ranking all 32 teams by the points per game their injured players normally add${side ? ` on ${side}` : ''}.`,
+      table: { head: ['#', 'Team', 'Impact', 'Biggest losses'], rows: top.map((r) => [r.rank, teamName(r.team), f1(r.total), r.items.slice(0, 2).map((i) => `${i.name} (${i.status})`).join(', ') || '—']) },
+      notes: [METHOD, 'Injury list is live from ESPN; the model is mine, not the league’s.'], plays: [],
+    };
+  }
+  if (name === 'player_impact') {
+    const p = meta.players.find((x) => x.id === args.playerId) || meta.players.filter((x) => x.last >= season && x.name.toLowerCase() === String(args.player || '').toLowerCase()).sort((a, b) => (b.vol || 0) - (a.vol || 0))[0];
+    const v = p && values.get(p.id);
+    if (!v) return none('I couldn’t value that player. Try a full name.');
+    const rep = REPLACEMENT[v.pos] ?? REPLACEMENT.DEFAULT;
+    return {
+      headline: `${p.name} is worth about ${f1(v.value * (1 - rep))} points per game over a replacement ${v.pos}.`,
+      line: `On the field for about ${Math.round(v.usage * 100)}% of his team’s snaps; he adds about ${f1(v.value)} points per game when he plays.`,
+      notes: [METHOD], plays: [],
+    };
+  }
+  return none('I don’t have that analysis yet.');
+}
+
+export const MISS_WEIGHTS = MISS;

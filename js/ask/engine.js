@@ -15,6 +15,7 @@ import { useTeamNames, schoolGrammar, teamName } from './describe.js';
 import { gameAnswer } from './gamebook.js';
 import { defenderSplit } from './defsplit.js';
 import { addClarify, fitYear } from './clarify.js';
+import { runTool } from './analyst/tools.js';
 import { smartRead, isWeak, isEvaluative, factsOf, DECLINE } from './plan.js';
 import { analysisAnswer } from './analyze.js';
 import { brainAnswer } from './brainanswer.js';
@@ -32,6 +33,8 @@ const vague = (q) => q.intent === 'stat' && q.subject?.kind === 'team' && !q.met
   && !q.compare && !q.team && String(q.said || '').trim().split(/\s+/).length > 3;
 // Questions about who wins a title or a whole season: no data can answer them, and the next-game odds would mislead.
 const FUTURES = /\b(who (will|is going to|gonna|wins?)|will (they|the \w+|we|\w+) (win|make|get)|chances? (to|of)|odds (to|of|for))\b.*\b(super ?bowl|championship|title|division|conference|playoffs?|mvp|rookie of the year)\b/;
+// Injury-impact questions go straight to the analyst tool, with or without the remote model.
+const INJURY_IMPACT = /\binjur\w*\b.*\b(impact|rank\w*|hurt\w*|worst|affect\w*|situation|depleted|toll)\b|\b(most|worst|hardest) (hurt|hit|affected|banged up)\b|\bbanged up\b|\bhurt (most|worst) by injur\w*\b/;
 const PRONOUN = /\b(he|him|his|she|her|they|them|their)\b/;
 const stumped = (q) => (q.topic === 'none' && q.what === 'unknown') || q.confidence <= 0.2 || vague(q);
 
@@ -297,6 +300,14 @@ export function makeAsk(env) {
       }
       let query = await parse(question);
       const original = query;
+      if (INJURY_IMPACT.test(question.toLowerCase()) && !isCollege(env.followed())) {
+        const lc = question.toLowerCase();
+        const team = /\b(our|we|us|lions)\b/.test(lc) ? env.followed() : query.subject?.kind === 'team' && !query.guessedSubject ? query.subject.id : null;
+        const { meta, season } = await context(false);
+        const answer = await runTool('injury_impact', { team, side: /\b(offens\w*)\b/.test(lc) ? 'offense' : /\b(defens\w*)\b/.test(lc) ? 'defense' : null }, { env, meta, season });
+        if (!answer.empty && remote.ready()) answer.narrate = () => remote.narrate(question, factsOf(answer));
+        return { query, answer, readAs: null };
+      }
       let readAs = null;
       const knows = (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() });
       // When the rules came up empty or unsure: the remote model (smart, needs a connection) gets the first try,
@@ -305,6 +316,18 @@ export function makeAsk(env) {
       if (remote.ready() && isWeak(question, query, { stumped, specificity: remote.specificity, names: entities?.find(normalize(question), { entities, followed: env.followed() })?.players?.filter((p) => !p.typo).length || 0 })) {
         const got = await smartRead(question, query, { parse, run, entities, env, remote, knows, recent, stumped });
         if (got.decline) { recent.push(question); return { query, answer: { ...DECLINE }, readAs: null }; }
+        if (got.tools?.length) {
+          const { meta, season } = await context(false);
+          const done = [];
+          for (const tl of got.tools) done.push(await runTool(tl.name, tl.args, { env, meta, season }).catch(() => null));
+          const [first, ...rest] = done.filter((x) => x && !x.empty);
+          if (first) {
+            if (rest.length) first.also = rest.map((x) => ({ said: '', headline: x.headline, line: x.line || '' }));
+            if (remote.ready()) first.narrate = () => remote.narrate(question, factsOf(first));
+            recent.push(question); if (recent.length > 4) recent.shift();
+            return { query, answer: first, readAs: null };
+          }
+        }
         query = got.query; readAs = got.readAs; extra = got;
       }
       if (!readAs && stumped(query) && llm && !llm.ready()) await llm.wake?.();

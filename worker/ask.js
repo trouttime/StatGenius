@@ -17,6 +17,7 @@ Reply with ONLY a JSON object, no markdown, in one of these shapes:
 {"queries":["plain question"]}                  the normal case: one plain rewrite
 {"queries":["plain question 1","plain question 2"]}   the user asked two or three separate things (at most 3)
 {"queries":[],"ask":{"question":"short question to the user","options":["plain question A","plain question B"]}}   only when the question truly could mean two different things
+{"tools":[{"name":"tool_name","args":{}}]}      the question needs analysis, not one stat: pick from the tools listed below (at most 2)
 {"none":true}                                   the question is not about football statistics
 
 Rules:
@@ -34,7 +35,8 @@ function build(body) {
   const earlier = (Array.isArray(body.history) ? body.history : []).slice(-3).map((h) => `- ${clean(h, 200)}`).join('\n');
   const pairs = (Array.isArray(body.idioms) ? body.idioms : []).slice(0, 10).map((e) => clean(e, 260).split(' => ')).filter((p) => p.length === 2)
     .map(([m, p]) => `- "${m}" -> ${p === 'NONE' ? '{"none":true}' : JSON.stringify({ queries: p.split(' ;; ').slice(0, 3) })}`).join('\n');
-  const system = `${SYSTEM}\n\nFollowed team (what "our", "we", "us" mean): ${clean(body.team, 20) || 'unknown'}\n\nHow fans talk, and the answer you should give:\n${pairs || '(none)'}\n\nExample questions the app reads well:\n${shots || '(none)'}`;
+  const tools = body.tools && typeof body.tools === 'object' ? Object.entries(body.tools).slice(0, 8).map(([k, v]) => `- ${clean(k, 40)}: ${clean(v, 300)}`).join('\n') : '';
+  const system = `${SYSTEM}${tools ? `\n\nAnalysis tools (use these for ranking, impact, injury or "how much does X matter" questions; the app runs them on real data):\n${tools}` : ''}\n\nFollowed team (what "our", "we", "us" mean): ${clean(body.team, 20) || 'unknown'}\n\nHow fans talk, and the answer you should give:\n${pairs || '(none)'}\n\nExample questions the app reads well:\n${shots || '(none)'}`;
   const user = `${earlier ? `Earlier questions, oldest first:\n${earlier}\n\n` : ''}Question to rewrite: ${clean(body.question, 300)}`;
   return { system, user };
 }
@@ -47,15 +49,16 @@ export function parsePlan(text) {
   if (m) {
     try {
       const j = JSON.parse(m[0]);
-      if (j.none) return { queries: [], ask: null, none: true };
+      if (j.none) return { queries: [], ask: null, none: true, tools: [] };
+      const tools = (Array.isArray(j.tools) ? j.tools : []).slice(0, 2).map((t) => ({ name: clean(t?.name, 40), args: t && typeof t.args === 'object' && t.args ? Object.fromEntries(Object.entries(t.args).slice(0, 4).map(([k, v]) => [clean(k, 20), typeof v === 'number' ? v : clean(v, 60)])) : {} })).filter((t) => t.name);
       const queries = (Array.isArray(j.queries) ? j.queries : []).map(line).filter(Boolean).slice(0, 3);
       const opts = Array.isArray(j.ask?.options) ? j.ask.options.map(line).filter(Boolean).slice(0, 4) : [];
       const ask = opts.length >= 2 ? { question: clean(j.ask.question, 120) || 'Which did you mean?', options: opts } : null;
-      return { queries, ask, none: !queries.length && !ask };
+      return { queries, ask, tools, none: !queries.length && !ask && !tools.length };
     } catch { /* fall through to plain text */ }
   }
   const one = line(raw.split('\n')[0]);
-  return /^none$/i.test(one) || !one ? { queries: [], ask: null, none: true } : { queries: [one], ask: null, none: false };
+  return /^none$/i.test(one) || !one ? { queries: [], ask: null, none: true, tools: [] } : { queries: [one], ask: null, none: false, tools: [] };
 }
 
 const NARRATE = `You turn computed football stats into one or two short, plain sentences that answer the user's question the way a friend would. Use ONLY the facts given. Copy every number exactly as written in the facts. Never add, round, convert or work out any number, and never mention a player, team or stat that is not in the facts. Do not judge or predict beyond what the facts say. Reply with the sentences only.`;

@@ -5,6 +5,7 @@
 import { CONFIG } from '../config.js';
 import { checkRewrite } from './llm.js';
 import { examples, idioms } from './retrieve.js';
+import { TOOLS } from './analyst/tools.js';
 
 const TIMEOUT_MS = 7000;
 let downUntil = 0;
@@ -26,7 +27,7 @@ export async function plan(question, knows, ctx = {}) {
     const pairs = ctx.pairs || (await idioms()).similar(question, 8);
     const res = await doFetch(CONFIG.ASK_URL, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, examples: shots, idioms: pairs, history: (ctx.history || []).slice(-3), team: ctx.followed || null }),
+      body: JSON.stringify({ question, examples: shots, idioms: pairs, tools: TOOLS, history: (ctx.history || []).slice(-3), team: ctx.followed || null }),
     });
     if (!res.ok) throw new Error(`ask ${res.status}`);
     const j = await res.json();
@@ -36,10 +37,13 @@ export async function plan(question, knows, ctx = {}) {
     const good = (t) => checkRewrite(question, t, knows);
     const queries = (raw.queries || []).slice(0, 3).map(good).filter(Boolean);
     const options = (raw.ask?.options || []).map(good).filter(Boolean);
+    // Only tools the app has, with plain settings: a team code, a number, or a name the app knows.
+    const tools = (raw.tools || []).slice(0, 2).filter((x) => x && TOOLS[x.name]).map((x) => ({ name: x.name, args: Object.fromEntries(Object.entries(x.args || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length <= 60 && (v.match(/\b[A-Z][a-z]+/g) || []).every((w) => knows(w))))) }));
     return {
+      tools,
       queries,
       ask: options.length >= 2 ? { question: String(raw.ask.question || 'Which did you mean?').slice(0, 120), options: options.slice(0, 4) } : null,
-      none: !!raw.none && !queries.length,
+      none: !!raw.none && !queries.length && !tools.length,
     };
   } catch {
     downUntil = Date.now() + 60_000; // fall back to the rules for a minute rather than wait on every question

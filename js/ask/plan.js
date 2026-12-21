@@ -4,6 +4,8 @@
 import { normalize } from './entities.js';
 
 const EVALUATIVE = /\b(how (good|bad|great|well|poorly)|any good|legit|balling|going off|cooking|clutch|how('| i)?s .{2,30} (doing|been|looking|playing)|(is|are|was|were) .{2,30} (good|bad|elite|trash|solid))\b/;
+// Words that mean the question needs analysis rather than one stat.
+const ANALYSIS = /\b(injur\w*|impact|matter|matters|worth|most hurt|banged up|ranking|rank all|replace\w*|without him|if he'?s out|depleted)\b/;
 const COMPOUND = /\b(and|also|plus|as well as)\b|&/;
 
 // Conditions that only make sense if the question hinted at them (the word "leading" in a rewrite is not a game situation).
@@ -16,7 +18,7 @@ export function isWeak(question, query, { stumped, specificity, names = 0 }) {
   const words = String(question).trim().split(/\s+/).length;
   return stumped(query) || (words > 2 && specificity(query) === 0) || words >= 7
     || (words > 2 && query.confidence < 0.8) || (words > 2 && !!query.guessedSubject)
-    || (names >= 2 && !query.compare) || isEvaluative(question) || (words >= 6 && COMPOUND.test(question))
+    || ANALYSIS.test(String(question).toLowerCase()) || (names >= 2 && !query.compare) || isEvaluative(question) || (words >= 6 && COMPOUND.test(question))
     || (words > 3 && query.subject?.kind === 'team' && !query.metric && specificity(query) <= 1);
 }
 
@@ -26,7 +28,7 @@ export const DECLINE = { headline: 'I only know football stats, so I can’t hel
 export async function smartRead(question, query, d) {
   const { parse, run, entities, env, remote, knows, recent, stumped } = d;
   const plan = await remote.plan(question, knows, { followed: env.followed(), history: recent });
-  const out = { query, readAs: null, also: [], clarify: null, decline: false };
+  const out = { query, readAs: null, also: [], clarify: null, decline: false, tools: [] };
   if (!plan) return out;
   const seen = (season) => entities?.find(normalize(question), { entities, followed: env.followed(), season });
   const sound = (r) => !stumped(r) && remote.explained(r, seen(r.scope?.season), env.followed(), r.said || '');
@@ -41,6 +43,7 @@ export async function smartRead(question, query, d) {
   };
   const read = async (said) => { const r = await parse(said); r.said = said; return sound(r) && keeps(said, r) ? r : null; };
 
+  if (plan.tools?.length) { out.tools = plan.tools; return out; }
   if (plan.none) {
     if (stumped(query) || query.guessedSubject || remote.specificity(query) <= 2) out.decline = true;
     return out;
