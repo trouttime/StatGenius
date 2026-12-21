@@ -154,5 +154,12 @@ export async function runAnalyst() {
   t('route: qb ranking', r('rank the quarterbacks')?.[0].name, 'qb_index');
   t('route: rb index', r('who are the most efficient backs')?.[0].name, 'rb_profile');
   t('route: matchup', r('how do we match up with the bears')?.[0].name, 'matchup'); t('route: matchup beats a fuzzy player name', route('how do we match up with the bears', { followed: 'DET', hasPlayer: true })?.[0].name, 'matchup');
+  for (const [q, want] of [
+    ['is our offense better than it looks once you account for who we played', 'power_rating'], ['which team is secretly the best in the league', 'power_rating'],
+    ['how much has our schedule inflated our numbers', 'power_rating'], ['who is the most reliable target for Goff', 'receiver_profile'],
+    ['who is the most underrated receiver on our team', 'receiver_profile'], ['which quarterbacks are most accurate relative to expectations', 'qb_index'],
+    ['which running backs get stopped at the line the least', 'rb_profile'], ['do the Packers disrupt the backfield a lot', 'havoc'],
+    ['where would our offense attack the Vikings defense', 'matchup'], ['are the Lions too run heavy', 'proe'],
+  ]) t(`route: ${q}`, route(q, { followed: 'DET', hasPlayer: /goff/i.test(q) })?.[0]?.name, want);
   return { count, failures };
 }
