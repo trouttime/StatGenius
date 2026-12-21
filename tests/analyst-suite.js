@@ -13,7 +13,7 @@ export async function runAnalyst() {
   const totals = [['Q', 'Quarterback One', 'QB', 'AAA', { games: 1, osn: 20 }], ['R', 'Receiver One', 'WR', 'AAA', { games: 1, osn: 20 }],
     ['B', 'Back One', 'RB', 'AAA', { games: 1, osn: 10 }], ['T1', 'Tackle One', 'T', 'AAA', { games: 1, osn: 20 }], ['Z', 'Zed', 'RB', 'BBB', { games: 1, osn: 20 }]];
   const v = playerValues(plays, totals);
-  near('QB gets 60% of pass EPA', v.get('Q').value, 6.0, 0.01);
+  near('QB owns the dropback EPA', v.get('Q').value, 10.0, 0.01);
   near('receiver gets 40% of pass EPA', v.get('R').value, 4.0, 0.01);
   near('runner gets his rush EPA per game', v.get('B').value, 5.0, 0.01);
   near('full-time lineman valued by snaps', v.get('T1').value, 0.35 * v.get('T1').usage, 0.001);
@@ -25,7 +25,7 @@ export async function runAnalyst() {
     { team: 'AAA', name: 'Back One', status: 'Active' }, { team: 'BBB', name: 'Zed', status: 'Out' }, { team: 'BBB', name: 'Nobody Known', status: 'Out' }];
   const rows = injuryImpact(inj, players, v, ['AAA', 'BBB']);
   t('worst team first', rows[0].team, 'AAA');
-  near('QB out: value x (1 - 45% replacement)', rows[0].items.find((i) => i.name === 'Quarterback One').impact, 6 * 0.55, 0.01);
+  near('QB out: value x (1 - 45% replacement)', rows[0].items.find((i) => i.name === 'Quarterback One').impact, 10 * 0.55, 0.01);
   near('questionable counts 35%, matched by ESPN id', rows[0].items.find((i) => i.name === 'Receiver One').impact, 4 * 0.65 * 0.35, 0.01);
   t('active players ignored', rows[0].items.some((i) => i.name === 'Back One'), false);
   t('zero-value and unknown players ignored', rows[1].items.length, 0);

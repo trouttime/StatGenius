@@ -33,8 +33,8 @@ export function playerValues(plays, totals) {
     teamSnaps.set(p.offense, (teamSnaps.get(p.offense) || 0) + 1);
     (gameSets.get(p.offense) || gameSets.set(p.offense, new Set()).get(p.offense)).add(p.gameId);
     const pass = p.playType === 'pass';
-    // A pass is credited 60% to the passer and 40% to the target, so one play is not counted twice.
-    if (p.passer) off.set(p.passer.id, (off.get(p.passer.id) || 0) + p.epa * (p.receiver ? 0.6 : 1));
+    // The passer owns the whole dropback (a backup quarterback's own EPA is handled by the replacement level); a target is credited 40% of his catch.
+    if (p.passer) off.set(p.passer.id, (off.get(p.passer.id) || 0) + p.epa);
     if (p.receiver) off.set(p.receiver.id, (off.get(p.receiver.id) || 0) + p.epa * (pass && p.passer ? 0.4 : 1));
     if (p.rusher) off.set(p.rusher.id, (off.get(p.rusher.id) || 0) + p.epa);
     for (const d of p.defenders || []) { const v = codeValue(d.code); if (v) dfn.set(d.id, (dfn.get(d.id) || 0) + v); }

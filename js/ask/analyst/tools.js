@@ -21,7 +21,8 @@ async function base(env, meta, season) {
   if (base.key === key) return base.val;
   const teams = TEAMS.map((t) => toCode(t.abbr));
   const shards = await Promise.all(teams.map((t) => env.store.shard(`teams/${t}_${season}`).catch(() => [])));
-  const plays = shards.flat().filter((p) => p.seasonType === 'REG');
+  // Every game sits in both teams' shards: keep each play once, from the offense's own shard.
+  const plays = shards.flatMap((sh, i) => sh.filter((p) => p.seasonType === 'REG' && p.offense === teams[i]));
   const totals = (await env.store.file(`season/${season}`).catch(() => null))?.players || [];
   const val = { teams, values: playerValues(plays, totals) };
   base.key = key; base.val = val;
