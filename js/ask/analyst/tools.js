@@ -15,8 +15,8 @@ import { runPlayerBuilder } from './pbuilder.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
-  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?: "DET", side: "offense"|"defense", metric: "epa"|"success"|"explosive"|"conversion"|"turnovers"|"sacks"|"ypp"|"passrate"|"firstdown"|"points", filters: "third,leading,deep" (down: first..fourth,early; time: q1-q4,firsthalf,secondhalf; score: leading,trailing,close,blowout; field: redzone,goalline,short,long; shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad), split?: "leading,trailing" to compare two, by?: "game" for a week-by-week trend, scope?: "live" }',
-  custom_player_stat: 'Build a new player stat: one player, or every back/QB/receiver, on one measure under stacked conditions. args: { player?: "Jahmyr Gibbs", role: "rusher"|"passer"|"receiver", metric: "epa"|"success"|"explosive"|"ypp"|"points"|"firstdown"|"turnovers", filters: "third,trailing", team?: "DET" }',
+  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?, side, metric: epa|success|explosive|conversion|turnovers|sacks|ypp|passrate|firstdown|points, filters: "third,leading,deep" from first..fourth,early,q1..q4,firsthalf,secondhalf,leading,trailing,close,blowout,redzone,goalline,short,long,shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad; split?: "leading,trailing"; by?: "game"; scope?: "live" }',
+  custom_player_stat: 'Build a new player stat: one player, or all backs/QBs/receivers, under stacked conditions. args: { player?, role: rusher|passer|receiver, metric: epa|success|explosive|ypp|points|firstdown|turnovers, filters: "third,trailing" (same words as custom_stat), team? }',
 };
 const ALL = {
   injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
@@ -25,7 +25,7 @@ const ALL = {
 };
 // The Worker reads at most 8 tools, so the model is offered these; the rest are reached by the rules in route.js.
 // Everything the model may pick from, each description cut short so the Worker's prompt stays small.
-const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, d.includes('filters:') ? 430 : 115)}`; };
+const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, d.includes('filters:') ? 385 : 115)}`; };
 export const TOOLS = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, brief(v)]));
 
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
