@@ -276,3 +276,10 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
   - The answer now says who he is: "Billy Gowers is the punter for Indiana, with 50 punts in 2026."
 - College punters had no punt yards, so a player's punting average read 0.0. `build_cfb.py` now records `puntyds` and `puntlong` from the source's `yds_punted` (Gowers 2026: 40.7 avg). "In 20" shows a dash for college (no landing spot in the source).
 - New cases in `tests/questions.json`; `node tests/node.js` all passing. Data needs the nightly rebuild before the punting average shows in the app.
+
+## Session: smart reading (Dec 21)
+- Diagnosis: Ask is ~570 regex tests in an order-dependent ladder; the on-device model is off by default and only runs when the rules are totally stumped; parser confidence is meaningless for slang.
+- Built: remote rewriter (`js/ask/remote.js`), retrieval of known-good phrasings (`js/ask/retrieve.js`, `js/ask/examples.txt`), Worker (`worker/ask.js`), engine gate by specificity, `explained()` guard. `ASK_URL` in `js/config.js` is empty until the Worker is deployed.
+- Tests: 21 remote-model checks + 3 engine checks added; all suites pass (153 / 318 / 25 / 20 / 21 / 3 / 10 / 12 / 14).
+- Fixed: `fonts/` was not copied by the deploy workflow.
+- Not verified: real model output; the live Worker; a real phone.

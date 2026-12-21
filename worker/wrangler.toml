@@ -1,0 +1,7 @@
+name = "statgenius-ask"
+main = "ask.js"
+compatibility_date = "2026-12-01"
+
+# Free Workers AI. For Claude instead, run: npx wrangler secret put ANTHROPIC_API_KEY
+[ai]
+binding = "AI"

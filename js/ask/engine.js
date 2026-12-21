@@ -3,7 +3,7 @@ import { histAnswer } from './histstats.js';
 import { smartAnswer } from './smart.js';
 // The whole Ask pipeline: parse, apply follow-up context, pick the league, compute the answer.
 import { SCHOOLS, removed } from '../data/schools.js';
-import { makeEntities } from './entities.js';
+import { makeEntities, normalize } from './entities.js';
 import { parseQuestion, finalize, teamSubject } from './parser.js';
 import { isFollowUp, isFollowUpText, merge } from './context.js';
 import { playAnswer } from './playanswer.js';
@@ -21,6 +21,7 @@ import { teamBoardAnswer } from './teamboard.js';
 import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
+import * as remoteLlm from './remote.js';
 
 const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
 
@@ -39,6 +40,8 @@ export function makeAsk(env) {
   let memory = {};
   const defs = env.defs || { load: () => memory, save: (v) => { memory = v; } };
   const llm = env.llm || null;
+  const remote = env.remote || remoteLlm;
+  const recent = [];
 
   // Without the built stats files, live questions still work.
   async function context(college = false) {
@@ -289,15 +292,30 @@ export function makeAsk(env) {
       }
       let query = await parse(question);
       let readAs = null;
-      // Only when the rules came up empty: let the optional on-device model reword it and try again.
-      if (stumped(query) && llm && !llm.ready()) await llm.wake?.();
-      if (stumped(query) && llm?.ready()) {
-        const said = await llm.rewrite(question, (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() }));
+      const knows = (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() });
+      // When the rules came up empty or unsure: the remote model (smart, needs a connection) gets the first try,
+      // then the optional on-device model. Either one only rewords; the parser and the data still do the work.
+      const wordCount = String(question).trim().split(/\s+/).length;
+      // Ask the remote model when the rules found nothing, pinned down nothing specific, or the question is long enough to hide something.
+      const weak = stumped(query) || (wordCount > 2 && remote.specificity(query) === 0) || wordCount >= 7;
+      if (weak && remote.ready()) {
+        const said = await remote.rewrite(question, knows, { followed: env.followed(), history: recent });
+        if (said) {
+          const retry = await parse(said);
+          const seen = entities?.find(normalize(question), { entities, followed: env.followed(), season: retry.scope?.season });
+          // Only take its reading if it is sound, names only people the question pointed to, and says more than the rules did.
+          if (!stumped(retry) && remote.explained(retry, seen, env.followed(), said) && (stumped(query) || remote.specificity(retry) > remote.specificity(query))) { query = retry; readAs = said; }
+        }
+      }
+      if (!readAs && stumped(query) && llm && !llm.ready()) await llm.wake?.();
+      if (!readAs && stumped(query) && llm?.ready()) {
+        const said = await llm.rewrite(question, knows);
         if (said) {
           const retry = await parse(said);
           if (!stumped(retry)) { query = retry; readAs = said; }
         }
       }
+      recent.push(question); if (recent.length > 4) recent.shift();
       const answer = await addClarify(query, await run(query), run);
       if (readAs) answer.notes = [`Read as “${readAs}”. Tap to edit if that’s not what you meant.`, ...(answer.notes || [])];
       if (query.topic !== 'none') last = query;
