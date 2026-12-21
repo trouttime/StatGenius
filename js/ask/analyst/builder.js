@@ -165,6 +165,32 @@ function runVersus(args, { m, metric, side, keys, plays, teams, team }) {
     notes: ['Built from this season’s regular-season plays. Smaller samples swing more.'], plays: [] };
 }
 
+// A made-up index: several measures (each with its own conditions) turned into z-scores and averaged, so a fan can invent "clutch rating".
+// parts: "success@third+trailing, explosive@q4, turnovers" ; the sign flips for measures where lower is better.
+export function runIndex(args, { teamCode, plays, teams, followed }) {
+  const side = args.side === 'defense' ? 'defense' : 'offense';
+  const parts = String(args.parts || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 4).map((x) => { const [mk, ks] = x.split('@'); const metric = metricKey(mk); return { metric, keys: filterKeys(ks ? ks.split('+') : []) }; });
+  if (parts.length < 2) return none('Name at least two measures to combine, like “success rate on third down and explosive plays in the fourth quarter”.');
+  const team = teamCode(args.team) || followed;
+  const cols = parts.map(({ metric, keys }) => {
+    const m = BUILD_METRICS[metric]; const acc = perTeam(plays, side, m, testsFor(keys, plays, teams, side));
+    const vals = new Map(teams.filter((t) => acc.get(t) && acc.get(t).n >= MIN_RANK).map((t) => [t, acc.get(t).s / acc.get(t).n]));
+    const xs = [...vals.values()]; const mean = xs.reduce((a, b) => a + b, 0) / (xs.length || 1); const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (xs.length || 1)) || 1;
+    const good = m.neutral ? true : metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip;
+    return { metric, keys, m, vals, mean, sd, sign: good ? 1 : -1 };
+  });
+  const rows = teams.map((t) => { const zs = cols.map((c) => (c.vals.has(t) ? c.sign * (c.vals.get(t) - c.mean) / c.sd : null)); return zs.every((z) => z != null) ? { team: t, z: zs.reduce((a, b) => a + b, 0) / zs.length, zs } : null; }).filter(Boolean);
+  if (!rows.length) return none('Not enough plays to build that index for any team.');
+  rows.sort((a, b) => b.z - a.z); rows.forEach((r, i) => { r.rank = i + 1; r.score = Math.round(Math.max(1, Math.min(99, 50 + r.z * 25))); });
+  const me = rows.find((r) => r.team === team); const label = String(args.name || '').slice(0, 40) || 'Custom index';
+  const near = me ? rows.slice(Math.max(0, me.rank - 3), me.rank + 2) : rows.slice(0, 5);
+  const desc = cols.map((c) => `${c.m.label}${c.keys.length ? ` ${labelOf(c.keys)}` : ''}`).join(' + ');
+  const head = me ? `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}rank ${ord(me.rank)} of ${rows.length} on ${label}: ${me.score} out of 100 (50 is average).` : `${teamName(rows[0].team)} lead on ${label}: ${rows[0].score} out of 100.`;
+  return { headline: head, line: me ? cols.map((c, i) => `${c.m.label}${c.keys.length ? ` ${labelOf(c.keys)}` : ''}: ${fmt(c.m, c.vals.get(team))} (${me.zs[i] >= 0 ? 'above' : 'below'} average)`).join('; ') + '.' : '',
+    table: { head: ['#', 'Team', 'Index', ...cols.map((c) => c.m.label)], rows: near.map((r) => [r.rank, teamName(r.team), r.score, ...cols.map((c) => fmt(c.m, c.vals.get(r.team)))]) },
+    notes: [`${label} is an average of how far each part sits above or below the league (in standard deviations): ${desc}. It is a new stat made from your question, not an official one, and every part counts equally.`], plays: [] };
+}
+
 // Read a stat out of plain words: which measure, which stacked conditions, which side. Returns null unless it is a real build.
 const FILTER_WORDS = [
   ['first', /\b(1st|first) downs?\b/], ['second', /\b(2nd|second) downs?\b/], ['third', /\b(3rd|third)[- ]downs?\b|\bthird and\b|\b3rd and\b/], ['fourth', /\b(4th|fourth) downs?\b/], ['early', /\bearly downs?\b/],
@@ -199,4 +225,19 @@ export function parseBuild(lc) {
   const split = fam ? fam.filter((k) => filters.includes(k)).join(',') : null;
   const shared = split ? filters.filter((k) => !split.split(',').includes(k)) : filters;
   return { metric, filters: shared.join(','), split, side: /\b(defense|defence|allow\w*|against us|opponents?|opposing|they give up|gives? up)\b/.test(lc) ? 'defense' : 'offense', scope: /\b(today|right now|this game|tonight|so far|currently|live)\b/.test(lc) ? 'live' : 'season', by: /\b(week by week|game by game|each week|every week|by week|by game|over the season|over time|has .* (changed|improved|gotten)|(getting|got|gotten) (better|worse)|trend(ing)?|lately|recently)\b/.test(lc) ? 'game' : undefined };
+}
+
+// "Combine third-down success and fourth-quarter explosive plays into one rating": each part gets its own measure and conditions.
+export function parseIndex(lc) {
+  if (!/\b(combine\w*|blend\w*|composite|my own (stat|rating|index)|(create|make|build|invent|design) (a|an|me a|my own)? ?(new )?(stat|rating|index|score|metric)|clutch (rating|score|index)|index of|rating (of|from|based on))\b/.test(lc)) return null;
+  const segs = lc.split(/\b(?:and|plus|with|,|along with|together with)\b|,/).map((x) => x.trim()).filter(Boolean);
+  const parts = [];
+  for (const seg of segs) {
+    const metric = (METRIC_WORDS.find(([, re]) => re.test(seg)) || [])[0];
+    if (!metric) continue;
+    const ks = FILTER_WORDS.filter(([k, re]) => re.test(seg) && !(metric === 'passrate' && (k === 'run' || k === 'pass'))).map(([k]) => k);
+    parts.push(`${metric}${ks.length ? `@${ks.join('+')}` : ''}`);
+  }
+  if (parts.length < 2) return null;
+  return { parts: parts.slice(0, 4).join(','), side: /\b(defense|defence|allow\w*)\b/.test(lc) ? 'defense' : 'offense', name: /\bclutch\b/.test(lc) ? 'Clutch rating' : undefined };
 }

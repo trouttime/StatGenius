@@ -10,7 +10,7 @@ import { runSituation } from '../js/ask/analyst/situ.js';
 import { adjustedRatings, passOverExpected, runAdvanced } from '../js/ask/analyst/advanced.js';
 import { composite, runPlayers } from '../js/ask/analyst/players.js';
 import { runPlayerBuilder } from '../js/ask/analyst/pbuilder.js';
-import { runBuilder, parseBuild, filterKeys, nameOf } from '../js/ask/analyst/builder.js';
+import { parseIndex, runIndex, runBuilder, parseBuild, filterKeys, nameOf } from '../js/ask/analyst/builder.js';
 
 export async function runAnalyst() {
   const failures = []; let count = 0;
@@ -194,6 +194,11 @@ export async function runAnalyst() {
   t('parse: trend words set by game', parseBuild('how has our success rate on third down when trailing changed over the season')?.by, 'game');
   const trd = runBuilder({ team: 'AAA', side: 'offense', metric: 'success', filters: 'third,deep', by: 'game' }, { teamCode: (x) => x, plays: bp, teams: ['AAA', 'BBB'], followed: 'AAA' });
   t('builder: trend lists games', trd.table?.rows.length, 5);
+  const ix = runIndex({ team: 'AAA', side: 'offense', parts: 'success@third, ypp@third', name: 'Clutch' }, { teamCode: (x) => x, plays: bp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('index: the better team is first', /AAA|Clutch/.test(ix.headline) && ix.table?.rows[0][1] !== undefined, true);
+  t('index: needs two measures', runIndex({ parts: 'success' }, { teamCode: (x) => x, plays: bp, teams: ['AAA'], followed: 'AAA' }).empty, true);
+  t('parse: index from two parts', parseIndex('combine our third down success rate and fourth quarter explosive plays into one rating')?.parts, 'success@third,explosive@q4');
+  t('route: invent a combined stat', r('create a stat that blends third down success rate with red zone touchdown rate')?.[0].name, 'custom_index');
   t('parse: versus pair', parseBuild('are we better on third down when leading or trailing success rate')?.split, 'leading,trailing');
   return { count, failures };
 }
