@@ -15,7 +15,7 @@ import { runPlayerBuilder } from './pbuilder.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
-  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?: "DET", side: "offense"|"defense", metric: "epa"|"success"|"explosive"|"conversion"|"turnovers"|"sacks"|"ypp"|"passrate"|"firstdown"|"points", filters: "third,leading,deep" (down: first..fourth,early; time: q1-q4,firsthalf,secondhalf; score: leading,trailing,close,blowout; field: redzone,goalline,short,long; shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad), split?: "leading,trailing" to compare two, scope?: "live" }',
+  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?: "DET", side: "offense"|"defense", metric: "epa"|"success"|"explosive"|"conversion"|"turnovers"|"sacks"|"ypp"|"passrate"|"firstdown"|"points", filters: "third,leading,deep" (down: first..fourth,early; time: q1-q4,firsthalf,secondhalf; score: leading,trailing,close,blowout; field: redzone,goalline,short,long; shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad), split?: "leading,trailing" to compare two, by?: "game" for a week-by-week trend, scope?: "live" }',
   custom_player_stat: 'Build a new player stat: one player, or every back/QB/receiver, on one measure under stacked conditions. args: { player?: "Jahmyr Gibbs", role: "rusher"|"passer"|"receiver", metric: "epa"|"success"|"explosive"|"ypp"|"points"|"firstdown"|"turnovers", filters: "third,trailing", team?: "DET" }',
 };
 const ALL = {

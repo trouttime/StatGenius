@@ -191,6 +191,9 @@ export async function runAnalyst() {
   t('player builder: league leader', /Runner One leads the league/.test(pl.headline), true);
   t('route: named player stacked stat', route('Gibbs success rate on third down when trailing', { followed: 'DET', hasPlayer: true, playerName: 'Jahmyr Gibbs' })?.[0].name, 'custom_player_stat');
   t('route: every back stacked stat', r('which backs have the best epa to the left when trailing')?.[0].args.role, 'rusher');
+  t('parse: trend words set by game', parseBuild('how has our success rate on third down when trailing changed over the season')?.by, 'game');
+  const trd = runBuilder({ team: 'AAA', side: 'offense', metric: 'success', filters: 'third,deep', by: 'game' }, { teamCode: (x) => x, plays: bp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('builder: trend lists games', trd.table?.rows.length, 5);
   t('parse: versus pair', parseBuild('are we better on third down when leading or trailing success rate')?.split, 'leading,trailing');
   return { count, failures };
 }

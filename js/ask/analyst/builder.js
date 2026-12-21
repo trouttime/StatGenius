@@ -114,6 +114,18 @@ export function runBuilder(args, { teamCode, plays, teams, followed, live }) {
     return { headline: `${teamName(rows[0].team)} ${m.neutral ? 'are highest' : 'lead the league'} in ${title}: ${fmt(m, rows[0].value)} over ${rows[0].n} plays.`, line: `${rows.length} teams ranked.${lgAvg == null ? '' : ` League average ${fmt(m, lgAvg)}.`}`,
       table: { head: ['#', 'Team', m.label, 'Plays'], rows: rows.slice(0, 10).map((r) => [r.rank, teamName(r.team), fmt(m, r.value), r.n]) }, notes, plays: [] };
   }
+  if (args.by === 'game' && team) {
+    const g = new Map();
+    for (const p of own) { const e = g.get(p.week) || { week: p.week, opp: side === 'offense' ? p.defense : p.offense, s: 0, n: 0 }; e.s += m.val(p); e.n += 1; g.set(p.week, e); }
+    const games = [...g.values()].filter((e) => e.n >= 3).sort((a, b) => a.week - b.week);
+    if (games.length < 4) return none(`${teamName(team)} don’t have enough games with that situation to show a trend (${games.length}).`);
+    const vals = games.map((e) => e.s / e.n); const recent = vals.slice(-3); const early = vals.slice(0, -3);
+    const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length; const d = avg(recent) - avg(early);
+    const small = m.unit === 'EPA' ? 0.05 : m.unit === 'yds' ? 0.25 : 3;
+    const up = (m.neutral || (metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip)) ? d > 0 : d < 0;
+    return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${keys.length ? ` ${labelOf(keys)}` : ''}: ${fmt(m, avg(recent))} over the last 3 games against ${fmt(m, avg(early))} before that${Math.abs(d) < small ? ', so basically steady' : up ? ', so it is getting better' : ', so it is getting worse'}.`,
+      line: `Based on ${games.length} games where the situation came up.`, table: { head: ['Week', 'Opponent', m.label, 'Plays'], rows: games.map((e) => [e.week, e.opp, fmt(m, e.s / e.n), e.n]) }, notes: [...notes, 'Single games in a narrow situation have few plays; look at the pattern, not one week.'], plays: [] };
+  }
   const me = rows.find((r) => r.team === team);
   const v = own.length >= MIN_TEAM ? own.reduce((a, p) => a + m.val(p), 0) / own.length : null;
   if (v == null) return none(`${teamName(team)} only have ${own.length} plays that fit ${title}, which is too few to rank.`);
@@ -186,5 +198,5 @@ export function parseBuild(lc) {
   const fam = versus ? FAM.find((f) => f.filter((k) => filters.includes(k)).length === 2) : null;
   const split = fam ? fam.filter((k) => filters.includes(k)).join(',') : null;
   const shared = split ? filters.filter((k) => !split.split(',').includes(k)) : filters;
-  return { metric, filters: shared.join(','), split, side: /\b(defense|defence|allow\w*|against us|opponents?|opposing|they give up|gives? up)\b/.test(lc) ? 'defense' : 'offense', scope: /\b(today|right now|this game|tonight|so far|currently|live)\b/.test(lc) ? 'live' : 'season' };
+  return { metric, filters: shared.join(','), split, side: /\b(defense|defence|allow\w*|against us|opponents?|opposing|they give up|gives? up)\b/.test(lc) ? 'defense' : 'offense', scope: /\b(today|right now|this game|tonight|so far|currently|live)\b/.test(lc) ? 'live' : 'season', by: /\b(week by week|game by game|each week|every week|by week|by game|over the season|over time|has .* (changed|improved|gotten)|(getting|got|gotten) (better|worse)|trend(ing)?|lately|recently)\b/.test(lc) ? 'game' : undefined };
 }
