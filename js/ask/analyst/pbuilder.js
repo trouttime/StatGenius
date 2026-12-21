@@ -1,0 +1,69 @@
+// Player version of the stat builder: one player (or every player at a position) on one measure under stacked conditions,
+// e.g. "Gibbs success rate on 3rd down when trailing" or "which backs have the best EPA on runs to the left". Real plays only.
+import { teamName } from '../describe.js';
+import { FILTERS, filterKeys, testsFor } from './builder.js';
+
+const ROLES = {
+  rusher: { who: 'backs', get: (p) => p.rusher, pick: (p) => p.playType === 'run', unit: 'carries', pos: (x) => x !== 'QB' },
+  passer: { who: 'quarterbacks', get: (p) => p.passer, pick: (p) => p.playType === 'pass' || p.playType === 'sack', unit: 'dropbacks' },
+  receiver: { who: 'receivers', get: (p) => p.receiver, pick: (p) => p.playType === 'pass', unit: 'targets' },
+};
+const VALS = {
+  epa: { label: 'EPA per play', unit: 'EPA', val: (p) => p.epa, ok: (p) => p.epa != null },
+  success: { label: 'success rate', unit: '%', val: (p) => (p.success ? 100 : 0), ok: (p) => p.success != null },
+  explosive: { label: 'explosive-play rate', unit: '%', val: (p) => (p.yards >= (p.playType === 'run' ? 10 : 20) ? 100 : 0), ok: (p) => p.yards != null },
+  ypp: { label: 'yards per play', unit: 'yds', val: (p) => p.yards, ok: (p) => p.yards != null },
+  points: { label: 'touchdown rate', unit: '%', val: (p) => (p.touchdown ? 100 : 0), ok: () => true },
+  firstdown: { label: 'first-down rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: () => true },
+  turnovers: { label: 'turnover rate', unit: '%', val: (p) => (p.interception || p.fumbleLost ? 100 : 0), ok: () => true, lowGood: true },
+  conversion: { label: 'conversion rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: (p) => p.down === 3 || p.down === 4 },
+};
+const MAP = { rush: 'epa', pass: 'epa', sacks: 'epa', passrate: 'success', interceptions: 'turnovers' };
+const fmt = (m, v) => (m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
+const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
+
+export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
+
+export function runPlayerBuilder(args, { plays, teams, meta, followed, teamCode }) {
+  const role = ROLES[args.role] ? args.role : 'rusher'; const R = ROLES[role];
+  const metricKey = VALS[args.metric] ? args.metric : MAP[args.metric] || 'epa'; const V = VALS[metricKey];
+  const keys = filterKeys(args.filters);
+  // A defensive filter list makes no sense for a player; the side is always the offense.
+  const tests = testsFor(keys, plays, teams, 'offense');
+  const acc = new Map();
+  for (const p of plays) {
+    const pl = R.get(p);
+    if (!pl || !R.pick(p) || !V.ok(p) || !tests.every((f) => f(p))) continue;
+    const e = acc.get(pl.id) || { id: pl.id, name: pl.name, team: p.offense, s: 0, n: 0 };
+    e.s += V.val(p); e.n += 1; acc.set(pl.id, e);
+  }
+  const byId = new Map(meta.players.map((p) => [p.id, p]));
+  const min = keys.length ? 12 : 60;
+  const rows = [...acc.values()].filter((e) => e.n >= min && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: e.s / e.n }));
+  rows.sort((a, b) => (V.lowGood ? a.value - b.value : b.value - a.value)); rows.forEach((r, i) => { r.rank = i + 1; });
+  const cond = keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
+  const stat = `${V.label}${cond}`;
+  const notes = [`Built from this season’s regular-season plays; ${R.who} need at least ${min} ${R.unit}${keys.length ? ' in that situation' : ''} to be ranked. ${V.lowGood ? 'Rank 1 is the lowest.' : 'Rank 1 is the highest.'}`, ...(V.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
+  if (!rows.length) return none(`No ${R.who} have ${min}+ ${R.unit}${cond ? ` ${cond.trim()}` : ''} yet, so I can’t rank them.`);
+
+  if (args.player) {
+    const nm = String(args.player).toLowerCase(); const last = nm.split(' ').at(-1);
+    const me = rows.find((r) => r.name.toLowerCase() === nm) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === last);
+    if (!me) {
+      const raw = [...acc.values()].find((e) => (byId.get(e.id)?.name || e.name || '').toLowerCase().split(' ').at(-1) === last);
+      return none(raw ? `${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit}${cond ? ` ${cond.trim()}` : ''}, which is too few to rank.` : `I don’t see any ${R.unit} for that player${cond ? ` ${cond.trim()}` : ''}.`);
+    }
+    const near = rows.slice(Math.max(0, me.rank - 3), me.rank + 2);
+    return { headline: `${me.name} ${stat}: ${fmt(V, me.value)} over ${me.n} ${R.unit}, ${ord(me.rank)} of ${rows.length} ${R.who}.`,
+      line: `Best is ${rows[0].name} at ${fmt(V, rows[0].value)}${rows.at(-1).name === me.name ? '; he is last.' : `; lowest is ${rows.at(-1).name} at ${fmt(V, rows.at(-1).value)}.`}`,
+      table: { head: ['#', 'Player', 'Team', V.label, R.unit], rows: near.map((r) => [r.rank, r.name, r.team, fmt(V, r.value), r.n]) }, notes, plays: [] };
+  }
+  const t = teamCode(args.team);
+  const pool = t ? rows.filter((r) => r.team === t) : rows;
+  if (!pool.length) return none(`No ${teamName(t)} ${R.who} have enough ${R.unit} for that.`);
+  const top = pool.slice(0, 8);
+  return { headline: `${top[0].name}${t ? ` leads ${teamName(t)} ${R.who}` : ' leads the league'} in ${stat}: ${fmt(V, top[0].value)} over ${top[0].n} ${R.unit}.`,
+    line: `${rows.length} ${R.who} ranked${t ? `; ${teamName(t)}’s best is ${ord(top[0].rank)} overall` : ''}.`,
+    table: { head: ['#', 'Player', 'Team', V.label, R.unit], rows: top.map((r) => [r.rank, r.name, r.team, fmt(V, r.value), r.n]) }, notes, plays: [] };
+}

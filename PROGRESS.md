@@ -306,3 +306,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 
 ## Stat builder (Dec 21)
 - `custom_stat` (analyst/builder.js): any measure (epa, success, explosive, conversion, turnovers, sacks, ypp, pass rate, first-down rate, TD rate, INT rate) under stacked conditions (down, quarter/half, score, field position, distance, shotgun, direction, depth), ranked across 32 teams, with last-3-games and live scope. `parseBuild` reads it from plain words in route.js; the model fills `filters` as a comma list. Live results carry a trackSpec so they can be pinned.
+- Builder round 2: `split` (two situations side by side: leading vs trailing), opponent-quality conditions (vsgood/vsbad = top/bottom 10 opposing unit by season EPA), and `custom_player_stat` (analyst/pbuilder.js): one named player or every back/QB/receiver on any measure under stacked conditions. The engine passes `playerName` to the router so a named player's stacked question reaches it.

@@ -1,6 +1,7 @@
 // Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
 import { parseBuild } from './builder.js';
+import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
 
@@ -34,8 +35,14 @@ function measure(lc) {
 
 // Group questions (all backs, every quarterback, the whole league) are never about one player, even when a word looks like a name.
 const GROUP = /\b(match ?ups?|matches up|stack up|power rank\w*|havoc|wopr|(running ?backs?|backs|rbs?|quarterbacks?|qbs?|receivers?|wideouts?|targets?) (get|are|have|is|rank)|(best|top|worst|most \w+|least \w+) (running ?backs?|backs|rbs?|quarterbacks?|qbs?|receivers?|wideouts?)|rank the (quarterbacks?|qbs?|backs|receivers?)|who gets the (targets|carries)|(reliable|top|main|go.?to|best|primary|favorite|underrated|overrated) (target|receiver|wideout|weapon)s?|who (does|do) \w+ (throw|look) to|schedule|opponents?.adjusted|account for (who|the (schedule|opponents?))|secretly|underrated|overrated)\b/;
-export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
+export function route(question, { followed, subjectTeam, hasPlayer, playerName } = {}) {
   const lc = String(question || '').toLowerCase();
+  const pb = parseBuild(lc);
+  // One named player on a stacked-condition stat ("Gibbs success rate on 3rd down when trailing"), or every back/QB/receiver.
+  if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (hasPlayer ? playerName : roleFor(lc))) {
+    const role = roleFor(lc) || (/\b(sacks?|interceptions?|passer rating)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*)\b/.test(lc) ? 'receiver' : 'rusher');
+    return [{ name: 'custom_player_stat', args: { player: hasPlayer ? playerName : undefined, role, metric: pb.metric, filters: pb.filters, team: !hasPlayer && OURS.test(lc) ? followed : undefined } }];
+  }
   if (!lc || (hasPlayer && !GROUP.test(lc))) return null;
   const isNfl = (c) => TEAMS.some((t) => toCode(t.abbr) === c);
   if (subjectTeam && !isNfl(subjectTeam)) return null; // a college team: the analyst tools are NFL only

@@ -11,10 +11,12 @@ import { SHIFT_TOOLS, runShifts } from './shifts.js';
 import { SITU_TOOLS, runSituation } from './situ.js';
 import { ADV_TEAM_TOOLS, runAdvanced } from './advanced.js';
 import { ADV_PLAYER_TOOLS, runPlayers } from './players.js';
+import { runPlayerBuilder } from './pbuilder.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
-  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?: "DET", side: "offense"|"defense", metric: "epa"|"success"|"explosive"|"conversion"|"turnovers"|"sacks"|"ypp"|"passrate"|"firstdown"|"points", filters: "third,leading,deep" (first,second,third,fourth,early,q1-q4,firsthalf,secondhalf,leading,trailing,close,blowout,redzone,goalline,short,long,shotgun,undercenter,left,middle,right,deep,shortpass,run,pass), scope?: "live" }',
+  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?: "DET", side: "offense"|"defense", metric: "epa"|"success"|"explosive"|"conversion"|"turnovers"|"sacks"|"ypp"|"passrate"|"firstdown"|"points", filters: "third,leading,deep" (down: first..fourth,early; time: q1-q4,firsthalf,secondhalf; score: leading,trailing,close,blowout; field: redzone,goalline,short,long; shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad), split?: "leading,trailing" to compare two, scope?: "live" }',
+  custom_player_stat: 'Build a new player stat: one player, or every back/QB/receiver, on one measure under stacked conditions. args: { player?: "Jahmyr Gibbs", role: "rusher"|"passer"|"receiver", metric: "epa"|"success"|"explosive"|"ypp"|"points"|"firstdown"|"turnovers", filters: "third,trailing", team?: "DET" }',
 };
 const ALL = {
   injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
@@ -50,6 +52,7 @@ export async function runTool(name, args, ctx) {
   const { env, meta, season } = ctx;
   if (meta.noData) return none('I need the season data for that, and it isn’t loaded.');
   const { teams, values, plays } = await base(env, meta, season);
+  if (name === 'custom_player_stat') return runPlayerBuilder(args, { plays, teams, meta, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
   if (BUILD_TOOLS[name]) {
     const live = args.scope === 'live' && env.liveFor ? await env.liveFor(env.followed(), meta).catch(() => null) : null;
     const out = runBuilder(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed(), live });

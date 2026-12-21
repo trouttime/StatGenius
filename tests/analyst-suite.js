@@ -9,6 +9,7 @@ import { runShifts } from '../js/ask/analyst/shifts.js';
 import { runSituation } from '../js/ask/analyst/situ.js';
 import { adjustedRatings, passOverExpected, runAdvanced } from '../js/ask/analyst/advanced.js';
 import { composite, runPlayers } from '../js/ask/analyst/players.js';
+import { runPlayerBuilder } from '../js/ask/analyst/pbuilder.js';
 import { runBuilder, parseBuild, filterKeys, nameOf } from '../js/ask/analyst/builder.js';
 
 export async function runAnalyst() {
@@ -178,5 +179,18 @@ export async function runAnalyst() {
   t('parse: run to the left from shotgun keeps the run filter', parseBuild('what is our epa when we run to the left from shotgun')?.filters, 'shotgun,left,run');
   t('route: custom stat from a stacked question', r('what is our success rate on third down when trailing')?.[0].name, 'custom_stat');
   t('route: custom stat live', r('how are our deep passes doing today epa')?.[0].args.scope, 'live');
+  // Versus mode and player builder.
+  const vs = runBuilder({ team: 'AAA', side: 'offense', metric: 'success', filters: 'third', split: 'leading,trailing' }, { teamCode: (x) => x, plays: bp.map((x, i) => (Math.floor(i / 3) % 2 === 0 ? { ...x, scoreDiff: 7 } : x)), teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('versus: names both situations', /when leading/.test(vs.headline) && /when trailing/.test(vs.headline), true);
+  const pp2 = [];
+  for (let i = 0; i < 30; i++) pp2.push({ offense: 'AAA', defense: 'BBB', playType: 'run', down: 3, toGo: 4, scoreDiff: -3, success: i < 21, epa: 0.2, yards: 5, rusher: { id: 'r1', name: 'Runner One' } }, { offense: 'AAA', defense: 'BBB', playType: 'run', down: 3, toGo: 4, scoreDiff: -3, success: i < 9, epa: 0.1, yards: 3, rusher: { id: 'r2', name: 'Runner Two' } });
+  const meta0 = { players: [{ id: 'r1', name: 'Runner One', pos: 'RB', team: 'AAA' }, { id: 'r2', name: 'Runner Two', pos: 'RB', team: 'AAA' }] };
+  const pr = runPlayerBuilder({ player: 'Runner One', role: 'rusher', metric: 'success', filters: 'third,trailing' }, { plays: pp2, teams: ['AAA', 'BBB'], meta: meta0, teamCode: (x) => x });
+  t('player builder: 21 of 30 is 70%, first of 2', /70\.0% over 30 carries, 1st of 2/.test(pr.headline), true);
+  const pl = runPlayerBuilder({ role: 'rusher', metric: 'success', filters: 'third' }, { plays: pp2, teams: ['AAA', 'BBB'], meta: meta0, teamCode: (x) => x });
+  t('player builder: league leader', /Runner One leads the league/.test(pl.headline), true);
+  t('route: named player stacked stat', route('Gibbs success rate on third down when trailing', { followed: 'DET', hasPlayer: true, playerName: 'Jahmyr Gibbs' })?.[0].name, 'custom_player_stat');
+  t('route: every back stacked stat', r('which backs have the best epa to the left when trailing')?.[0].args.role, 'rusher');
+  t('parse: versus pair', parseBuild('are we better on third down when leading or trailing success rate')?.split, 'leading,trailing');
   return { count, failures };
 }
