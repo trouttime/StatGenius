@@ -5,13 +5,16 @@ import { toCode } from '../../data/liveadapter.js';
 import { teamName } from '../describe.js';
 import { fetchInjuries } from '../facts/people.js';
 import { playerValues, injuryImpact, MISS, REPLACEMENT } from './impact.js';
-import { MORE_TOOLS, runMore } from './more.js';
+import { MORE_TOOLS, runMore, teamCode } from './more.js';
+import { TRACKED_TOOLS, runTracked } from './tracked.js';
 
-export const TOOLS = {
-  ...MORE_TOOLS,
+const ALL = {
   injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
   player_impact: 'How much one player matters to his team: usage, production, and what a replacement would cost. args: { player: "Jahmyr Gibbs" }',
+  ...MORE_TOOLS, ...TRACKED_TOOLS,
 };
+// The Worker reads at most 8 tools, so the model is offered these; the rest are reached by the rules in route.js.
+export const TOOLS = Object.fromEntries(['injury_impact', 'player_impact', 'team_rank', 'team_profile', 'team_compare', 'tracked_splits', 'standouts', 'why_analysis'].map((k) => [k, ALL[k]]));
 
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 const f2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
@@ -37,6 +40,10 @@ export async function runTool(name, args, ctx) {
   const { env, meta, season } = ctx;
   if (meta.noData) return none('I need the season data for that, and it isn’t loaded.');
   const { teams, values, plays } = await base(env, meta, season);
+  if (TRACKED_TOOLS[name]) {
+    const live = args.scope === 'live' && env.liveFor ? await env.liveFor(env.followed(), meta).catch(() => null) : null;
+    return runTracked(name, args, { teamCode: (x) => teamCode(x, teams), plays, live, followed: env.followed() }) || none('I don’t have that analysis yet.');
+  }
   if (MORE_TOOLS[name]) return (await runMore(name, args, { teams, plays, values, meta, season })) || none('I don’t have that analysis yet.');
   if (name === 'injury_impact') {
     let list;

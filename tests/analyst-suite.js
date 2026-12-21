@@ -3,6 +3,8 @@ import { playerValues, injuryImpact } from '../js/ask/analyst/impact.js';
 import { rankTeams, teamValue, gameLog, show } from '../js/ask/analyst/teams.js';
 import { route, teamsIn } from '../js/ask/analyst/route.js';
 import { runMore, teamCode } from '../js/ask/analyst/more.js';
+import { splitBy, standouts, scopeGames } from '../js/ask/analyst/splits.js';
+import { runTracked } from '../js/ask/analyst/tracked.js';
 
 export async function runAnalyst() {
   const failures = []; let count = 0;
@@ -66,5 +68,32 @@ export async function runAnalyst() {
   t('all-time history is left to the parser', r('lions vs packers all time'), null);
   t('compare keeps the side asked', r('lions or bears better defense')?.[0].args.side, 'defense');
   t('teams found in order', teamsIn('lions or bears'), ['DET', 'CHI']);
+
+  // Tracked splits: AAA runs left for 2 yards (EPA -0.2) and right for 6 (EPA +0.3); the other teams run everywhere at EPA 0.
+  const rp = [];
+  const run = (team, week, loc, y, epa, n) => { for (let i = 0; i < n; i++) rp.push({ gameId: `${team}${week}`, week, offense: team, defense: team === 'AAA' ? 'BBB' : 'AAA', playType: 'run', runLocation: loc, yards: y, epa, success: epa > 0, down: 1, quarter: 1, scoreDiff: 0, shotgun: false }); };
+  run('AAA', 1, 'left', 2, -0.2, 40); run('AAA', 1, 'right', 6, 0.3, 40); run('AAA', 1, 'middle', 4, 0.05, 40);
+  run('BBB', 1, 'left', 4, 0, 400); run('BBB', 1, 'right', 4, 0, 400); run('BBB', 1, 'middle', 4, 0, 400);
+  const sp = splitBy(rp.filter((p) => p.offense === 'AAA'), 'run');
+  near('left runs average', sp.get('left').ypp, 2, 0.001); near('right runs EPA', sp.get('right').epa, 0.3, 0.001); t('bucket counts', sp.get('middle').n, 40);
+  const so = standouts(rp.filter((p) => p.offense === 'AAA'), rp.filter((p) => p.offense === 'BBB'), ['run']);
+  t('biggest gap first', [so[0].key, so[0].z > 0], ['right', true]); t('left is a weak spot', so.find((x) => x.key === 'left').z < 0, true);
+  const tr = runTracked('tracked_splits', { team: 'AAA', dim: 'run' }, { teamCode: (x) => (['AAA', 'BBB'].includes(x) ? x : null), plays: rp, live: null, followed: 'AAA' });
+  t('splits table lists three directions', tr.table.rows.map((r) => r[0]), ['left', 'middle', 'right']);
+  t('splits headline names best and worst', /best.*right.*worst.*left/.test(tr.headline), true);
+  const lv = runTracked('tracked_splits', { team: 'AAA', dim: 'run', scope: 'live' }, { teamCode: (x) => x, plays: rp, live: { plays: rp.filter((p) => p.offense === 'AAA' && p.runLocation !== 'left') }, followed: 'AAA' });
+  t('live scope uses only the live plays', lv.table.rows.map((r) => r[1]), [40, 40]);
+  t('no live game says so', runTracked('tracked_splits', { team: 'AAA', scope: 'live' }, { teamCode: (x) => x, plays: rp, live: null, followed: 'AAA' }).empty, true);
+  const w2 = []; for (let wk = 1; wk <= 4; wk++) for (let i = 0; i < 120; i++) w2.push({ gameId: `g${wk}`, week: wk, offense: 'AAA', defense: 'BBB', playType: i % 2 ? 'run' : 'pass', runLocation: i % 2 ? 'left' : null, passLocation: i % 2 ? null : 'left', yards: 4, epa: wk === 4 && i % 2 ? -0.6 : 0.1, success: wk !== 4, down: 1, quarter: 1, scoreDiff: 0, shotgun: false });
+  const sg = scopeGames(w2, { games: 1 });
+  t('last game picked by week', [sg.weeks, sg.inScope.length, sg.rest.length], [[4], 120, 360]);
+  const wy = runTracked('why_analysis', { team: 'AAA', games: 1 }, { teamCode: (x) => x, plays: w2, live: null, followed: 'AAA' });
+  t('why: offense worse than usual', /offense worse than usual/.test(wy.headline), true);
+  t('why: names the run driver', /Hurt: .*running to the left/.test(wy.line), true);
+  t('route: why we lost', r('why did we lose to the vikings')?.[0], { name: 'why_analysis', args: { team: 'DET', games: 1, opp: 'MIN' } });
+  t('route: which way are we running', r('which way are we running right now')?.[0], { name: 'tracked_splits', args: { team: 'DET', side: 'offense', dim: 'run', scope: 'live' } });
+  t('route: why cant we stop them on third', r("why can't we stop anybody on third down")?.[0].name, 'tracked_splits');
+  t('route: stands out', r('what stands out about our offense')?.[0], { name: 'standouts', args: { team: 'DET', side: 'offense', scope: 'season' } });
+  t('route: how many stays with the parser', r('how many yards do we run to the left'), null);
   return { count, failures };
 }

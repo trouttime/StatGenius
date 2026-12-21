@@ -5,7 +5,7 @@ import { normalize } from './entities.js';
 
 const EVALUATIVE = /\b(how (good|bad|great|well|poorly)|any good|legit|balling|going off|cooking|clutch|how('| i)?s .{2,30} (doing|been|looking|playing)|(is|are|was|were) .{2,30} (good|bad|elite|trash|solid))\b/;
 // Words that mean the question needs analysis rather than one stat.
-const ANALYSIS = /\b(injur\w*|strengths?|weakness\w*|trending|slump\w*|getting (?:better|worse)|stack up|most valuable|mvp|key players?|impact|matter|matters|worth|most hurt|banged up|ranking|rank all|replace\w*|without him|if he'?s out|depleted)\b/;
+const ANALYSIS = /\b(injur\w*|strengths?|weakness\w*|trending|slump\w*|getting (?:better|worse)|stands? out|tendenc\w+|what changed|why|stack up|most valuable|mvp|key players?|impact|matter|matters|worth|most hurt|banged up|ranking|rank all|replace\w*|without him|if he'?s out|depleted)\b/;
 const COMPOUND = /\b(and|also|plus|as well as)\b|&/;
 
 // Conditions that only make sense if the question hinted at them (the word "leading" in a rewrite is not a game situation).

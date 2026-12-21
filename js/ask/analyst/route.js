@@ -36,7 +36,23 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
   if (!lc || hasPlayer) return null;
   const mine = OURS.test(lc) ? followed : subjectTeam || null;
   const named = teamsIn(lc);
-  const team = named.length === 1 ? named[0] : mine;
+  const team = OURS.test(lc) ? followed : named.length === 1 ? named[0] : mine;
+  const opp = named.find((c) => c !== team) || null;
+  const live = /\b(right now|today|so far|this game|tonight|in.?game|currently|at the moment|this half)\b/.test(lc);
+  const recent = /\b(lately|recent\w*|last (few|couple|\d+) games|last three|last 3|changed)\b/.test(lc);
+  const sideOf = /\b(defen[sc]e|stop|secondary|pass rush|coverage|allow\w*|contain)\b/.test(lc) ? 'defense' : /\b(offen[sc]e|score|scoring|run game|rushing|passing|running|passes|moving the ball)\b/.test(lc) ? 'offense' : undefined;
+  const scope = live ? 'live' : /\b(last game|last night|sunday|yesterday)\b/.test(lc) ? 'last' : 'season';
+  const dim = /\b(run(ning)?|rush(ing)?|carries|ground)\b/.test(lc) && /\b(left|right|middle|direction|side|way)\b/.test(lc) ? 'run'
+    : /\b(pass(es|ing)?|throw\w*)\b/.test(lc) && /\b(left|right|middle)\b/.test(lc) ? 'pass' : /\b(deep|short)\b.*\b(pass\w*|throw\w*)\b|\b(pass\w*|throw\w*)\b.*\b(deep|short)\b/.test(lc) ? 'depth'
+    : /\b(by|each|per) (down|quarter)\b/.test(lc) ? (/quarter/.test(lc) ? 'quarter' : 'down') : /\b(shotgun|under center)\b/.test(lc) ? 'formation' : null;
+  if (team && dim && /\b(which|where|what|how|direction|side|way|best|worst|better|tendenc\w+|split\w*|breakdown|working)\b/.test(lc) && !/\b(odds|how many|how much|total)\b/.test(lc)) return [{ name: 'tracked_splits', args: { team, side: dim === 'run' || dim === 'pass' || dim === 'depth' ? (sideOf === 'defense' ? 'defense' : 'offense') : sideOf, dim, scope } }];
+  if (team && /^\s*(why|how come|what (changed|happened|went wrong|is wrong|s wrong|.s wrong|.s going on|is going on|made)|what.s (different|going on|wrong))\b/.test(lc) && !/\b(odds|spread)\b/.test(lc)) {
+    if (/\b(third|3rd|fourth|4th|red ?zone)\b/.test(lc) && sideOf) return [{ name: 'tracked_splits', args: { team, side: sideOf, dim: 'down', scope: 'season' } }];
+    if (/\b(lose|lost|loss|beat us|blew|blow|collapse)\b/.test(lc)) return [{ name: 'why_analysis', args: { team, games: 1, opp: opp || undefined } }];
+    if (recent || /\b(wrong|going on|different|struggl\w*|slump\w*)\b/.test(lc)) return [{ name: 'why_analysis', args: { team, games: 3 } }];
+    return [{ name: 'standouts', args: { team, side: sideOf, scope: live ? 'live' : 'season' } }];
+  }
+  if (team && /\b(stands? out|what are we (doing )?(well|best|worst)|what.s working|isn.t working|not working|tendenc\w+|anything (weird|odd|unusual|interesting)|surprising|notice\w*|trends?|our patterns?|what should i know)\b/.test(lc) && !/\b(salary|contract|draft)\b/.test(lc)) return [{ name: 'standouts', args: { team, side: sideOf, scope: live ? 'live' : recent ? 'last' : scope } }];
   if (/\b(strengths?|weakness(es)?|(what|where) (are|is) (we|our|they|the \w+) (good|bad|strong|weak)\w* (at|in)?|biggest (problem|issue|hole|weakness))\b/.test(lc) && team) return [{ name: 'team_profile', args: { team } }];
   if (named.length >= 2 && /\b(compare|better|stronger|versus|vs|stack up|who wins|who.s (better|stronger))\b/.test(lc) && !/\b(odds|spread|bet|win chance|chance to win|will win|all.time|history|ever|since|head.to.head|h2h|record|streak)\b/.test(lc)) return [{ name: 'team_compare', args: { team: named[0], other: named[1], side: /\bdefen[sc]e\b/.test(lc) ? 'defense' : /\boffen[sc]e\b/.test(lc) ? 'offense' : undefined } }];
   if (team && /\b(getting (better|worse)|trending|improv\w+|declin\w+|slump\w*|on a (roll|streak)|hot|cold|regress\w*|trajectory|been playing)\b/.test(lc) && /\b(offen[sc]e|defen[sc]e|team|we|us|our|they|lately|recently|late|now)\b/.test(lc)) return [{ name: 'team_trend', args: { team } }];
