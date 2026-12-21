@@ -101,7 +101,7 @@ export default {
     if (hits.size > 500) hits.clear();
 
     let body;
-    try { body = JSON.parse((await request.text()).slice(0, 12_000)); } catch { return new Response('Bad request', { status: 400, headers: cors }); }
+    try { body = JSON.parse((await request.text()).slice(0, 24_000)); } catch { return new Response('Bad request', { status: 400, headers: cors }); }
     if (!clean(body.question, 300)) return new Response('Bad request', { status: 400, headers: cors });
 
     try {
