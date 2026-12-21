@@ -104,13 +104,15 @@ export function runSituation(name, args, { teamCode, plays, teams }) {
   }
   if (!rows.length) return none('There isn’t enough data for that yet.');
   const nm = teamName(team);
-  const ranked = rows.filter((r) => r.rank != null);
+  const ranked = rows.filter((r) => r.rank != null && !/^Punts or kicks/.test(r.label));
   const best = [...ranked].sort((a, b) => a.rank - b.rank)[0]; const worst = [...ranked].sort((a, b) => b.rank - a.rank)[0];
+  const strong = best && best.rank <= best.of / 2; const weak = worst && worst.rank > worst.of / 2;
   const small = Math.max(...rows.map((r) => Math.abs(r.trend)));
   const mover = [...ranked].sort((a, b) => Math.abs(b.trend) / (Math.abs(b.mine.v) || 1) - Math.abs(a.trend) / (Math.abs(a.mine.v) || 1))[0];
-  const head = best && worst && best !== worst ? `${nm}’ ${rep.title} numbers: best is ${best.label.toLowerCase()} (${ord(best.rank)} of ${best.of}, ${best.fmt(best.mine.v)}), weakest is ${worst.label.toLowerCase()} (${ord(worst.rank)} of ${worst.of}, ${worst.fmt(worst.mine.v)}).`
-    : `${nm}’ ${rep.title} numbers this season.`;
-  const line = mover && small > 0 && mover.recent != null ? `Last 3 games: ${mover.label.toLowerCase()} is ${mover.fmt(mover.recent)} against ${mover.fmt(mover.mine.v)} for the season, ${mover.trend > 0 ? 'better' : 'worse'} lately.` : '';
+  const one = (r) => `${r.label} (${ord(r.rank)} of ${r.of}, ${r.fmt(r.mine.v)})`;
+  const head = `${nm} ${rep.title} numbers: ${[strong && `strongest is ${one(best)}`, weak && best !== worst && `weakest is ${one(worst)}`].filter(Boolean).join('; ') || 'nothing is far from the league average'}.`;
+  const low = (r) => r.label[0].toLowerCase() + r.label.slice(1);
+  const line = mover && small > 0 && mover.recent != null ? `Last 3 games: ${low(mover)} is ${mover.fmt(mover.recent)} against ${mover.fmt(mover.mine.v)} for the season, ${mover.trend > 0 ? 'better' : 'worse'} lately.` : '';
   return { headline: head, line, table: { head: ['Measure', 'Season', 'League', 'Rank', 'Last 3', 'Sample'], rows: rows.map((r) => [r.label, r.fmt(r.mine.v), r.fmt(r.lg), r.rank ? `${ord(r.rank)} of ${r.of}` : '—', r.recent == null ? '—' : r.fmt(r.recent), r.mine.n]) },
     notes: ['Computed from this season’s regular-season plays; rank 1 is best (for pass rate there is no “better”). Small samples, like fourth downs, swing a lot.'], plays: [] };
 }
