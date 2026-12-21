@@ -58,7 +58,7 @@ Object.assign(FILTERS, {
   afterincomplete: ['after an incompletion', (p) => p.prev?.playType === 'pass' && !p.prev.complete && !p.prev.interception],
   afterrun: ['after a run', (p) => p.prev?.playType === 'run'], afterpass: ['after a pass', (p) => !!p.prev && ['pass', 'sack', 'scramble'].includes(p.prev.playType)],
   aftergain: ['after a first down', (p) => !!p.prev?.firstDown], afterstop: ['after a stopped play', (p) => !!p.prev && (p.prev.playType === 'sack' || (p.prev.playType === 'run' && p.prev.yards <= 0) || (p.prev.playType === 'pass' && !p.prev.complete))],
-  firstdrive: ['on the opening drive', (p) => p.__fd === true],
+  afterturnover: ['on drives after a turnover', (p) => p.__tov === true], firstdrive: ['on the opening drive', (p) => p.__fd === true],
   grass: ['on grass', (p) => !!p.surface && /grass/.test(p.surface)], turf: ['on turf', (p) => !!p.surface && !/grass/.test(p.surface)],
   thursday: ['on Thursdays', (p) => p.weekday === 4], sunday: ['on Sundays', (p) => p.weekday === 0], monday: ['on Mondays', (p) => p.weekday === 1],
   september: ['in September', (p) => p.month === 9], october: ['in October', (p) => p.month === 10], november: ['in November', (p) => p.month === 11], december: ['in December', (p) => p.month === 12],
@@ -93,6 +93,21 @@ export function testsFor(keys, plays, teams, side) {
   if (keys.includes('drivestart') && plays.length && !plays[0].__dsm) {
     const top = new Map(); for (const p of plays) { if (p.drive == null || p.gameSecLeft == null) continue; const k = `${p.gameId}|${p.offense}|${p.drive}`; const c = top.get(k); if (!c || p.gameSecLeft > c) top.set(k, p.gameSecLeft); }
     for (const p of plays) p.__ds = p.drive != null && top.get(`${p.gameId}|${p.offense}|${p.drive}`) === p.gameSecLeft; plays[0].__dsm = true;
+  }
+  if (keys.includes('afterturnover') && plays.length && !plays[0].__tvm) {
+    const byGame = new Map(); plays.forEach((p, i) => { if (!byGame.has(p.gameId)) byGame.set(p.gameId, []); byGame.get(p.gameId).push([p, i]); });
+    const hot = new Set();
+    for (const list of byGame.values()) {
+      list.sort((a, b) => ((b[0].gameSecLeft ?? 0) - (a[0].gameSecLeft ?? 0)) || a[1] - b[1]);
+      let last = null; const seen = new Set();
+      for (const [p] of list) {
+        if (!SCRIM.has(p.playType) && !p.interception && !p.fumbleLost) continue;
+        const k = `${p.gameId}|${p.offense}|${p.drive}`;
+        if (!seen.has(k)) { seen.add(k); if (last && last.offense !== p.offense && (last.interception || last.fumbleLost)) hot.add(k); }
+        last = p;
+      }
+    }
+    for (const p of plays) p.__tov = hot.has(`${p.gameId}|${p.offense}|${p.drive}`); plays[0].__tvm = true;
   }
   const mg = (p) => p.margin?.[side === 'offense' ? p.offense : p.defense]; const mine = (p) => (side === 'offense' ? p.scoreDiff : -p.scoreDiff);
   const needs = keys.some((k) => k === 'vsgood' || k === 'vsbad');
@@ -140,7 +155,7 @@ export const FILTER_WORDS = [
   ['afterwin', /\bafter (a )?(win|winning)\b|\bcoming off (a )?win\b/], ['afterloss', /\bafter (a )?(loss|losing)\b|\bcoming off (a )?loss\b/],
   ['vsgood', /\bagainst (good|top|elite|strong|tough|great|better)( (10|ten))? (defenses?|offenses?|teams?|units?|opponents?)\b|\bvs\.? (good|top|elite|strong) (defenses?|offenses?|teams?)\b/], ['vsbad', /\bagainst (bad|weak|poor|worst|soft|terrible|bottom|worse)( (10|ten))? (defenses?|offenses?|teams?|units?|opponents?)\b|\bvs\.? (bad|weak|poor) (defenses?|offenses?|teams?)\b/],
   ['afterbig', /\bafter (a |an )?(big|explosive) (play|gain|run|pass|completion)\b/], ['aftersack', /\bafter (a |getting )?sack(ed)?\b/], ['afterincomplete', /\bafter (an )?incomplet\w+\b/], ['afterrun', /\bafter (a )?run\b/], ['afterpass', /\bafter (a )?pass\b/],
-  ['aftergain', /\bafter (a )?first down\b/], ['afterstop', /\bafter (a )?(stuff|stop|stopped play|negative play|no.?gain|loss of yards)\b/], ['firstdrive', /\b(opening|first|initial) drive\b|\bscripted (plays|drive)\b/],
+  ['aftergain', /\bafter (a )?first down\b/], ['afterstop', /\bafter (a )?(stuff|stop|stopped play|negative play|no.?gain|loss of yards)\b/], ['afterturnover', /\bafter (a |an |the )?(turnover|takeaway|giveaway|interception|fumble)\b|\boff (a |an )?(turnover|takeaway)\b|\bshort fields?\b/], ['firstdrive', /\b(opening|first|initial) drive\b|\bscripted (plays|drive)\b/],
   ['grass', /\b(on )?grass\b|\bnatural (grass|turf)\b/], ['turf', /\bon (artificial )?(turf|fieldturf)\b|\b(or|vs\.?|versus) (artificial )?turf\b|\bartificial\b/], ['thursday', /\bthursdays?\b/], ['sunday', /\bsundays?\b(?! night)/], ['monday', /\bmondays?\b(?! night)/],
   ['september', /\bseptember\b/], ['october', /\boctober\b/], ['november', /\bnovember\b/], ['december', /\bdecember\b|\blate season\b|\bin the winter\b/], ['earlykick', /\bearly (kickoffs?|games?|starts?)\b|\b1 ?pm\b|\bnoon games?\b/], ['latekick', /\blate (kickoffs?|afternoon games?)\b|\b4 ?pm\b/],
   ['afterbye', /\bafter (a |the |our |their )?bye\b|\bcoming off (a |the )?bye\b|\brested\b/], ['wins', /\b(in|during) (games?|ones?) (we|they) (won|win)\b|\bin (our |their )?wins\b|\bwhen (we|they) win\b/], ['losses', /\b(in|during) (games?|ones?) (we|they) (lost|lose)\b|\bin (our |their )?losses\b|\bwhen (we|they) lose\b/],

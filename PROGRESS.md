@@ -322,3 +322,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Player builder now also takes completion rate, yards per attempt/carry, negative-play rate, stuff rate, aDOT and YAC.
 - Breakdowns: custom_stat by quarter/down/half/month/distance (team value, plays and league rank per slice).
 - Questions with no measure named ("how do we do on third and long when down by a touchdown") default to EPA per play; more phrasings (run/pass defense, pass rush, sacks allowed, left or right, grass or turf, home vs road) and split pairs.
+- After-a-turnover drives condition (afterturnover), compare-with-a-team phrasing without a named measure.

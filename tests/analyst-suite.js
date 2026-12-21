@@ -277,5 +277,10 @@ export async function runAnalyst() {
   t('route: pass rush is pressure on defense', r('our pass rush on third and long')?.[0].args.metric + '/' + r('our pass rush on third and long')?.[0].args.side, 'pressure/defense');
   t('route: best third down QB', r('who is the best third down qb in the league')?.[0].name, 'custom_player_stat');
   t('route: run defense on first down against the nfc north', r('our run defense on first down against the nfc north')?.[0].args.filters, 'opp_nfcnorth,first,run');
+  const tvx = np.map((p, i) => ({ ...p, gameSecLeft: 3600 - i * 10, drive: i < 10 ? 1 : i < 12 ? 2 : 3, offense: i < 10 ? 'BBB' : 'AAA', defense: i < 10 ? 'AAA' : 'BBB', interception: i === 9, playType: i === 9 ? 'pass' : p.playType }));
+  const at = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'afterturnover' }, { teamCode: (x) => x, plays: tvx, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('after a turnover: only the drives that start right after the other team gives it away count', /only have \d+ plays|over \d+ plays/.test(at.headline), true);
+  t('parse: epa after a turnover is epa, not the turnover rate', parseBuild('our epa on drives after a turnover')?.metric, 'epa');
+  t('route: compare with a team on third down', r('how do we compare to the packers on third down')?.[0].args.other, 'GB');
   return { count, failures };
 }
