@@ -1,7 +1,7 @@
 // Tracked-stat tools: splits by direction/down/formation, what stands out about a team, and why a team's results changed.
 // Works on the season's plays, a recent game or two, or the live game's plays. The code finds the numbers; nothing is written by a model.
 import { teamName } from '../describe.js';
-import { DIMS, splitBy, teamPlays, scopeGames, standouts, bucketOrder, sentence, fmtEpa } from './splits.js';
+import { DIMS, splitBy, teamPlays, scopeGames, standouts, bucketOrder, sentence, fmtEpa, phrase } from './splits.js';
 
 export const TRACKED_TOOLS = {
   tracked_splits: 'A team’s stats split by direction, depth, down, formation, quarter or score, against the league. args: { team: "DET", side: "offense"|"defense", dim: "run"|"pass"|"depth"|"down"|"formation"|"quarter"|"score", scope: "season"|"last"|"live" }',
@@ -37,16 +37,20 @@ export function runTracked(name, args, { teamCode, plays: all, live, followed })
     const mine = splitBy(sc.plays, dim); const d = DIMS[dim];
     const rows = bucketOrder(dim).filter((k) => mine.has(k)).map((k) => ({ k, ...mine.get(k), base: lg.get(k) }));
     if (!rows.length) return none('There aren’t enough plays for that split yet.');
-    const ok = rows.filter((r) => r.n >= Math.ceil(d.min / 2));
+    const isLive = args.scope === 'live';
+    const ok = rows.filter((r) => r.n >= (isLive ? 4 : Math.ceil(d.min / 2)));
     const good = (r) => (side === 'offense' ? r.epa - (r.base?.epa ?? 0) : (r.base?.epa ?? 0) - r.epa);
     const best = [...ok].sort((a, b) => good(b) - good(a))[0]; const worst = [...ok].sort((a, b) => good(a) - good(b))[0];
-    const say = (r) => `${d.say(r.k, side === 'offense').replace(/^runs /, '')}`;
-    const head = ok.length > 1 && best !== worst
-      ? `${nm} ${side === 'defense' ? 'defense is ' : 'are '}best ${side === 'defense' ? `against ${say(best)}` : say(best)} (${fmtEpa(best.epa)} EPA per play, ${best.ypp.toFixed(1)} yards) and worst ${side === 'defense' ? `against ${say(worst)}` : say(worst)} (${fmtEpa(worst.epa)}, ${worst.ypp.toFixed(1)}) ${sc.label}.`
+    const say = (r) => phrase(args.dim && DIMS[args.dim] ? dim : 'run', r.k, side);
+    const spread = ok.length > 1 ? Math.abs(good(best) - good(worst)) : 0;
+    const who = side === 'defense' ? `${nm} defense is` : `${nm} are`;
+    const head = ok.length > 1 && best !== worst && spread >= 0.1
+      ? `${who} best ${say(best)} (${fmtEpa(best.epa)} EPA per play, ${best.ypp.toFixed(1)} yards) and worst ${say(worst)} (${fmtEpa(worst.epa)}, ${worst.ypp.toFixed(1)}) ${sc.label}.`
+      : ok.length > 1 ? `${nm} ${side === 'defense' ? 'defense' : 'offense'} is about the same in every ${d.label} ${sc.label}; the gap between the best and worst is only ${spread.toFixed(2)} EPA per play.`
       : `${nm} ${d.label} ${sc.label}: ${fmtEpa(rows[0].epa)} EPA per play on ${rows[0].n} plays.`;
     return { headline: head, line: `${side === 'offense' ? 'Offense' : 'Defense'} by ${d.label}, ${sc.label}; the league column is every other team over the whole season.`,
       table: { head: [d.label[0].toUpperCase() + d.label.slice(1), 'Plays', 'Yards/play', 'EPA/play', 'League EPA', 'Success'], rows: rows.map((r) => [r.k, r.n, r.ypp.toFixed(1), fmtEpa(r.epa), r.base ? fmtEpa(r.base.epa) : '—', `${Math.round(r.success * 100)}%`]) },
-      notes: [NOTE], plays: [] };
+      notes: isLive ? [NOTE, 'Live splits come from only the plays so far, so a few plays can swing them.'] : [NOTE], plays: [] };
   }
 
   if (name === 'standouts') {
@@ -83,7 +87,7 @@ export function runTracked(name, args, { teamCode, plays: all, live, followed })
     const what = args.opp ? `against ${args.opp.toUpperCase()}` : Number(args.games) > 1 ? `over the last ${args.games} games` : 'in the last game';
     const worse = out.filter((o) => o[3] === 'worse than usual').map((o) => o[0].toLowerCase());
     const head = `${nm} ${what}: ${out.map((o) => `${o[0].toLowerCase()} ${o[3]}`).join(', ')}.`;
-    const lines = reasons.sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 3).map((r) => `${r.better ? 'Helped' : 'Hurt'}: ${sentence(r, r.sd, nm, 'their earlier games')}`);
+    const lines = reasons.filter((r) => r.n >= 15).sort((a, b) => (a.better - b.better) || Math.abs(b.z) - Math.abs(a.z)).slice(0, 3).map((r) => `${r.better ? 'Helped' : 'Hurt'}: ${sentence(r, r.sd, nm, 'their earlier games')}`);
     return { headline: head, line: lines[0] || (worse.length ? '' : 'No single split explains it.'), table: { head: ['Unit', 'EPA/play now', 'Earlier', 'Verdict'], rows: out },
       also: lines.slice(1).map((l) => ({ said: '', headline: l, line: '' })), notes: [NOTE, 'Drivers are the splits that moved the most compared with the team’s earlier games.'], plays: [] };
   }

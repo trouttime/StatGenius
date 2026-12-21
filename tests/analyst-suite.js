@@ -93,7 +93,8 @@ export async function runAnalyst() {
   t('route: why we lost', r('why did we lose to the vikings')?.[0], { name: 'why_analysis', args: { team: 'DET', games: 1, opp: 'MIN' } });
   t('route: which way are we running', r('which way are we running right now')?.[0], { name: 'tracked_splits', args: { team: 'DET', side: 'offense', dim: 'run', scope: 'live' } });
   t('route: why cant we stop them on third', r("why can't we stop anybody on third down")?.[0].name, 'tracked_splits');
-  t('route: stands out', r('what stands out about our offense')?.[0], { name: 'standouts', args: { team: 'DET', side: 'offense', scope: 'season' } });
+  t('route: stands out', r('what stands out about our offense')?.[0], { name: 'standouts', args: { team: 'DET', side: 'offense', scope: 'season', games: 1 } });
+  t('route: lately means the last 3 games', r('what stands out about our offense lately')?.[0].args, { team: 'DET', side: 'offense', scope: 'last', games: 3 });
   t('route: how many stays with the parser', r('how many yards do we run to the left'), null);
   return { count, failures };
 }

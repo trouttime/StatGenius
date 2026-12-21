@@ -60,6 +60,12 @@ export function standouts(mine, base, dims = Object.keys(DIMS)) {
   return out.sort((x, y) => Math.abs(y.z) - Math.abs(x.z));
 }
 
+// How a bucket reads for one side: offense "running to the left", defense "against runs to the left" / "on 3rd down".
+export function phrase(dim, key, side) {
+  const d = DIMS[dim];
+  if (side === 'offense') return d.say(key, true);
+  return ['run', 'pass', 'depth'].includes(dim) ? `against ${d.say(key, false)}` : d.say(key, false);
+}
 export const bucketOrder = (dim) => ORDER[dim];
 const s2 = (x) => `${x >= 0 ? '+' : ''}${x.toFixed(2)}`;
 export const fmtEpa = s2;
@@ -68,6 +74,6 @@ export const fmtEpa = s2;
 export function sentence(r, side, name, against = 'the league') {
   const d = DIMS[r.dim]; const off = side === 'offense';
   const unit = d.per === 'play' ? 'yards per play' : `yards per ${d.per}`;
-  const subject = off ? `${name} ${d.say(r.key, true)}` : `${name} defense (opponents ${d.say(r.key, true)})`;
+  const subject = off ? `${name} ${phrase(r.dim, r.key, side)}` : `${name} defense ${phrase(r.dim, r.key, side)}`;
   return `${subject}: ${r.ypp.toFixed(1)} ${unit} and ${s2(r.epa)} EPA per play on ${r.n} plays, versus ${r.baseYpp.toFixed(1)} and ${s2(r.baseEpa)} for ${against}.`;
 }
