@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { renderLive, openSettings, teamKey, onScreen, openTeam, goHome } from './live/tracker.js';
 import { renderAsk } from './ask/view.js';
 import { renderBoard } from './live/board.js';
+import { renderTracked } from './tracked/view.js';
 import { favoritesBar } from './live/favs.js';
 
 document.title = CONFIG.APP_NAME;
@@ -24,6 +25,7 @@ function show(name) {
     if (!v.hidden) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); setTimeout(() => v.classList.remove('enter'), 700); }
   }
   if (name === 'ask' && !askReady) { askReady = true; renderAsk(document.querySelector('#ask'), { teamKey, onScreen }); }
+  if (name === 'tracked') renderTracked(document.querySelector('#tracked'), { teamKey, onScreen });
   if (name === 'board' && !boardReady) { boardReady = true; renderBoard(document.querySelector('#board'), { goLive: () => show('live') }); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }

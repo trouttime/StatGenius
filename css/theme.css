@@ -56,7 +56,7 @@ nav {
   background: rgba(16,20,27,.86); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0,0,0,.5);
 }
-nav .pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 14px; background: var(--grad); box-shadow: 0 0 20px rgba(0,229,255,.35); transition: transform .35s var(--ease); }
+nav .pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 14px; background: var(--grad); box-shadow: 0 0 20px rgba(0,229,255,.35); transition: transform .35s var(--ease); }
 nav button { position: relative; z-index: 1; min-height: 44px; border-top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; transition: color .2s; }
 nav button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease); }
 nav button[aria-selected="true"] { color: #001018; }

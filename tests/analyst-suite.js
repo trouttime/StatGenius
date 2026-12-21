@@ -5,6 +5,7 @@ import { route, teamsIn } from '../js/ask/analyst/route.js';
 import { runMore, teamCode } from '../js/ask/analyst/more.js';
 import { splitBy, standouts, scopeGames } from '../js/ask/analyst/splits.js';
 import { runTracked } from '../js/ask/analyst/tracked.js';
+import { runShifts } from '../js/ask/analyst/shifts.js';
 
 export async function runAnalyst() {
   const failures = []; let count = 0;
@@ -96,5 +97,18 @@ export async function runAnalyst() {
   t('route: stands out', r('what stands out about our offense')?.[0], { name: 'standouts', args: { team: 'DET', side: 'offense', scope: 'season', games: 1 } });
   t('route: lately means the last 3 games', r('what stands out about our offense lately')?.[0].args, { team: 'DET', side: 'offense', scope: 'last', games: 3 });
   t('route: how many stays with the parser', r('how many yards do we run to the left'), null);
+
+  // Usage shift: runner X had every carry early, runner Y has taken half of them in the last game.
+  const us = [];
+  for (let wk = 1; wk <= 5; wk++) for (let i = 0; i < 40; i++) us.push({ gameId: `u${wk}`, week: wk, offense: 'AAA', defense: 'BBB', playType: 'run', rusher: { id: wk === 5 && i % 2 ? 'Y' : 'X' }, quarter: 1, down: 1, scoreDiff: 0, shotgun: false });
+  const sh = runShifts('usage_shift', { team: 'AAA', games: 2 }, { teamCode: (x) => x, plays: us, meta: { players: [{ id: 'X', name: 'Runner X' }, { id: 'Y', name: 'Runner Y' }] } });
+  t('usage shift finds the riser or the faller', /Runner (X|Y)/.test(sh.headline) && /(up|down) from/.test(sh.headline), true);
+  t('usage shift names both runners in the table', sh.table.rows.map((r) => r[0]).sort(), ['Runner X', 'Runner Y']);
+  const td = [];
+  for (let i = 0; i < 100; i++) { td.push({ offense: 'AAA', playType: i < 70 ? 'pass' : 'run', down: 1, quarter: 1, scoreDiff: 0, shotgun: true }); td.push({ offense: 'BBB', playType: i < 40 ? 'pass' : 'run', down: 1, quarter: 1, scoreDiff: 0, shotgun: false }); }
+  const tn = runShifts('tendencies', { team: 'AAA' }, { teamCode: (x) => x, plays: td, meta: { players: [] } });
+  t('tendency: pass rate 70% vs league 40%', tn.table.rows.some((x) => x[1] === '70%' && x[2] === '40%'), true);
+  t('route: usage', r('whose carries are going up for us lately')?.[0].name, 'usage_shift');
+  t('route: tendencies', r('are we pass heavy')?.[0].name, 'tendencies');
   return { count, failures };
 }
