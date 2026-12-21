@@ -94,6 +94,9 @@ export async function runAnalyst() {
   const wy = runTracked('why_analysis', { team: 'AAA', games: 1 }, { teamCode: (x) => x, plays: w2, live: null, followed: 'AAA' });
   t('why: offense worse than usual', /offense worse than usual/.test(wy.headline), true);
   t('why: names the run driver', /Hurt: .*running to the left/.test(wy.line), true);
+  const lw = runTracked('why_analysis', { team: 'AAA', scope: 'live' }, { teamCode: (x) => x, plays: w2, live: { plays: w2.filter((p) => p.week === 4).map((p) => ({ ...p, epa: p.playType === 'run' ? -0.6 : 0.1 })) }, followed: 'AAA' });
+  t('live why compares the game with the season', /in the game so far: offense/.test(lw.headline), true);
+  t('route: what is different today', r('what is different for us today')?.[0].args.scope, 'live');
   t('route: why we lost', r('why did we lose to the vikings')?.[0], { name: 'why_analysis', args: { team: 'DET', games: 1, opp: 'MIN' } });
   t('route: which way are we running', r('which way are we running right now')?.[0], { name: 'tracked_splits', args: { team: 'DET', side: 'offense', dim: 'run', scope: 'live' } });
   t('route: why cant we stop them on third', r("why can't we stop anybody on third down")?.[0].name, 'tracked_splits');

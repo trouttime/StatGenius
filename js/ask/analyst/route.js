@@ -44,6 +44,7 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
   const recent = /\b(lately|recent\w*|last (few|couple|\d+) games|last three|last 3|changed)\b/.test(lc);
   const sideOf = /\b(defen[sc]e|stop|secondary|pass rush|coverage|allow\w*|contain)\b/.test(lc) ? 'defense' : /\b(offen[sc]e|score|scoring|run game|rushing|passing|running|passes|moving the ball)\b/.test(lc) ? 'offense' : undefined;
   const scope = live ? 'live' : /\b(last game|last night|sunday|yesterday)\b/.test(lc) ? 'last' : 'season';
+  if (team && live && /\b(different|changed|unusual|normal|compared|than usual|than normal|off today)\b/.test(lc)) return [{ name: 'why_analysis', args: { team, scope: 'live' } }];
   const dim = /\b(run(ning)?|rush(ing)?|carries|ground)\b/.test(lc) && /\b(left|right|middle|direction|side|way)\b/.test(lc) ? 'run'
     : /\b(pass(es|ing)?|throw\w*)\b/.test(lc) && /\b(left|right|middle)\b/.test(lc) ? 'pass' : /\b(deep|short)\b.*\b(pass\w*|throw\w*)\b|\b(pass\w*|throw\w*)\b.*\b(deep|short)\b/.test(lc) ? 'depth'
     : /\b(by|each|per) (down|quarter)\b/.test(lc) ? (/quarter/.test(lc) ? 'quarter' : 'down') : /\b(shotgun|under center)\b/.test(lc) ? 'formation' : null;

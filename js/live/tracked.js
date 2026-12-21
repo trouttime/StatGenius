@@ -30,6 +30,7 @@ export const trackedList = () => read();
 export const PRESETS = [
   { title: 'Our run direction (this game)', name: 'tracked_splits', args: { side: 'offense', dim: 'run', scope: 'live' } },
   { title: 'Our pass direction (this game)', name: 'tracked_splits', args: { side: 'offense', dim: 'pass', scope: 'live' } },
+  { title: 'What’s different today vs our normal', name: 'why_analysis', args: { scope: 'live' } },
   { title: 'What stands out about our offense (this game)', name: 'standouts', args: { side: 'offense', scope: 'live' } },
   { title: 'What stands out about our defense (this game)', name: 'standouts', args: { side: 'defense', scope: 'live' } },
 ];
@@ -84,7 +85,7 @@ export function trackedCard(codes, runQuery) {
     runQuery(t.query).then(({ answer }) => {
       const node = rows.get(t.id);
       if (!node.isConnected && !document.contains(node)) return;
-      const text = [answer.headline || 'Nothing to show yet.', t.query.name === 'standouts' && answer.line && !answer.empty ? answer.line : ''].filter(Boolean).join(' ');
+      const text = [answer.headline || 'Nothing to show yet.', (t.query.name === 'standouts' || t.query.name === 'why_analysis') && answer.line && !answer.empty ? answer.line : ''].filter(Boolean).join(' ');
       if (last.has(t.id) && last.get(t.id) !== text) node.classList.add('pulse');
       last.set(t.id, text);
       node.textContent = text;

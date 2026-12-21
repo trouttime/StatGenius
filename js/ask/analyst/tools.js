@@ -47,7 +47,7 @@ export async function runTool(name, args, ctx) {
   if (TRACKED_TOOLS[name]) {
     const live = args.scope === 'live' && env.liveFor ? await env.liveFor(env.followed(), meta).catch(() => null) : null;
     const out = runTracked(name, args, { teamCode: (x) => teamCode(x, teams), plays, live, followed: env.followed() }) || none('I don’t have that analysis yet.');
-    if (!out.empty && name !== 'why_analysis') out.trackSpec = { title: `${teamName(teamCode(args.team, teams) || env.followed())} ${out.table?.head?.[0] ? out.table.head[0].toLowerCase() : 'stand-outs'}${args.side ? ` (${args.side})` : ''}, this game`, name, args: { ...args, team: null, scope: 'live' } };
+    if (!out.empty && (name !== 'why_analysis' || args.scope === 'live')) out.trackSpec = { title: `${teamName(teamCode(args.team, teams) || env.followed())} ${out.table?.head?.[0] ? out.table.head[0].toLowerCase() : 'stand-outs'}${args.side ? ` (${args.side})` : ''}, this game`, name, args: { ...args, team: null, scope: 'live' } };
     return out;
   }
   if (MORE_TOOLS[name]) return (await runMore(name, args, { teams, plays, values, meta, season })) || none('I don’t have that analysis yet.');

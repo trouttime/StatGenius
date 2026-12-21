@@ -75,7 +75,8 @@ export function runTracked(name, args, { teamCode, plays: all, live, followed })
     const out = []; const reasons = [];
     for (const sd of ['offense', 'defense']) {
       const mine = teamPlays(all, team, sd);
-      const { inScope, rest, weeks } = scopeGames(mine, { games: args.games || 1, opp: args.opp ? args.opp.toUpperCase() : null });
+      const isLive = args.scope === 'live';
+      const { inScope, rest, weeks } = isLive ? { inScope: (live?.plays || []).filter((p) => (sd === 'offense' ? p.offense : p.defense) === team), rest: mine, weeks: [] } : scopeGames(mine, { games: args.games || 1, opp: args.opp ? args.opp.toUpperCase() : null });
       if (!inScope.length || rest.length < 100) continue;
       const avg = (xs) => xs.reduce((s, p) => s + (p.epa ?? 0), 0) / (xs.length || 1);
       const now = avg(inScope.filter((p) => p.epa != null)); const before = avg(rest.filter((p) => p.epa != null));
@@ -83,11 +84,11 @@ export function runTracked(name, args, { teamCode, plays: all, live, followed })
       out.push([sd === 'offense' ? 'Offense' : 'Defense', fmtEpa(now), fmtEpa(before), delta >= 0.03 ? 'better than usual' : delta <= -0.03 ? 'worse than usual' : 'about normal']);
       for (const r of standouts(inScope, rest).filter((x) => Math.abs(x.z) >= 1.2).slice(0, 2)) reasons.push({ ...r, sd, delta, better: sd === 'offense' ? r.z > 0 : r.z < 0, weeks });
     }
-    if (!out.length) return none('I need a few more games to tell why.');
-    const what = args.opp ? `against ${args.opp.toUpperCase()}` : Number(args.games) > 1 ? `over the last ${args.games} games` : 'in the last game';
+    if (!out.length) return none(args.scope === 'live' ? 'There’s no live game to compare yet.' : 'I need a few more games to tell why.');
+    const what = args.scope === 'live' ? 'in the game so far' : args.opp ? `against ${args.opp.toUpperCase()}` : Number(args.games) > 1 ? `over the last ${args.games} games` : 'in the last game';
     const worse = out.filter((o) => o[3] === 'worse than usual').map((o) => o[0].toLowerCase());
     const head = `${nm} ${what}: ${out.map((o) => `${o[0].toLowerCase()} ${o[3]}`).join(', ')}.`;
-    const lines = reasons.filter((r) => r.n >= 15).sort((a, b) => (a.better - b.better) || Math.abs(b.z) - Math.abs(a.z)).slice(0, 3).map((r) => `${r.better ? 'Helped' : 'Hurt'}: ${sentence(r, r.sd, nm, 'their earlier games')}`);
+    const lines = reasons.filter((r) => r.n >= (args.scope === 'live' ? 6 : 15)).sort((a, b) => (a.better - b.better) || Math.abs(b.z) - Math.abs(a.z)).slice(0, 3).map((r) => `${r.better ? 'Helped' : 'Hurt'}: ${sentence(r, r.sd, nm, 'their earlier games')}`);
     return { headline: head, line: lines[0] || (worse.length ? '' : 'No single split explains it.'), table: { head: ['Unit', 'EPA/play now', 'Earlier', 'Verdict'], rows: out },
       also: lines.slice(1).map((l) => ({ said: '', headline: l, line: '' })), notes: [NOTE, 'Drivers are the splits that moved the most compared with the team’s earlier games.'], plays: [] };
   }
