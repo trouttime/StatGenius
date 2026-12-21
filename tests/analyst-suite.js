@@ -256,5 +256,10 @@ export async function runAnalyst() {
   t('a defense down by 7 is the one the offense leads by 7 against', /over 10 plays/.test(dd.headline), true);
   t('parse: up by 7 on third down', parseBuild('our epa on third down when up by 7')?.filters, 'upby_7,third');
   t('parse: within a field goal', parseBuild('our success rate within a field goal')?.filters, 'within_3');
+  const cp = runBuilder({ team: 'AAA', side: 'offense', metric: 'comp', filters: 'third' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('completion rate builds on the plain team stat path', typeof cp.headline === 'string' && !cp.empty, true);
+  t('parse: pressure rate on third down is a custom stat', parseBuild('our pressure rate on third down')?.metric, 'pressure');
+  t('parse: yards per carry in the red zone', parseBuild('our yards per carry in the red zone')?.metric, 'ypc');
+  t('parse: negative play rate in the fourth quarter', parseBuild('our negative play rate in the fourth quarter')?.filters, 'q4');
   return { count, failures };
 }

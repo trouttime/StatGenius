@@ -318,3 +318,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Exact distance ("3rd and 5"), field lines ("inside the 30"), first play of a drive, short rest and heat conditions (conditions.js).
 - Blitz questions now say blitzes aren't in the data and point to sacks/pressures.
 - Exact score margins (up/down by 1-8, within 3/4/7/10 points or a field goal), from the asked team's view.
+- New custom-stat measures: completion rate, yards per attempt/carry, negative play rate, stuff rate, average depth of target, YAC, pressure rate. custom_stat tool text compacted so the model sees all measures and conditions (tail under 900 chars).

@@ -14,9 +14,17 @@ export const BUILD_METRICS = {
   ypp: { label: 'yards per play', unit: 'yds', pick: (p) => SCRIM.has(p.playType) && p.yards != null, val: (p) => p.yards, min: 40 },
   passrate: { label: 'pass rate', unit: '%', pick: (p) => SCRIM.has(p.playType), val: (p) => (p.playType === 'run' ? 0 : 100), min: 40, neutral: true },
   firstdown: { label: 'first-down rate', unit: '%', pick: (p) => SCRIM.has(p.playType), val: (p) => (p.firstDown || p.touchdown ? 100 : 0), min: 40 },
+  comp: { label: 'completion rate', unit: '%', pick: (p) => p.playType === 'pass', val: (p) => (p.complete ? 100 : 0), min: 30 },
+  ypa: { label: 'yards per pass attempt', unit: 'yds', pick: (p) => p.playType === 'pass' && p.yards != null, val: (p) => p.yards, min: 30 },
+  ypc: { label: 'yards per carry', unit: 'yds', pick: (p) => p.playType === 'run' && p.yards != null, val: (p) => p.yards, min: 25 },
+  negative: { label: 'negative play rate', unit: '%', pick: (p) => SCRIM.has(p.playType) && p.yards != null, val: (p) => (p.yards < 0 ? 100 : 0), min: 40, flip: true },
+  stuff: { label: 'stuff rate', unit: '%', pick: (p) => p.playType === 'run' && p.yards != null, val: (p) => (p.yards <= 0 ? 100 : 0), min: 25, flip: true },
+  adot: { label: 'average depth of target', unit: 'yds', pick: (p) => p.playType === 'pass' && p.airYards != null, val: (p) => p.airYards, min: 30, neutral: true },
+  yac: { label: 'yards after the catch per completion', unit: 'yds', pick: (p) => p.playType === 'pass' && p.complete && p.yac != null, val: (p) => p.yac, min: 25 },
+  pressure: { label: 'pressure rate', unit: '%', pick: (p) => p.playType === 'pass' || p.playType === 'sack', val: (p) => ((p.defenders || []).some((d) => 'shq'.includes(d.code)) || p.playType === 'sack' ? 100 : 0), min: 30, flip: true },
   interceptions: { label: 'interception rate', unit: '%', pick: (p) => p.playType === 'pass' || p.playType === 'sack', val: (p) => (p.interception ? 100 : 0), min: 30, flip: true },
 };
-const METRIC_SYN = { rush: 'rush', run: 'rush', rushing: 'rush', passing: 'pass', yards: 'ypp', yardage: 'ypp', 'yards per play': 'ypp', 'pass rate': 'passrate', 'run rate': 'passrate', tds: 'points', touchdowns: 'points', convert: 'conversion', conversions: 'conversion', 'success rate': 'success', explosives: 'explosive', 'explosive plays': 'explosive', giveaways: 'turnovers', 'first downs': 'firstdown', ints: 'interceptions' };
+const METRIC_SYN = { rush: 'rush', run: 'rush', rushing: 'rush', passing: 'pass', yards: 'ypp', yardage: 'ypp', 'yards per play': 'ypp', 'completion rate': 'comp', 'completion percentage': 'comp', 'yards per attempt': 'ypa', 'yards per carry': 'ypc', 'negative plays': 'negative', stuffs: 'stuff', 'pressure rate': 'pressure', 'pass rate': 'passrate', 'run rate': 'passrate', tds: 'points', touchdowns: 'points', convert: 'conversion', conversions: 'conversion', 'success rate': 'success', explosives: 'explosive', 'explosive plays': 'explosive', giveaways: 'turnovers', 'first downs': 'firstdown', ints: 'interceptions' };
 export const metricKey = (m) => { const s = String(m || '').toLowerCase().trim(); return BUILD_METRICS[s] ? s : METRIC_SYN[s] || 'epa'; };
 
 const fmt = (m, v) => (m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
@@ -161,7 +169,7 @@ export function runIndex(args, { teamCode, plays, teams, followed }) {
 // Read a stat out of plain words: which measure, which stacked conditions, which side. Returns null unless it is a real build.
 const METRIC_WORDS = [
   ['success', /\bsuccess rate\b/], ['explosive', /\bexplosive( play)?s?( rate)?\b|\bbig plays?\b/], ['conversion', /\bconversion( rate)?\b|\bconvert\w*\b/], ['turnovers', /\bturnover( rate)?s?\b|\bgiveaways?\b/], ['sacks', /\bsack rate\b/], ['interceptions', /\binterception rate\b|\bint rate\b/],
-  ['points', /\btouchdown rate\b|\btd rate\b|\bscoring rate\b/], ['ypp', /\byards per (play|attempt|try)\b|\bypp\b/], ['passrate', /\bpass rate\b|\bhow often (do )?(we|they) (pass|throw)\b|\brun rate\b|\bpass(ing)? percentage\b/], ['firstdown', /\bfirst.?down rate\b/],
+  ['points', /\btouchdown rate\b|\btd rate\b|\bscoring rate\b/], ['ypa', /\byards per (pass )?attempt\b|\bypa\b/], ['ypc', /\byards per (carry|rush)\b|\bypc\b/], ['comp', /\bcompletion (rate|percentage|pct)\b|\bcomp(letion)? ?%/], ['negative', /\bnegative (play|yardage)s?( rate)?\b|\bloss(es)? of yards? rate\b/], ['stuff', /\bstuff(ed)? rate\b|\bstuffed rate\b/], ['adot', /\badot\b|\baverage depth of target\b|\bair yards per (attempt|throw)\b/], ['yac', /\byac\b|\byards after (the )?catch\b/], ['pressure', /\bpressure rate\b|\bhow often (do )?(we|they) (pressure|get pressure)\b/], ['ypp', /\byards per (play|try)\b|\bypp\b/], ['passrate', /\bpass rate\b|\bhow often (do )?(we|they) (pass|throw)\b|\brun rate\b|\bpass(ing)? percentage\b/], ['firstdown', /\bfirst.?down rate\b/],
   ['rush', /\bepa (per|on|for) (rush|run|carry)\b|\brushing epa\b|\brun(ning)? epa\b/], ['pass', /\bepa (per|on|for) (pass|dropback|throw)\b|\bpassing epa\b/], ['epa', /\bepa\b|\bexpected points\b|\befficien\w+\b/],
 ];
 export function parseBuild(lc) {
@@ -169,7 +177,7 @@ export function parseBuild(lc) {
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !(metric === 'passrate' && (k === 'run' || k === 'pass'))).map(([k]) => k);
   if (filters.includes('deep') || filters.includes('shortpass')) { const i = filters.indexOf('pass'); if (i >= 0) filters.splice(i, 1); }
   if (!metric || !filters.length) return null;
-  const novel = filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k));
+  const novel = ['comp', 'ypa', 'ypc', 'negative', 'stuff', 'adot', 'yac', 'pressure'].includes(metric) || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k));
   if (filters.length < 2 && !novel && !lastN(lc) && !/\bsince week \d/.test(lc)) return null;
   if (new Set(filters).size < filters.length) return null; // one common situation is already a team ranking
   const FAM = [['leading', 'trailing', 'tied', 'close', 'blowout'], ['firsthalf', 'secondhalf', 'q1', 'q2', 'q3', 'q4'], ['first', 'second', 'third', 'fourth', 'early'], ['shotgun', 'undercenter'], ['left', 'middle', 'right'], ['deep', 'shortpass'], ['run', 'pass'], ['vsgood', 'vsbad']];
