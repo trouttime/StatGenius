@@ -1,6 +1,7 @@
 // Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
 import { parseBuild, parseIndex, parseDefender } from './builder.js';
+import { parseDrive } from './drives.js';
 import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
@@ -38,6 +39,8 @@ const GROUP = /\b(match ?ups?|matches up|stack up|power rank\w*|havoc|wopr|(runn
 const GROUPQ = /\b(which|who|top|best|worst|leaders?|rank\w*|all|every|most|least)\b.*\b(running ?backs|backs|rbs|receivers|wideouts|quarterbacks|qbs)\b/;
 export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName } = {}) {
   const lc = String(question || '').toLowerCase();
+  const dv = parseDrive(lc);
+  if (dv && !/\b(odds|record|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'drive_stat', args: { ...dv, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const pb = parseBuild(lc);
   const pd = parseDefender(lc);
   if (pd && !/\b(odds|record|salary|contract)\b/.test(lc) && (!hasPlayer || GROUPQ.test(lc) || /\b(who|which|most|leaders?|leads?)\b/.test(lc))) return [{ name: 'defender_leaders', args: { ...pd, team: OURS.test(lc) ? followed : undefined } }];

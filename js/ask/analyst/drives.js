@@ -1,0 +1,71 @@
+// Drive-level stats: points per drive, yards per drive, three-and-out rate, scoring-drive rate, turnovers per drive.
+// A drive counts under a condition when its first play fits it ("drives that start after a turnover, when trailing").
+import { teamName } from '../describe.js';
+import { filterKeys, testsFor, restrict, FILTERS, FILTER_WORDS } from './conditions.js';
+
+const SCRIM = new Set(['run', 'pass', 'sack', 'scramble']);
+export const DRIVE_METRICS = {
+  points: { label: 'points per drive', unit: 'pts', high: true, val: (d) => d.pts },
+  yards: { label: 'yards per drive', unit: 'yds', high: true, val: (d) => d.yds },
+  scoring: { label: 'scoring-drive rate', unit: '%', high: true, val: (d) => (d.pts > 0 ? 100 : 0) },
+  threeout: { label: 'three-and-out rate', unit: '%', high: false, val: (d) => (d.threeOut ? 100 : 0) },
+  turnover: { label: 'turnover-per-drive rate', unit: '%', high: false, val: (d) => (d.turnover ? 100 : 0) },
+  plays: { label: 'plays per drive', unit: 'plays', high: true, val: (d) => d.n },
+};
+export const DRIVE_TOOLS = {
+  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|threeout|turnover|plays, filters?: conditions at the start of the drive (same words as custom_stat), last?: N games }',
+};
+const fmt = (m, v) => (m.unit === '%' ? `${v.toFixed(1)}%` : m.unit === 'pts' ? `${v.toFixed(2)} points` : m.unit === 'yds' ? `${v.toFixed(1)} yards` : `${v.toFixed(1)} plays`);
+const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+
+// Drives from plays: first scrimmage play (for the condition tests) plus what the drive added up to.
+export function buildDrives(plays) {
+  const g = new Map();
+  for (const p of plays) { if (p.drive == null) continue; const k = `${p.gameId}|${p.offense}|${p.drive}`; if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
+  const out = [];
+  for (const list of g.values()) {
+    list.sort((a, b) => (b.gameSecLeft ?? 0) - (a.gameSecLeft ?? 0));
+    const scrim = list.filter((p) => SCRIM.has(p.playType)); if (!scrim.length) continue;
+    const last = [...list].reverse().find((p) => p.playType !== 'kneel' && p.playType !== 'spike');
+    const td = list.some((p) => p.touchdown); const fg = list.some((p) => p.playType === 'fg' && /good/i.test(p.desc || ''));
+    out.push({ first: scrim[0], offense: scrim[0].offense, defense: scrim[0].defense, week: scrim[0].week, n: scrim.length, yds: scrim.reduce((a, p) => a + (p.yards || 0), 0), pts: td ? 7 : fg ? 3 : 0,
+      turnover: list.some((p) => p.interception || p.fumbleLost), threeOut: last?.playType === 'punt' && scrim.length <= 3 });
+  }
+  return out;
+}
+
+export function runDrives(args, { teamCode, plays: all, teams, followed }) {
+  const plays = restrict(all, args); const m = DRIVE_METRICS[args.metric] || DRIVE_METRICS.points;
+  const side = args.side === 'defense' ? 'defense' : 'offense'; const keys = filterKeys(args.filters);
+  const team = teamCode(args.team) || followed;
+  const tests = testsFor(keys, plays, teams, side);
+  const drives = buildDrives(plays).filter((d) => tests.every((f) => f(d.first)));
+  const acc = new Map();
+  for (const d of drives) { const t = side === 'offense' ? d.offense : d.defense; const e = acc.get(t) || { s: 0, n: 0 }; e.s += m.val(d); e.n += 1; acc.set(t, e); }
+  const min = keys.length ? 8 : 20;
+  const rows = teams.filter((t) => acc.get(t)?.n >= min).map((t) => ({ team: t, value: acc.get(t).s / acc.get(t).n, n: acc.get(t).n }));
+  const goodHigh = side === 'offense' ? m.high : !m.high;
+  rows.sort((a, b) => (goodHigh ? b.value - a.value : a.value - b.value)); rows.forEach((r, i) => { r.rank = i + 1; });
+  const cond = keys.length ? ` on drives that start ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
+  const name = `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${side === 'defense' ? ' allowed' : ''}${cond}`.replace(/\s+/g, ' ');
+  const me = rows.find((r) => r.team === team);
+  const mine = acc.get(team);
+  if (!me) return { headline: `${teamName(team)} only have ${mine?.n || 0} drive${mine?.n === 1 ? '' : 's'} that fit ${m.label}${cond}, which is too few to rank.`, notes: ['Too few drives fit to say anything reliable. Try fewer conditions.'], plays: [] };
+  const avg = rows.reduce((a, r) => a + r.value, 0) / rows.length;
+  const around = rows.filter((r) => Math.abs(r.rank - me.rank) <= 2);
+  return { headline: `${name}: ${fmt(m, me.value)} over ${me.n} drives, ${ord(me.rank)} of ${rows.length}.`, line: `The league average is ${fmt(m, avg)}.`,
+    table: { head: ['#', 'Team', m.label, 'Drives'], rows: around.map((r) => [r.rank, teamName(r.team), fmt(m, r.value), r.n]) },
+    notes: [`Built from this season’s regular-season drives. A drive counts for a condition when its first play fits it. Points are 7 for a touchdown and 3 for a made field goal; defensive scores aren’t counted. Rank 1 is best; teams need at least ${min} drives.`, 'A three-and-out is a drive of three or fewer plays that ends in a punt.'], plays: [] };
+}
+
+const DWORDS = [
+  ['points', /\bpoints per drive\b|\bscor\w+ (average )?per drive\b|\bppd\b/], ['yards', /\byards per drive\b/], ['threeout', /\b(three|3).?and.?outs?\b/], ['scoring', /\bscoring drives?\b|\bdrive (scoring|success) rate\b|\bdrives? (end|ending) in (a )?(score|points|touchdown)\b/],
+  ['turnover', /\bturnovers? per drive\b|\bdrives? (end|ending) in (a )?turnover\b/], ['plays', /\bplays per drive\b|\bdrive length\b|\blong drives\b/],
+];
+export function parseDrive(lc) {
+  const metric = (DWORDS.find(([, re]) => re.test(lc)) || [])[0]; if (!metric) return null;
+  const filters = FILTER_WORDS.filter(([, re]) => re.test(lc)).map(([k]) => k);
+  const side = /\b(defense|defence|allow\w*|they give up|gives? up|forc\w+|opponents?|against us|we (stop|get)|(do )?we force)\b/.test(lc) ? 'defense' : 'offense';
+  const last = (lc.match(/\b(?:last|past|previous|recent) (\d{1,2}) games?\b/) || [])[1];
+  return { metric, filters: filters.join(','), side, last: last ? Number(last) : undefined };
+}

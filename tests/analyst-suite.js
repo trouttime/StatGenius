@@ -1,4 +1,5 @@
 // The player-value and injury-impact model on a tiny made-up league, so its arithmetic is checked by hand.
+import { runDrives, buildDrives, parseDrive } from '../js/ask/analyst/drives.js';
 import { playerValues, injuryImpact } from '../js/ask/analyst/impact.js';
 import { rankTeams, teamValue, gameLog, show } from '../js/ask/analyst/teams.js';
 import { route, teamsIn } from '../js/ask/analyst/route.js';
@@ -285,5 +286,22 @@ export async function runAnalyst() {
   const qbp = Array.from({ length: 30 }, (_, i) => ({ gameId: 'g9', week: 1, offense: 'AAA', defense: 'BBB', quarter: 1, clockSec: 800 - i, down: 3, toGo: 5, yardline100: 50, scoreDiff: -3, playType: 'pass', complete: i % 3 !== 0, yards: i % 3 !== 0 ? 10 : 0, touchdown: i % 10 === 0, interception: false, passer: { id: 'q1', name: 'Q One' }, epa: 0.1, success: true }));
   const rq = runPlayerBuilder({ player: 'Q One', role: 'passer', metric: 'rating', filters: 'third,trailing' }, { plays: qbp, teams: ['AAA', 'BBB'], meta: { players: [{ id: 'q1', name: 'Q One', team: 'AAA', pos: 'QB' }] }, teamCode: (x) => x });
   t('passer rating: 20 of 30 for 200 yards, 3 TD, no picks is 118.8', /118\.8/.test(rq.headline), true);
+  const dp1 = []; let tcount = 0;
+  const mkd = (drive, i, o) => ({ gameId: 'gd', week: 1, offense: o, defense: o === 'AAA' ? 'BBB' : 'AAA', drive, quarter: 1, clockSec: 900 - tcount, gameSecLeft: 3600 - tcount++ * 5, scoreDiff: 0, down: 1, toGo: 10, yardline100: 70, yards: 5, epa: 0, success: true, ...o2d(i) });
+  const o2d = (i) => i;
+  const add2d = (drive, o, plays) => plays.forEach((x) => dp1.push(mkd(drive, x, o)));
+  for (let d = 1; d <= 20; d++) {
+    if (d % 4 === 1) add2d(d, 'AAA', [{ playType: 'run' }, { playType: 'pass' }, { playType: 'punt' }]);
+    else if (d % 4 === 2) add2d(d, 'AAA', [{ playType: 'run' }, { playType: 'pass' }, { playType: 'pass', touchdown: true, yards: 30 }]);
+    else if (d % 4 === 3) add2d(d, 'AAA', [{ playType: 'run' }, { playType: 'run' }, { playType: 'fg', desc: 'Field goal is GOOD' }]);
+    else add2d(d, 'AAA', [{ playType: 'run' }, { playType: 'pass', interception: true }]);
+  }
+  t('drives: 20 drives built', buildDrives(dp1).length, 20);
+  const pd1 = runDrives({ metric: 'points', side: 'offense', team: 'AAA' }, { teamCode: (x) => x, plays: dp1, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('points per drive: 5 TDs (7) and 5 FGs (3) over 20 drives is 2.50', /2\.50 points over 20 drives/.test(pd1.headline), true);
+  const to1 = runDrives({ metric: 'threeout', side: 'offense', team: 'AAA' }, { teamCode: (x) => x, plays: dp1, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('three-and-outs: 5 of 20 drives is 25%', /25\.0% over 20 drives/.test(to1.headline), true);
+  t('parse: points per drive when trailing', parseDrive('our points per drive when trailing')?.filters, 'trailing');
+  t('route: three and outs we force is the defense', r('how many three and outs do we force')?.[0].args.side, 'defense');
   return { count, failures };
 }

@@ -324,3 +324,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Questions with no measure named ("how do we do on third and long when down by a touchdown") default to EPA per play; more phrasings (run/pass defense, pass rush, sacks allowed, left or right, grass or turf, home vs road) and split pairs.
 - After-a-turnover drives condition (afterturnover), compare-with-a-team phrasing without a named measure.
 - Passer rating (computed from attempts, completions, yards, TDs, INTs) under any conditions in the player builder.
+- Drive stats (`drives.js`, tool drive_stat): points per drive, yards per drive, scoring-drive rate, three-and-out rate, turnover rate, plays per drive. Conditions apply to the drive's first play (drives that start after a turnover, when trailing, on the road...). Ranked across the league; defense side = drives allowed/forced.
