@@ -100,7 +100,7 @@ export function runBuilder(args, { teamCode, plays, teams, followed, live }) {
   const rc = own.filter((p) => p.week >= from); const rv = rc.length >= MIN_TEAM && weeks.length >= 4 ? rc.reduce((a, p) => a + m.val(p), 0) / rc.length : null;
   const near = me ? rows.slice(Math.max(0, me.rank - 3), me.rank + 2) : rows.slice(0, 5);
   const delta = lgAvg == null ? '' : ` The league average is ${fmt(m, lgAvg)}.`;
-  return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}: ${fmt(m, v)} over ${own.length} plays${me ? `, ${ord(me.rank)} of ${rows.length}${m.neutral ? ' highest' : ''}` : ''}.`,
+  return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${side === 'defense' && !m.flip && !m.neutral ? ' allowed' : ''}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}: ${fmt(m, v)} over ${own.length} plays${me ? `, ${ord(me.rank)} of ${rows.length}${m.neutral ? ' highest' : ''}` : ''}.`,
     line: `${delta.trim()}${rv != null ? ` Over their last 3 games: ${fmt(m, rv)} (${rc.length} plays).` : ''}`.trim(),
     table: { head: ['#', 'Team', m.label, 'Plays'], rows: near.map((r) => [r.rank, teamName(r.team), fmt(m, r.value), r.n]) },
     notes: own.length < 30 ? [...notes, `Only ${own.length} plays fit, so treat it as a lean, not a fact.`] : notes, plays: [] };
