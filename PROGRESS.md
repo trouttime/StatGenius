@@ -317,3 +317,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Worker redeployed as version 5c477952 (tool description limit 1000, arg limit 240).
 - Exact distance ("3rd and 5"), field lines ("inside the 30"), first play of a drive, short rest and heat conditions (conditions.js).
 - Blitz questions now say blitzes aren't in the data and point to sacks/pressures.
+- Exact score margins (up/down by 1-8, within 3/4/7/10 points or a field goal), from the asked team's view.

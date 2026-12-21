@@ -45,6 +45,13 @@ const DIST_WORDS = [];
 for (let n = 1; n <= 15; n++) DIST_WORDS.push(['togo_' + n, new RegExp(`\\b(1st|first|2nd|second|3rd|third|4th|fourth) and ${n}\\b(?!\\d| ?(yards?)? or)`)]);
 for (const n of [10, 15, 25, 30, 35, 40, 45]) DIST_WORDS.push(['inside_' + n, new RegExp(`\\binside (the |their |our |the opponent.?s? )?${n}\\b(?! ?(yards? )?line (of|in) our)(?!.*\\bown\\b)`)]);
 
+// Score margins in points: "up by 7", "down by 3", "within a field goal". Margins are from the asked team's view.
+for (let n = 1; n <= 8; n++) { FILTERS['upby_' + n] = [`when up by ${n}`, () => true]; FILTERS['downby_' + n] = [`when down by ${n}`, () => true]; }
+for (const n of [3, 4, 7, 10]) FILTERS['within_' + n] = [`within ${n} points`, (p) => p.scoreDiff != null && Math.abs(p.scoreDiff) <= n];
+const MARGIN_WORDS = [];
+for (let n = 1; n <= 8; n++) { MARGIN_WORDS.push(['upby_' + n, new RegExp(`\\b(up|ahead|leading|winning) by (exactly )?${n}\\b(?!\\d)`)]); MARGIN_WORDS.push(['downby_' + n, new RegExp(`\\b(down|behind|trailing|losing) by (exactly )?${n}\\b(?!\\d)`)]); }
+for (const n of [3, 4, 7, 10]) MARGIN_WORDS.push(['within_' + n, new RegExp(`\\bwithin ${n}( points?)?\\b(?!\\d)${n === 3 ? '|\\bwithin a (field goal|fg)\\b' : n === 7 ? '|\\bwithin a (touchdown|score)\\b' : ''}`)]);
+
 const big = (q) => !!q && ((q.playType === 'pass' && q.complete && q.yards >= 20) || (q.playType === 'run' && q.yards >= 10));
 Object.assign(FILTERS, {
   afterbig: ['after an explosive play', (p) => big(p.prev)], aftersack: ['after a sack', (p) => p.prev?.playType === 'sack'],
@@ -93,6 +100,7 @@ export function testsFor(keys, plays, teams, side) {
     if (k === 'shortrest') return (p) => { const d = p.restDays?.[side === 'offense' ? p.offense : p.defense]; return d != null && d <= 6; };
     if (k === 'afterbye') return (p) => (p.restDays?.[side === 'offense' ? p.offense : p.defense] ?? 0) >= 13;
     if (k === 'wins') return (p) => mg(p) != null && mg(p) > 0; if (k === 'losses') return (p) => mg(p) != null && mg(p) < 0;
+    if (/^(upby|downby)_/.test(k)) { const [d, n] = k.split('_'); return (p) => p.scoreDiff != null && (d === 'upby' ? mine(p) === +n : mine(p) === -n); }
     if (k === 'leadbig') return (p) => p.scoreDiff != null && mine(p) >= 9; if (k === 'trailbig') return (p) => p.scoreDiff != null && mine(p) <= -9;
     if (k === 'vsgood') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 99) <= 10;
     if (k === 'vsbad') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 0) >= teams.length - 9;
@@ -110,12 +118,12 @@ export function restrict(plays, args) {
 }
 
 export const FILTER_WORDS = [
-  ...GROUP_WORDS, ...DIST_WORDS,
+  ...GROUP_WORDS, ...DIST_WORDS, ...MARGIN_WORDS,
   ['drivestart', /\b(first|opening) play of (a |the |each |every )?drives?\b|\bdrive.?starters?\b|\bstart(ing)? (a |of a )?drives?\b/], ['shortrest', /\bshort rest\b|\bon a short week\b|\bthursday after\b/], ['hot', /\b(in the )?(heat|hot weather)\b|\b(80|90) degrees\b/], ['first', /\b(1st|first) and \d/], ['second', /\b(2nd|second) and \d/], ['fourth', /\b(4th|fourth) and \d/],
   ['first', /\b(1st|first) downs?\b/], ['second', /\b(2nd|second) downs?\b/], ['third', /\b(3rd|third)[- ]downs?\b|\bthird and\b|\b3rd and\b/], ['fourth', /\b(4th|fourth) downs?\b/], ['early', /\bearly downs?\b/],
   ['q1', /\b(1st|first) quarter\b/], ['q2', /\b(2nd|second) quarter\b/], ['q3', /\b(3rd|third) quarter\b/], ['q4', /\b(4th|fourth) quarter\b|\bin the fourth\b|\bcrunch time\b/],
   ['firsthalf', /\b(1st|first) half\b/], ['secondhalf', /\b(2nd|second) half\b/],
-  ['leading', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(leading|ahead|winning|up)\b|\bwith (a|the) lead\b/], ['trailing', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(trailing|behind|losing)\b|\bor down\b|\bplaying from behind\b/], ['tied', /\bwhen tied\b|\btied game\b/],
+  ['leading', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(leading|ahead|winning|up)\b(?! by (\d|two|2))|\bwith (a|the) lead\b/], ['trailing', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(trailing|behind|losing)\b(?! by (\d|two|2))|\bor down\b|\bplaying from behind\b/], ['tied', /\bwhen tied\b|\btied game\b/],
   ['close', /\b(one|1)[- ]score\b|\bclose games?\b|\bwithin (one|a) score\b/], ['blowout', /\bblowouts?\b|\bgarbage time\b/],
   ['goalline', /\bgoal.?line\b|\binside the (5|five)\b/], ['redzone', /\bred.?zone\b/], ['ownhalf', /\b(own|their) (half|side of the field)\b/],
   ['short', /\bshort.yardage\b|\bthird and short\b|\b(2|two) (yards )?or (less|fewer)\b/], ['long', /\blong.yardage\b|\b(third|3rd|2nd|second) and long\b|\b(8|eight) (yards )?or more\b/],

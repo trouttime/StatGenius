@@ -248,5 +248,12 @@ export async function runAnalyst() {
   t('first play of a drive: one drive in the sample, so one play or too few', /over 1 play|too few/.test(ds.headline), true);
   t('parse: third and 5 inside the 30', parseBuild('our epa on third and 5 inside the 30')?.filters, 'togo_5,inside_30,third');
   t('parse: first play of a drive and short rest', parseBuild('our success rate on the first play of a drive on short rest')?.filters, 'drivestart,shortrest');
+  const np7 = np.map((p) => ({ ...p, scoreDiff: p.scoreDiff > 0 ? 7 : -7 }));
+  const ub = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'upby_7' }, { teamCode: (x) => x, plays: np7, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('up by exactly 7: half the plays', /over 10 plays/.test(ub.headline), true);
+  const dd = runBuilder({ team: 'BBB', side: 'defense', metric: 'epa', filters: 'downby_7' }, { teamCode: (x) => x, plays: np7, teams: ['AAA', 'BBB'], followed: 'BBB' });
+  t('a defense down by 7 is the one the offense leads by 7 against', /over 10 plays/.test(dd.headline), true);
+  t('parse: up by 7 on third down', parseBuild('our epa on third down when up by 7')?.filters, 'upby_7,third');
+  t('parse: within a field goal', parseBuild('our success rate within a field goal')?.filters, 'within_3');
   return { count, failures };
 }
