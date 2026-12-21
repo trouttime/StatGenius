@@ -1,0 +1,55 @@
+// Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
+// The model path (Worker) covers the rest. Returns [{ name, args }] or null.
+import { TEAMS } from '../../data/teams.js';
+import { toCode } from '../../data/liveadapter.js';
+
+const OURS = /\b(our|we|us|lions)\b/;
+const EVAL = /\b(best|worst|better|ranked?|ranking|how good|how bad|elite|legit|struggl\w*|strong\w*|weak\w*|good at|bad at|top|bottom|stack up|compare|versus|vs)\b/;
+
+// Teams named in the text, in the order they appear: "lions", "detroit", "DET".
+export function teamsIn(lc) {
+  const hits = [];
+  for (const t of TEAMS) {
+    const keys = [t.name, t.city, `${t.city} ${t.name}`, t.abbr].map((k) => k.toLowerCase());
+    for (const k of keys) { const i = lc.search(new RegExp(`\\b${k}\\b`)); if (i >= 0) { hits.push([i, toCode(t.abbr)]); break; } }
+  }
+  return [...new Set(hits.sort((a, b) => a[0] - b[0]).map((h) => h[1]))];
+}
+
+const SITUATION = [[/\bthird downs?\b|\b3rd downs?\b/, 'third'], [/\bred ?zone\b/, 'redzone'], [/\bfourth quarter\b|\b4th quarter\b|\bclutch\b|\blate\b/, 'late'], [/\bclose games?\b/, 'close'], [/\btrailing\b|\bbehind\b|\bcome ?back\b/, 'trailing'], [/\bearly downs?\b/, 'early']];
+
+// What the person is asking us to rank: [metric, side].
+function measure(lc) {
+  if (/\b(pass rush|sacks?)\b/.test(lc) && /\b(rush|best|worst|rank|good|bad|legit)\b/.test(lc)) return ['sacks', 'defense'];
+  if (/\b(secondary|pass defen[sc]e|coverage|pass d)\b/.test(lc)) return ['pass', 'defense'];
+  if (/\b(run defen[sc]e|stop the run|run d)\b/.test(lc)) return ['rush', 'defense'];
+  if (/\b(turnovers?|takeaways?|ball ?hawk\w*)\b/.test(lc) && /\bdefen[sc]e\b|\bforce\b|\bcreate\b|\btakeaways?\b/.test(lc)) return ['turnovers', 'defense'];
+  if (/\bdefen[sc]e\b/.test(lc)) return ['epa', 'defense'];
+  if (/\b(passing offen[sc]e|pass offen[sc]e|passing game|air attack)\b/.test(lc)) return ['pass', 'offense'];
+  if (/\b(rushing offen[sc]e|run game|running game|ground game|rushing attack)\b/.test(lc)) return ['rush', 'offense'];
+  if (/\boffen[sc]e\b/.test(lc)) return ['epa', 'offense'];
+  return null;
+}
+
+export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
+  const lc = String(question || '').toLowerCase();
+  if (!lc || hasPlayer) return null;
+  const mine = OURS.test(lc) ? followed : subjectTeam || null;
+  const named = teamsIn(lc);
+  const team = named.length === 1 ? named[0] : mine;
+  if (/\b(strengths?|weakness(es)?|(what|where) (are|is) (we|our|they|the \w+) (good|bad|strong|weak)\w* (at|in)?|biggest (problem|issue|hole|weakness))\b/.test(lc) && team) return [{ name: 'team_profile', args: { team } }];
+  if (named.length >= 2 && /\b(compare|better|stronger|versus|vs|stack up|who wins|who.s (better|stronger))\b/.test(lc) && !/\b(odds|spread|bet|win chance|chance to win|will win)\b/.test(lc)) return [{ name: 'team_compare', args: { team: named[0], other: named[1] } }];
+  if (team && /\b(getting (better|worse)|trending|improv\w+|declin\w+|slump\w*|on a (roll|streak)|hot|cold|regress\w*|trajectory|been playing)\b/.test(lc) && /\b(offen[sc]e|defen[sc]e|team|we|us|our|they|lately|recently|late|now)\b/.test(lc)) return [{ name: 'team_trend', args: { team } }];
+  if (/\b(most valuable|mvp|most important|matters? (the )?most|key players?|biggest impact|best players?|who do we need|can.t lose|can.t afford to lose)\b/.test(lc)) {
+    const pos = /\b(quarterbacks?|qbs?)\b/.test(lc) ? 'QB' : /\b(running backs?|rbs?|backs)\b/.test(lc) ? 'RB' : /\b(receivers?|wrs?)\b/.test(lc) ? 'WR' : /\btight ends?\b/.test(lc) ? 'TE' : /\b(corners?|cbs?|cornerbacks?)\b/.test(lc) ? 'CB' : null;
+    const side = /\boffen[sc]\w*\b/.test(lc) ? 'offense' : /\bdefen[sc]\w*\b/.test(lc) ? 'defense' : null;
+    return [{ name: 'player_rank', args: { team, pos, side } }];
+  }
+  const m = measure(lc);
+  if (m && EVAL.test(lc)) {
+    const situation = (SITUATION.find(([re]) => re.test(lc)) || [])[1];
+    const [metric, side] = situation === 'third' ? ['conversion', m[1]] : situation === 'redzone' ? ['points', m[1]] : m;
+    return [{ name: 'team_rank', args: { metric, side, situation: situation || undefined, team: team || undefined, n: 10 } }];
+  }
+  return null;
+}
