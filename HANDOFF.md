@@ -213,3 +213,9 @@ Also fixed: the deploy workflow never copied `fonts/` into the site, so the Anto
 
 ### Advanced stats (Dec 21)
 See PROGRESS.md. Rules for them live in `route.js` (before the live rules); matchup/power-rank/havoc/wopr phrasing bypasses the player-subject guard.
+
+## Stat builder: conditions, measures, breakdowns (Dec 21)
+- Conditions live in `js/ask/analyst/conditions.js` (`FILTERS` plus `FILTER_WORDS` for plain words). To add one: add a `[label, test]` to `FILTERS`, a regex to `FILTER_WORDS`, a test in `tests/analyst-suite.js`, and the key to the `custom_stat` text in `tools.js` (keep its tail under 900 chars: the Worker only shows the model that much).
+- Families: downs/quarters, score (leading, trailing, upby_N, downby_N, within_N, leadbig), field (redzone, backed, inside_N, fieldgoal), distance (short/long, togo_N), formation (shotgun, nohuddle), direction/gap/depth, previous play (after*), drive (firstdrive, drivestart), game (home/away, wins/losses, afterbye, shortrest), weather/surface, calendar, opponent (vsgood/vsbad, opp_* divisions and conferences).
+- Measures: `BUILD_METRICS` in `builder.js` (team) and `VALS` in `pbuilder.js` (player). Breakdowns: `BYG` in `builder.js` (by quarter/down/half/month/distance).
+- Not in the data: blitzes, play action, coverage, formations, penalties. Say so plainly (see `MISSING` in `smart.js`).
