@@ -175,6 +175,12 @@ Not verified: any real model output (the model host is unreachable from the sand
 retrieval, the request, the acceptance rules, the fallback and the engine wiring using a fake model.
 Also fixed: the deploy workflow never copied `fonts/` into the site, so the Anton heading font 404'd on Pages.
 
+## Analyst layer (Dec 21)
+- `js/ask/analyst/`: `impact.js` (player value, injury impact), `teams.js` (pure team metrics and rankings), `more.js` (tool handlers), `tools.js` (`TOOLS`, `runTool`, cached season base), `route.js` (rules that pick a tool without the model).
+- Engine order: injury rule route, then `analystRoute` (strengths, compare, trend, best/worst unit, most valuable), then the model path, which may return `tools` (validated in `remote.js`; descriptions must stay under 300 characters for the Worker).
+- A new tool = add its description to `MORE_TOOLS`, a branch in `runMore`, tests in `tests/analyst-suite.js`, and optionally a rule in `route.js`. Redeploy the Worker only if the prompt changes (tool list comes from the app).
+- Numbers are models with stated assumptions (replacement levels, linemen by snaps); every answer carries a method note.
+
 ## Data pipeline
 
 - Source: nflverse releases + `sportsdataverse` ESPN college play-by-play.

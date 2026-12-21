@@ -5,8 +5,10 @@ import { toCode } from '../../data/liveadapter.js';
 import { teamName } from '../describe.js';
 import { fetchInjuries } from '../facts/people.js';
 import { playerValues, injuryImpact, MISS, REPLACEMENT } from './impact.js';
+import { MORE_TOOLS, runMore } from './more.js';
 
 export const TOOLS = {
+  ...MORE_TOOLS,
   injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
   player_impact: 'How much one player matters to his team: usage, production, and what a replacement would cost. args: { player: "Jahmyr Gibbs" }',
 };
@@ -24,7 +26,7 @@ async function base(env, meta, season) {
   // Every game sits in both teams' shards: keep each play once, from the offense's own shard.
   const plays = shards.flatMap((sh, i) => sh.filter((p) => p.seasonType === 'REG' && p.offense === teams[i]));
   const totals = (await env.store.file(`season/${season}`).catch(() => null))?.players || [];
-  const val = { teams, values: playerValues(plays, totals) };
+  const val = { teams, plays, values: playerValues(plays, totals) };
   base.key = key; base.val = val;
   return val;
 }
@@ -34,7 +36,8 @@ const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 export async function runTool(name, args, ctx) {
   const { env, meta, season } = ctx;
   if (meta.noData) return none('I need the season data for that, and it isn’t loaded.');
-  const { teams, values } = await base(env, meta, season);
+  const { teams, values, plays } = await base(env, meta, season);
+  if (MORE_TOOLS[name]) return (await runMore(name, args, { teams, plays, values, meta, season })) || none('I don’t have that analysis yet.');
   if (name === 'injury_impact') {
     let list;
     try { list = await (env.injuries || fetchInjuries)(); } catch { return none('I couldn’t reach the injury report just now.'); }

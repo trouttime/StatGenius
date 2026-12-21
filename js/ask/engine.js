@@ -16,6 +16,7 @@ import { gameAnswer } from './gamebook.js';
 import { defenderSplit } from './defsplit.js';
 import { addClarify, fitYear } from './clarify.js';
 import { runTool } from './analyst/tools.js';
+import { route as analystRoute } from './analyst/route.js';
 import { smartRead, isWeak, isEvaluative, factsOf, DECLINE } from './plan.js';
 import { analysisAnswer } from './analyze.js';
 import { brainAnswer } from './brainanswer.js';
@@ -307,6 +308,18 @@ export function makeAsk(env) {
         const answer = await runTool('injury_impact', { team, side: /\b(offens\w*)\b/.test(lc) ? 'offense' : /\b(defens\w*)\b/.test(lc) ? 'defense' : null }, { env, meta, season });
         if (!answer.empty && remote.ready()) answer.narrate = () => remote.narrate(question, factsOf(answer));
         return { query, answer, readAs: null };
+      }
+      if (!isCollege(env.followed())) {
+        const plan = analystRoute(question, { followed: env.followed(), subjectTeam: query.subject?.kind === 'team' && !query.guessedSubject ? query.subject.id : null, hasPlayer: query.subject?.kind === 'player' });
+        if (plan) {
+          const { meta, season } = await context(false);
+          const answer = await runTool(plan[0].name, plan[0].args, { env, meta, season }).catch(() => null);
+          if (answer && !answer.empty) {
+            if (remote.ready()) answer.narrate = () => remote.narrate(question, factsOf(answer));
+            recent.push(question); if (recent.length > 4) recent.shift();
+            return { query, answer, readAs: null };
+          }
+        }
       }
       let readAs = null;
       const knows = (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() });
