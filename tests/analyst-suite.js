@@ -269,5 +269,13 @@ export async function runAnalyst() {
   t('by down: 1st and 2nd down rows with league rank', bdn.table?.rows?.length, 2);
   t('route: epa by quarter', r('what is our epa by quarter')?.[0].name, 'custom_stat');
   t('route: third down success by quarter', r('our success rate on third down by quarter')?.[0].args.by, 'quarter');
+  t('route: no measure named uses EPA', r('how do we do on third and long when we are down by a touchdown')?.[0].args.metric, 'epa');
+  t('route: down by a touchdown is down by 7', r('how do we do on third and long when we are down by a touchdown')?.[0].args.filters, 'downby_7,third,long');
+  t('route: left or right is a split', r('are we better running to the left or right on first down')?.[0].args.split, 'left,right');
+  t('route: division opponents do not flip to defense', r('how is our red zone offense vs division opponents')?.[0].args.side, 'offense');
+  t('route: sacks we allow is offense', r('how many sacks do we allow on third and long')?.[0].args.side, 'offense');
+  t('route: pass rush is pressure on defense', r('our pass rush on third and long')?.[0].args.metric + '/' + r('our pass rush on third and long')?.[0].args.side, 'pressure/defense');
+  t('route: best third down QB', r('who is the best third down qb in the league')?.[0].name, 'custom_player_stat');
+  t('route: run defense on first down against the nfc north', r('our run defense on first down against the nfc north')?.[0].args.filters, 'opp_nfcnorth,first,run');
   return { count, failures };
 }

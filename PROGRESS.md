@@ -321,3 +321,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - New custom-stat measures: completion rate, yards per attempt/carry, negative play rate, stuff rate, average depth of target, YAC, pressure rate. custom_stat tool text compacted so the model sees all measures and conditions (tail under 900 chars).
 - Player builder now also takes completion rate, yards per attempt/carry, negative-play rate, stuff rate, aDOT and YAC.
 - Breakdowns: custom_stat by quarter/down/half/month/distance (team value, plays and league rank per slice).
+- Questions with no measure named ("how do we do on third and long when down by a touchdown") default to EPA per play; more phrasings (run/pass defense, pass rush, sacks allowed, left or right, grass or turf, home vs road) and split pairs.
