@@ -39,7 +39,11 @@ export async function smartRead(question, query, d) {
     const lost = (seen(r.scope?.season)?.players || []).some((p) => !p.typo && p.player.lname && words.has(p.player.lname.toLowerCase()) && !said.toLowerCase().includes(p.player.lname.toLowerCase()));
     const f = r.filters || {};
     const unsupported = Object.entries(SUPPORT).some(([k, re]) => f[k] != null && !re.test(q));
-    return !lost && !unsupported;
+    // With nothing earlier to point back to, a rewrite must not bring in a player the question never named or hinted at ("he" is not Gibbs).
+    const who = r.subject?.kind === 'player' ? String(r.subject.name || '').split(' ').slice(-1)[0].toLowerCase() : null;
+    const named = (seen(r.scope?.season)?.players || []).some((p) => p.player.lname && p.player.lname.toLowerCase() === who);
+    const invented = !!who && !words.has(who) && !named && !recent.length;
+    return !lost && !unsupported && !invented;
   };
   const read = async (said) => { const r = await parse(said); r.said = said; return sound(r) && keeps(said, r) ? r : null; };
 

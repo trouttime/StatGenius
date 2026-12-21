@@ -72,8 +72,9 @@ export async function runEngine(load) {
   const t = (name, got, want) => { count += 1; if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };
 
   const muddled = 'ok but like who on our squad is actually cooking out there lately';
-  let r = await make('Jahmyr Gibbs rushing yards this season').ask(muddled);
-  t('muddled question uses remote reading', [calls, r.readAs, r.query.subject?.name], [1, 'Jahmyr Gibbs rushing yards this season', 'Jahmyr Gibbs']);
+  let r = await make('who leads the Lions in rushing yards this season').ask(muddled);
+  t('muddled question uses remote reading', [calls, r.readAs, r.query.subject?.id], [1, 'who leads the Lions in rushing yards this season', 'DET']);
+  t('a rewrite may not invent a player', (await make('Jahmyr Gibbs rushing yards this season').ask('how many yards did he have')).readAs, null);
   calls = 0;
   r = await make('Jahmyr Gibbs rushing yards this season').ask('Jahmyr Gibbs rushing yards this season');
   t('clear question skips remote', [calls, r.readAs], [0, null]);

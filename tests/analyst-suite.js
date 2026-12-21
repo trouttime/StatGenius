@@ -124,6 +124,7 @@ export async function runAnalyst() {
   t('route: red zone report', r('how are we in the red zone')?.[0].name, 'redzone_report');
   t('route: best red zone offense stays a ranking', r('best red zone offense')?.[0].name, 'team_rank');
   t('route: fourth down decisions', r('are we too conservative on fourth down')?.[0].name, 'fourth_down');
+  t('route: how often we go for it on fourth', r('how often do we go for it on fourth')?.[0].name, 'fourth_down');
   t('route: pass protection', r('how is our pass protection')?.[0].name, 'pressure');
   t('route: turnover margin', r('how is our turnover margin')?.[0].name, 'turnovers');
   return { count, failures };
