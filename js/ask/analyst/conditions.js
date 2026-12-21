@@ -1,0 +1,118 @@
+// Conditions a fan can stack on a stat ("on 3rd down, when trailing, in the cold, after a sack"), each a plain test on one play,
+// plus the words that mean them. Used by the team, player and defender builders.
+import { linkPrevious } from '../../engine/query.js';
+
+const SCRIM = new Set(['run', 'pass', 'sack', 'scramble']);
+export const dirOf = (p) => p.runLocation || p.passLocation || null;
+
+// Conditions that can be stacked. Every condition is a plain test on one play.
+export const FILTERS = {
+  first: ['on 1st down', (p) => p.down === 1], second: ['on 2nd down', (p) => p.down === 2], third: ['on 3rd down', (p) => p.down === 3], fourth: ['on 4th down', (p) => p.down === 4],
+  early: ['on early downs', (p) => p.down === 1 || p.down === 2], late_down: ['on 3rd or 4th down', (p) => p.down >= 3],
+  q1: ['in the 1st quarter', (p) => p.quarter === 1], q2: ['in the 2nd quarter', (p) => p.quarter === 2], q3: ['in the 3rd quarter', (p) => p.quarter === 3], q4: ['in the 4th quarter', (p) => p.quarter === 4],
+  firsthalf: ['in the first half', (p) => p.quarter <= 2], secondhalf: ['in the second half', (p) => p.quarter >= 3 && p.quarter <= 4],
+  leading: ['when leading', (p) => p.scoreDiff > 0], trailing: ['when trailing', (p) => p.scoreDiff < 0], tied: ['when tied', (p) => p.scoreDiff === 0],
+  close: ['in one-score games', (p) => p.scoreDiff != null && Math.abs(p.scoreDiff) <= 8], blowout: ['in blowouts (17+ points)', (p) => p.scoreDiff != null && Math.abs(p.scoreDiff) >= 17],
+  redzone: ['in the red zone', (p) => p.yardline100 != null && p.yardline100 <= 20], goalline: ['inside the 5', (p) => p.yardline100 != null && p.yardline100 <= 5],
+  ownhalf: ['in their own half', (p) => p.yardline100 != null && p.yardline100 > 50], opphalf: ['past midfield', (p) => p.yardline100 != null && p.yardline100 <= 50],
+  short: ['needing 2 or fewer yards', (p) => p.toGo != null && p.toGo <= 2], medium: ['needing 3 to 7 yards', (p) => p.toGo != null && p.toGo >= 3 && p.toGo <= 7], long: ['needing 8 or more yards', (p) => p.toGo != null && p.toGo >= 8],
+  shotgun: ['from shotgun', (p) => p.shotgun === true], undercenter: ['under center', (p) => p.shotgun === false],
+  left: ['to the left', (p) => dirOf(p) === 'left'], middle: ['up the middle', (p) => dirOf(p) === 'middle'], right: ['to the right', (p) => dirOf(p) === 'right'],
+  deep: ['on deep passes', (p) => p.playType === 'pass' && p.passLength === 'deep'], shortpass: ['on short passes', (p) => p.playType === 'pass' && p.passLength === 'short'],
+  home: ['at home', () => true], away: ['on the road', () => true], afterwin: ['after a win', () => true], afterloss: ['after a loss', () => true],
+  twomin: ['in two-minute situations', (p) => (p.quarter === 2 || p.quarter === 4) && p.clockSec != null && p.clockSec <= 120], nohuddle: ['in no-huddle', (p) => p.noHuddle === true],
+  cold: ['in the cold (40°F or below)', (p) => p.tempF != null && p.tempF <= 40], wind: ['in the wind (15+ mph)', (p) => p.windMph != null && p.windMph >= 15], dome: ['in domes', (p) => p.roof === 'dome' || p.roof === 'closed'], outdoors: ['outdoors', (p) => p.roof === 'outdoors'],
+  primetime: ['in prime time', (p) => p.primetime === true], division: ['in division games', (p) => p.division === true],
+  vsgood: ['against strong opponents (top 10 unit)', () => true], vsbad: ['against weak opponents (bottom 10 unit)', () => true],
+  run: ['on runs', (p) => p.playType === 'run'], pass: ['on passes', (p) => p.playType === 'pass' || p.playType === 'sack' || p.playType === 'scramble'],
+};
+
+const big = (q) => !!q && ((q.playType === 'pass' && q.complete && q.yards >= 20) || (q.playType === 'run' && q.yards >= 10));
+Object.assign(FILTERS, {
+  afterbig: ['after an explosive play', (p) => big(p.prev)], aftersack: ['after a sack', (p) => p.prev?.playType === 'sack'],
+  afterincomplete: ['after an incompletion', (p) => p.prev?.playType === 'pass' && !p.prev.complete && !p.prev.interception],
+  afterrun: ['after a run', (p) => p.prev?.playType === 'run'], afterpass: ['after a pass', (p) => !!p.prev && ['pass', 'sack', 'scramble'].includes(p.prev.playType)],
+  aftergain: ['after a first down', (p) => !!p.prev?.firstDown], afterstop: ['after a stopped play', (p) => !!p.prev && (p.prev.playType === 'sack' || (p.prev.playType === 'run' && p.prev.yards <= 0) || (p.prev.playType === 'pass' && !p.prev.complete))],
+  firstdrive: ['on the opening drive', (p) => p.__fd === true],
+  grass: ['on grass', (p) => !!p.surface && /grass/.test(p.surface)], turf: ['on turf', (p) => !!p.surface && !/grass/.test(p.surface)],
+  thursday: ['on Thursdays', (p) => p.weekday === 4], sunday: ['on Sundays', (p) => p.weekday === 0], monday: ['on Mondays', (p) => p.weekday === 1],
+  september: ['in September', (p) => p.month === 9], october: ['in October', (p) => p.month === 10], november: ['in November', (p) => p.month === 11], december: ['in December', (p) => p.month === 12],
+  earlykick: ['in early games', (p) => p.kickoff === 'early'], latekick: ['in late-afternoon games', (p) => p.kickoff === 'late'],
+  afterbye: ['after a bye', () => true], wins: ['in games they won', () => true], losses: ['in games they lost', () => true], leadbig: ['with a lead of 9+', () => true], trailbig: ['trailing by 9+', () => true],
+  fieldgoal: ['within field-goal range', (p) => p.yardline100 != null && p.yardline100 <= 35], backed: ['backed up inside their own 20', (p) => p.yardline100 != null && p.yardline100 >= 80],
+  midfield: ['around midfield', (p) => p.yardline100 != null && p.yardline100 >= 40 && p.yardline100 <= 60], goaltogo: ['in goal-to-go', (p) => p.yardline100 != null && p.toGo != null && p.toGo >= p.yardline100],
+  edge: ['around the end', (p) => p.playType === 'run' && p.runGap === 'end'], rtackle: ['off tackle', (p) => p.playType === 'run' && p.runGap === 'tackle'], inside: ['on inside runs', (p) => p.playType === 'run' && (p.runGap === 'guard' || p.runLocation === 'middle')],
+  behindlos: ['on throws behind the line', (p) => p.playType === 'pass' && p.airYards != null && p.airYards < 0], intermediate: ['on intermediate throws (10-19 air yards)', (p) => p.playType === 'pass' && p.airYards != null && p.airYards >= 10 && p.airYards < 20],
+});
+const SYN = { '1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', 'first down': 'first', 'second down': 'second', 'third down': 'third', 'fourth down': 'fourth', 'early downs': 'early', 'red zone': 'redzone', redzone: 'redzone',
+  'goal line': 'goalline', 'goal-line': 'goalline', 'fourth quarter': 'q4', '4th quarter': 'q4', '1st quarter': 'q1', 'first quarter': 'q1', '2nd quarter': 'q2', 'second quarter': 'q2', '3rd quarter': 'q3', 'third quarter': 'q3',
+  'first half': 'firsthalf', 'second half': 'secondhalf', '1st half': 'firsthalf', '2nd half': 'secondhalf', 'one score': 'close', 'close game': 'close', 'close games': 'close', 'under center': 'undercenter', 'short yardage': 'short', 'third and long': 'long', 'long yardage': 'long',
+  'deep pass': 'deep', 'good defenses': 'vsgood', 'on the road': 'away', 'at home': 'home', 'two minute': 'twomin', 'two-minute': 'twomin', 'no huddle': 'nohuddle', 'no-huddle': 'nohuddle', 'in the cold': 'cold', 'in the wind': 'wind', 'prime time': 'primetime', 'division games': 'division', 'bad defenses': 'vsbad', 'deep passes': 'deep', 'short pass': 'shortpass', 'short passes': 'shortpass', 'to the left': 'left', 'to the right': 'right', 'up the middle': 'middle', behind: 'trailing', ahead: 'leading', up: 'leading', down: 'trailing' };
+export const filterKeys = (x) => [...new Set((Array.isArray(x) ? x : String(x || '').toLowerCase().split(/[,;|]+|\s+and\s+/)).map((s) => String(s).trim().toLowerCase()).map((s) => (FILTERS[s] ? s : SYN[s] || s)).filter((k) => FILTERS[k]))].slice(0, 5);
+
+// Opponent-quality filters need to know how good each opponent's unit is: rank 1 = best, from EPA over the whole season.
+function opponentRank(plays, teams, side) {
+  const opp = side === 'offense' ? 'defense' : 'offense';
+  const acc = new Map();
+  for (const p of plays) { const t = opp === 'defense' ? p.defense : p.offense; if (!t || !SCRIM.has(p.playType) || p.epa == null) continue; const e = acc.get(t) || { s: 0, n: 0 }; e.s += p.epa; e.n += 1; acc.set(t, e); }
+  const rows = teams.filter((t) => acc.get(t)).map((t) => ({ t, v: acc.get(t).s / acc.get(t).n })).sort((a, b) => (opp === 'defense' ? a.v - b.v : b.v - a.v));
+  return new Map(rows.map((r, i) => [r.t, i + 1]));
+}
+// The play tests for a list of condition keys, with opponent filters filled in.
+export function testsFor(keys, plays, teams, side) {
+  if (keys.some((k) => k.startsWith('after') && !['afterwin', 'afterloss', 'afterbye'].includes(k)) && plays.length && !plays[0].__lk) { linkPrevious(plays); plays[0].__lk = true; }
+  if (keys.includes('firstdrive') && plays.length && !plays[0].__fdm) {
+    const first = new Map(); for (const p of plays) { if (p.drive == null) continue; const k = `${p.gameId}|${p.offense}`; if (!first.has(k) || p.drive < first.get(k)) first.set(k, p.drive); }
+    for (const p of plays) p.__fd = p.drive != null && first.get(`${p.gameId}|${p.offense}`) === p.drive; plays[0].__fdm = true;
+  }
+  const mg = (p) => p.margin?.[side === 'offense' ? p.offense : p.defense]; const mine = (p) => (side === 'offense' ? p.scoreDiff : -p.scoreDiff);
+  const needs = keys.some((k) => k === 'vsgood' || k === 'vsbad');
+  const rk = needs ? opponentRank(plays, teams, side) : null;
+  return keys.map((k) => {
+    if (k === 'home' || k === 'away') return (p) => (side === 'offense' ? p.isHome : !p.isHome) === (k === 'home');
+    if (k === 'afterwin' || k === 'afterloss') return (p) => p.prevResult?.[side === 'offense' ? p.offense : p.defense] === (k === 'afterwin' ? 'W' : 'L');
+    if (side === 'defense' && (k === 'leading' || k === 'trailing')) return (p) => (k === 'leading' ? p.scoreDiff < 0 : p.scoreDiff > 0); // scoreDiff is the offense's view; "when trailing" is about the team asked about
+    if (k === 'afterbye') return (p) => (p.restDays?.[side === 'offense' ? p.offense : p.defense] ?? 0) >= 13;
+    if (k === 'wins') return (p) => mg(p) != null && mg(p) > 0; if (k === 'losses') return (p) => mg(p) != null && mg(p) < 0;
+    if (k === 'leadbig') return (p) => p.scoreDiff != null && mine(p) >= 9; if (k === 'trailbig') return (p) => p.scoreDiff != null && mine(p) <= -9;
+    if (k === 'vsgood') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 99) <= 10;
+    if (k === 'vsbad') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 0) >= teams.length - 9;
+    return FILTERS[k][1];
+  });
+}
+// Only the games in range: the last N weeks of the data, or since a week number.
+export function restrict(plays, args) {
+  const last = Number(args.last) || 0; const since = Number(args.since) || 0;
+  if (!last && !since) return plays;
+  let max = 0; for (const p of plays) if (p.week > max) max = p.week;
+  const from = since || max - last + 1;
+  return plays.filter((p) => p.week >= from);
+}
+
+export const FILTER_WORDS = [
+  ['first', /\b(1st|first) downs?\b/], ['second', /\b(2nd|second) downs?\b/], ['third', /\b(3rd|third)[- ]downs?\b|\bthird and\b|\b3rd and\b/], ['fourth', /\b(4th|fourth) downs?\b/], ['early', /\bearly downs?\b/],
+  ['q1', /\b(1st|first) quarter\b/], ['q2', /\b(2nd|second) quarter\b/], ['q3', /\b(3rd|third) quarter\b/], ['q4', /\b(4th|fourth) quarter\b|\bin the fourth\b|\bcrunch time\b/],
+  ['firsthalf', /\b(1st|first) half\b/], ['secondhalf', /\b(2nd|second) half\b/],
+  ['leading', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(leading|ahead|winning|up)\b|\bwith (a|the) lead\b/], ['trailing', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(trailing|behind|losing)\b|\bor down\b|\bplaying from behind\b/], ['tied', /\bwhen tied\b|\btied game\b/],
+  ['close', /\b(one|1)[- ]score\b|\bclose games?\b|\bwithin (one|a) score\b/], ['blowout', /\bblowouts?\b|\bgarbage time\b/],
+  ['goalline', /\bgoal.?line\b|\binside the (5|five)\b/], ['redzone', /\bred.?zone\b/], ['ownhalf', /\b(own|their) (half|side of the field)\b/],
+  ['short', /\bshort.yardage\b|\bthird and short\b|\b(2|two) (yards )?or (less|fewer)\b/], ['long', /\blong.yardage\b|\b(third|3rd|2nd|second) and long\b|\b(8|eight) (yards )?or more\b/],
+  ['shotgun', /\bshotgun\b/], ['undercenter', /\bunder center\b/],
+  ['left', /\b(to|off|toward) the left\b|\bleft (side|gap|end|tackle|guard)\b/], ['middle', /\bup the middle\b|\bbetween the tackles\b/], ['right', /\b(to|off|toward) the right\b|\bright (side|gap|end|tackle|guard)\b/],
+  ['run', /\b(we|they) (run|rush)\b|\bruns? (to|up|off|from|on|when|in)\b|\brushes\b|\bcarries\b|\brushing\b/], ['pass', /\b(we|they) (pass|throw)\b|\bpass(es|ing)? (to|on|when|in|from)\b|\bthrows? (to|on|when|in)\b/],
+  ['home', /\bat home\b|\bhome games?\b/], ['away', /\bon the road\b|\baway games?\b|\bon the road\b|\bwhen (we|they) travel\b/], ['twomin', /\btwo.?minute\b|\b2.?minute\b|\bend of (the )?(half|game)\b|\bhurry.?up\b/], ['nohuddle', /\bno.?huddle\b/],
+  ['cold', /\b(in )?(the )?cold\b|\bfreezing\b/], ['wind', /\bin the wind\b|\bwindy\b/], ['dome', /\bin (a )?domes?\b|\bindoors?\b/], ['outdoors', /\boutdoors?\b|\bin the open\b/], ['primetime', /\bprime.?time\b|\bsunday night\b|\bmonday night\b|\bthursday night\b|\bnight games?\b/], ['division', /\bdivision(al)? (games?|opponents?|rivals?)\b|\bin the division\b/],
+  ['afterwin', /\bafter (a )?(win|winning)\b|\bcoming off (a )?win\b/], ['afterloss', /\bafter (a )?(loss|losing)\b|\bcoming off (a )?loss\b/],
+  ['vsgood', /\bagainst (good|top|elite|strong|tough|great|better)( (10|ten))? (defenses?|offenses?|teams?|units?|opponents?)\b|\bvs\.? (good|top|elite|strong) (defenses?|offenses?|teams?)\b/], ['vsbad', /\bagainst (bad|weak|poor|worst|soft|terrible|bottom|worse)( (10|ten))? (defenses?|offenses?|teams?|units?|opponents?)\b|\bvs\.? (bad|weak|poor) (defenses?|offenses?|teams?)\b/],
+  ['afterbig', /\bafter (a |an )?(big|explosive) (play|gain|run|pass|completion)\b/], ['aftersack', /\bafter (a |getting )?sack(ed)?\b/], ['afterincomplete', /\bafter (an )?incomplet\w+\b/], ['afterrun', /\bafter (a )?run\b/], ['afterpass', /\bafter (a )?pass\b/],
+  ['aftergain', /\bafter (a )?first down\b/], ['afterstop', /\bafter (a )?(stuff|stop|stopped play|negative play|no.?gain|loss of yards)\b/], ['firstdrive', /\b(opening|first|initial) drive\b|\bscripted (plays|drive)\b/],
+  ['grass', /\b(on )?grass\b|\bnatural (grass|turf)\b/], ['turf', /\bon (artificial )?(turf|fieldturf)\b|\bartificial\b/], ['thursday', /\bthursdays?\b/], ['sunday', /\bsundays?\b(?! night)/], ['monday', /\bmondays?\b(?! night)/],
+  ['september', /\bseptember\b/], ['october', /\boctober\b/], ['november', /\bnovember\b/], ['december', /\bdecember\b|\blate season\b|\bin the winter\b/], ['earlykick', /\bearly (kickoffs?|games?|starts?)\b|\b1 ?pm\b|\bnoon games?\b/], ['latekick', /\blate (kickoffs?|afternoon games?)\b|\b4 ?pm\b/],
+  ['afterbye', /\bafter (a |the |our |their )?bye\b|\bcoming off (a |the )?bye\b|\brested\b/], ['wins', /\b(in|during) (games?|ones?) (we|they) (won|win)\b|\bin (our |their )?wins\b|\bwhen (we|they) win\b/], ['losses', /\b(in|during) (games?|ones?) (we|they) (lost|lose)\b|\bin (our |their )?losses\b|\bwhen (we|they) lose\b/],
+  ['leadbig', /\b(up|ahead|leading) by (9|10|11|12|13|14|two scores|2 scores|more than (a|one) score)\b|\bbig lead\b|\bcomfortable lead\b/], ['trailbig', /\b(down|behind|trailing) by (9|10|11|12|13|14|two scores|2 scores|more than (a|one) score)\b|\bbig deficit\b|\bdown big\b/],
+  ['fieldgoal', /\bfield.?goal range\b|\bscoring territory\b|\bscoring range\b/], ['backed', /\bbacked up\b|\binside (their|our) own (20|twenty)\b|\bown (20|twenty)\b/], ['midfield', /\b(around|near|at) midfield\b/], ['goaltogo', /\bgoal.?to.?go\b/],
+  ['edge', /\baround the (end|edge)\b|\boutside runs?\b|\bedge runs?\b|\bsweeps?\b|\bto the outside\b/], ['rtackle', /\boff.?tackle\b/], ['inside', /\binside runs?\b|\bdives?\b|\bbetween the guards\b/], ['behindlos', /\bbehind the line\b|\bscreens?\b/], ['intermediate', /\bintermediate (passes|throws|routes)\b|\bmid.?range (passes|throws)\b/],
+  ['deep', /\bdeep (passes|pass|balls?|shots?|throws?)\b|\bdeep\b/], ['shortpass', /\bshort (passes|pass|throws?)\b/],
+];
+const NUMS = { two: 2, three: 3, four: 4, five: 5, six: 6, few: 3, couple: 2 };
+export const lastN = (lc) => { const m = lc.match(/\b(?:last|past|previous|recent) (\d{1,2}|two|three|four|five|six|few|couple(?: of)?) (?:games?|weeks?)\b/); if (!m) return undefined; const k = m[1].replace(/ of$/, ''); return Number(k) || NUMS[k]; };

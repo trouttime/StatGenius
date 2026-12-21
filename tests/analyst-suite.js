@@ -222,5 +222,18 @@ export async function runAnalyst() {
   const dl2 = runDefenderBuilder({ stat: 'sacks', filters: 'third' }, { plays: dp, teams: ['AAA', 'BBB'], teamCode: (x) => x });
   t('defender leaders: 6 sacks and 4 half sacks is 8', /Edge One has the most sacks.*: 8\./.test(dl2.headline), true);
   t('route: defender leaders', r('who has the most sacks on third down when we are trailing')?.[0].name, 'defender_leaders');
+  // More conditions: previous-play, opening drive, game result, field position.
+  const np = [];
+  for (let i = 0; i < 20; i++) { np.push({ gameId: 'g1', offense: 'AAA', defense: 'BBB', drive: 1, quarter: 1, clockSec: 900 - i * 10, playType: i % 4 === 0 ? 'sack' : 'pass', complete: i % 4 !== 0, yards: i % 4 === 0 ? -7 : 25, down: 1, toGo: 10, yardline100: i % 2 ? 85 : 30, scoreDiff: i % 2 ? 10 : -10, success: true, epa: 0.2, margin: { AAA: 3, BBB: -3 }, restDays: { AAA: 14, BBB: 7 }, surface: 'grass', weekday: 4, month: 12, week: 1 }); }
+  const asck = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'aftersack', last: 0 }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('after a sack: only the plays right after a sack count (5 of them)', /over 5 plays|too few/.test(asck.headline), true);
+  const fd = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'firstdrive,backed,grass' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('opening drive, backed up, on grass: 10 plays', /over 10 plays/.test(fd.headline), true);
+  const wn = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'wins,afterbye,leadbig' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('wins, after a bye, leading big: 10 plays', /over 10 plays/.test(wn.headline), true);
+  const lb = runBuilder({ team: 'BBB', side: 'defense', metric: 'epa', filters: 'trailbig' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'BBB' });
+  t('a defense trailing big is the one the offense leads by 9+ against', /over 10 plays/.test(lb.headline), true);
+  t('parse: after a sack on third down', parseBuild('what is our epa on third down after a sack')?.filters, 'third,aftersack');
+  t('parse: wins and thursdays', parseBuild('our success rate on third down in games we won on thursdays')?.filters, 'third,thursday,wins');
   return { count, failures };
 }
