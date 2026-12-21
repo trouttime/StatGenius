@@ -263,5 +263,11 @@ export async function runAnalyst() {
   t('parse: negative play rate in the fourth quarter', parseBuild('our negative play rate in the fourth quarter')?.filters, 'q4');
   t('route: qb completion rate on third down trailing', r('which quarterbacks have the best completion rate on third down when trailing')?.[0].name, 'custom_player_stat');
   t('route: backs yards per carry in the red zone at home', r('which running backs have the best yards per carry in the red zone at home')?.[0].name, 'custom_player_stat');
+  const bq = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: '', by: 'quarter' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('by quarter: only the first quarter has plays, so it says there are not enough to compare', /enough plays in each quarter/.test(bq.headline), true);
+  const bdn = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: '', by: 'down' }, { teamCode: (x) => x, plays: np.map((p, i) => ({ ...p, down: (i % 2) + 1 })), teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('by down: 1st and 2nd down rows with league rank', bdn.table?.rows?.length, 2);
+  t('route: epa by quarter', r('what is our epa by quarter')?.[0].name, 'custom_stat');
+  t('route: third down success by quarter', r('our success rate on third down by quarter')?.[0].args.by, 'quarter');
   return { count, failures };
 }
