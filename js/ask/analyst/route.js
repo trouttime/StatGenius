@@ -1,5 +1,6 @@
 // Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
+import { parseBuild } from './builder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
 
@@ -42,6 +43,10 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
   const named = teamsIn(lc);
   const team = OURS.test(lc) ? followed : named.length === 1 ? named[0] : mine;
   const opp = named.find((c) => c !== team) || null;
+  const you0 = OURS.test(lc) || named.length > 0;
+  // A new stat built from the question itself: one measure under stacked conditions.
+  const built = parseBuild(lc);
+  if (built && !/\b(odds|record|salary|contract)\b/.test(lc)) return [{ name: 'custom_stat', args: { ...built, team: built.scope === 'live' ? undefined : (you0 ? team : undefined), league: !you0 } }];
   // Advanced, combined stats.
   const you = OURS.test(lc) || named.length > 0;
   const ourTeam = you ? team : undefined;

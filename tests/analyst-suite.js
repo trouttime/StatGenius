@@ -9,6 +9,7 @@ import { runShifts } from '../js/ask/analyst/shifts.js';
 import { runSituation } from '../js/ask/analyst/situ.js';
 import { adjustedRatings, passOverExpected, runAdvanced } from '../js/ask/analyst/advanced.js';
 import { composite, runPlayers } from '../js/ask/analyst/players.js';
+import { runBuilder, parseBuild, filterKeys, nameOf } from '../js/ask/analyst/builder.js';
 
 export async function runAnalyst() {
   const failures = []; let count = 0;
@@ -161,5 +162,20 @@ export async function runAnalyst() {
     ['which running backs get stopped at the line the least', 'rb_profile'], ['do the Packers disrupt the backfield a lot', 'havoc'],
     ['where would our offense attack the Vikings defense', 'matchup'], ['are the Lions too run heavy', 'proe'],
   ]) t(`route: ${q}`, route(q, { followed: 'DET', hasPlayer: /goff/i.test(q) })?.[0]?.name, want);
+  // Stat builder: AAA succeeds on 3rd-and-long deep passes when trailing half the time, BBB never.
+  const bp = [];
+  for (let i = 0; i < 40; i++) { bp.push({ offense: 'AAA', defense: 'BBB', week: i % 5 + 1, playType: 'pass', passLength: 'deep', down: 3, toGo: 9, scoreDiff: -4, success: i % 2 === 0, epa: i % 2 ? -0.5 : 1.5, yards: 10 }); bp.push({ offense: 'BBB', defense: 'AAA', week: i % 5 + 1, playType: 'pass', passLength: 'deep', down: 3, toGo: 9, scoreDiff: -4, success: false, epa: -0.4, yards: 2 }); bp.push({ offense: 'AAA', defense: 'BBB', week: 1, playType: 'run', down: 1, toGo: 10, scoreDiff: 0, success: true, epa: 0.1, yards: 4 }); }
+  const bt = runBuilder({ team: 'AAA', side: 'offense', metric: 'success', filters: 'third,deep,trailing' }, { teamCode: (x) => x, plays: bp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('builder: 20 of 40 deep third-down passes succeed', /50\.0% over 40 plays/.test(bt.headline), true);
+  t('builder: ranks AAA first of 2', /1st of 2/.test(bt.headline), true);
+  const bd = runBuilder({ team: 'BBB', side: 'defense', metric: 'success', filters: 'third,deep' }, { teamCode: (x) => x, plays: bp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('builder: defense is judged by what the offense got (50% allowed)', /50\.0% over 40 plays/.test(bd.headline), true);
+  t('builder: unknown filter words are dropped', filterKeys('third, purple, deep'), ['third', 'deep']);
+  t('builder: a name is made from the parts', nameOf(null, 'offense', 'success', ['third', 'deep']), 'success rate on 3rd down, on deep passes');
+  t('parse: success rate on third down when leading', parseBuild('what is our success rate on third down when leading')?.filters, 'third,leading');
+  t('parse: deep passes to the left', parseBuild('epa on deep passes when trailing')?.filters, 'trailing,deep');
+  t('parse: one common situation is left to team_rank', parseBuild('best epa in the red zone'), null);
+  t('route: custom stat from a stacked question', r('what is our success rate on third down when trailing')?.[0].name, 'custom_stat');
+  t('route: custom stat live', r('how are our deep passes doing today epa')?.[0].args.scope, 'live');
   return { count, failures };
 }

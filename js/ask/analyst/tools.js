@@ -11,15 +11,19 @@ import { SHIFT_TOOLS, runShifts } from './shifts.js';
 import { SITU_TOOLS, runSituation } from './situ.js';
 import { ADV_TEAM_TOOLS, runAdvanced } from './advanced.js';
 import { ADV_PLAYER_TOOLS, runPlayers } from './players.js';
+import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
+const BUILD_TOOLS = {
+  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?: "DET", side: "offense"|"defense", metric: "epa"|"success"|"explosive"|"conversion"|"turnovers"|"sacks"|"ypp"|"passrate"|"firstdown"|"points", filters: "third,leading,deep" (first,second,third,fourth,early,q1-q4,firsthalf,secondhalf,leading,trailing,close,blowout,redzone,goalline,short,long,shotgun,undercenter,left,middle,right,deep,shortpass,run,pass), scope?: "live" }',
+};
 const ALL = {
   injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
   player_impact: 'How much one player matters to his team: usage, production, and what a replacement would cost. args: { player: "Jahmyr Gibbs" }',
-  ...MORE_TOOLS, ...TRACKED_TOOLS, ...SHIFT_TOOLS, ...SITU_TOOLS, ...ADV_TEAM_TOOLS, ...ADV_PLAYER_TOOLS,
+  ...MORE_TOOLS, ...TRACKED_TOOLS, ...SHIFT_TOOLS, ...SITU_TOOLS, ...ADV_TEAM_TOOLS, ...ADV_PLAYER_TOOLS, ...BUILD_TOOLS,
 };
 // The Worker reads at most 8 tools, so the model is offered these; the rest are reached by the rules in route.js.
 // Everything the model may pick from, each description cut short so the Worker's prompt stays small.
-const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, 115)}`; };
+const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, d.includes('filters:') ? 430 : 115)}`; };
 export const TOOLS = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, brief(v)]));
 
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
@@ -46,6 +50,12 @@ export async function runTool(name, args, ctx) {
   const { env, meta, season } = ctx;
   if (meta.noData) return none('I need the season data for that, and it isn’t loaded.');
   const { teams, values, plays } = await base(env, meta, season);
+  if (BUILD_TOOLS[name]) {
+    const live = args.scope === 'live' && env.liveFor ? await env.liveFor(env.followed(), meta).catch(() => null) : null;
+    const out = runBuilder(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed(), live });
+    if (!out.empty && args.scope === 'live') out.trackSpec = { title: `${nameOf(null, args.side === 'defense' ? 'defense' : 'offense', metricKey(args.metric), filterKeys(args.filters))}, this game`, name, args: { ...args, team: null, scope: 'live' } };
+    return out;
+  }
   if (ADV_PLAYER_TOOLS[name]) return runPlayers(name, args, { teamCode: (x) => teamCode(x, teams), plays, meta }) || none('I don’t have that analysis yet.');
   if (ADV_TEAM_TOOLS[name]) {
     let injury = null; let liveOpp = null;

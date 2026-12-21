@@ -303,3 +303,6 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 ## Advanced stats (Dec 21, evening)
 - New combined stats: `power_rating` (opponent-adjusted EPA rating, minus injury impact, strength of schedule), `proe` (pass rate over expected by down/distance/score/quarter), `havoc`, `matchup` (offense vs a named opponent's defense by run/pass/depth), `qb_index`, `receiver_profile` (target/air-yards share, WOPR, RACR), `rb_profile`. Files: `analyst/advanced.js`, `analyst/players.js`. Seven new Tracked-tab cards. Composite indexes are z-score averages shown on a 50-average scale.
 - Also added earlier: situ tools (redzone_report, fourth_down, pressure, turnovers, drives), live why_analysis. Model-facing TOOLS (Worker reads max 8): injury_impact, player_impact, power_rating, matchup, qb_index, receiver_profile, tracked_splits, standouts.
+
+## Stat builder (Dec 21)
+- `custom_stat` (analyst/builder.js): any measure (epa, success, explosive, conversion, turnovers, sacks, ypp, pass rate, first-down rate, TD rate, INT rate) under stacked conditions (down, quarter/half, score, field position, distance, shotgun, direction, depth), ranked across 32 teams, with last-3-games and live scope. `parseBuild` reads it from plain words in route.js; the model fills `filters` as a comma list. Live results carry a trackSpec so they can be pinned.
