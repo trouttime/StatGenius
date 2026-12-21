@@ -65,9 +65,19 @@ function situationRewrite(t) {
 // C.J. → cj, the way names are keyed.
 function nicknames(t) { let out = t.replace(/\b([a-z])\. ?([a-z])\.(?=\s|$)/g, '$1$2'); for (const [re, to] of FAN_NAMES) out = out.replace(re, to); return out; }
 
+// How fans say "the last game" or "the last few games": "this past Sunday", "the other night", "last couple games".
+// A bare weekday only counts at the end ("was he good Sunday"), so "on Sunday afternoons" and "Sunday night" are left alone.
+function timeSlang(t) {
+  return t.replace(/\b(this past|last) (sunday|saturday)\b(?! (night|games?|afternoons?))/g, 'in the last game')
+    .replace(/\b(the other (night|day)|a few days ago|earlier this week|the game yesterday)\b/g, 'in the last game')
+    .replace(/\b(sunday|saturday)$/, 'in the last game')
+    .replace(/\b(the )?last (couple|two) (of )?(games|weeks)\b/g, 'last 2 games')
+    .replace(/\b(the )?(last|past) (few|several|handful of) (of )?(games|weeks)\b/g, 'last 3 games');
+}
+
 export const NAME_WORDS = new Set();
 export function normalize(text) {
-  return leaderRewrite(leagueRewrite(gameLeaderRewrite(normalizeRaw(situationRewrite(nicknames(repair(String(text).toLowerCase(), NAME_WORDS)))))));
+  return leaderRewrite(leagueRewrite(gameLeaderRewrite(timeSlang(normalizeRaw(situationRewrite(nicknames(repair(String(text).toLowerCase(), NAME_WORDS))))))));
 }
 
 function normalizeRaw(text) {
@@ -131,7 +141,7 @@ export function makeEntities(players, collegeNames = null) {
   // ctx: { followed: 'DET', season, liveIds: Set }
   function rank(list, ctx) {
     // A stat word says which position is meant: "Wright rushing yards" is a running back, not the tight end.
-        const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 300 * Math.min(1, (p.vol || 0) / 60) : 0)
+        const score = (p) => (ctx.liveIds?.has(p.id) ? 1000 : 0) + (p.team === ctx.followed && p.last >= ctx.season ? 300 * Math.min(1, Math.max(p.vol || 0, defVol(p, ctx.season) * 4, 15) / 60) : 0)
       + (p.last >= ctx.season ? 300 : p.last >= ctx.season - 1 ? 150 : 0) + Math.min(p.vol || 0, 2000) / 4
       + (ctx.posHint && ctx.posHint.includes(p.pos) ? (ctx.weakHint ? 150 : 450) : 0) + (ctx.posHint?.includes('DE') ? defVol(p, ctx.season) : 0) + (ctx.rushHint ? Math.min(((p.def?.[ctx.season] || p.def?.[ctx.season - 1] || [])[2] || 0) * 20, 250) : 0);
     return list.map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s || b.p.last - a.p.last);
