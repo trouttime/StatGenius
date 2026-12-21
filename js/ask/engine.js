@@ -15,6 +15,7 @@ import { useTeamNames, schoolGrammar, teamName } from './describe.js';
 import { gameAnswer } from './gamebook.js';
 import { defenderSplit } from './defsplit.js';
 import { addClarify, fitYear } from './clarify.js';
+import { smartRead, isWeak, isEvaluative, factsOf, DECLINE } from './plan.js';
 import { analysisAnswer } from './analyze.js';
 import { brainAnswer } from './brainanswer.js';
 import { teamBoardAnswer } from './teamboard.js';
@@ -295,17 +296,11 @@ export function makeAsk(env) {
       const knows = (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() });
       // When the rules came up empty or unsure: the remote model (smart, needs a connection) gets the first try,
       // then the optional on-device model. Either one only rewords; the parser and the data still do the work.
-      const wordCount = String(question).trim().split(/\s+/).length;
-      // Ask the remote model when the rules found nothing, pinned down nothing specific, or the question is long enough to hide something.
-      const weak = stumped(query) || (wordCount > 2 && remote.specificity(query) === 0) || wordCount >= 7;
-      if (weak && remote.ready()) {
-        const said = await remote.rewrite(question, knows, { followed: env.followed(), history: recent });
-        if (said) {
-          const retry = await parse(said);
-          const seen = entities?.find(normalize(question), { entities, followed: env.followed(), season: retry.scope?.season });
-          // Only take its reading if it is sound, names only people the question pointed to, and says more than the rules did.
-          if (!stumped(retry) && remote.explained(retry, seen, env.followed(), said) && (stumped(query) || remote.specificity(retry) > remote.specificity(query))) { query = retry; readAs = said; }
-        }
+      let extra = { also: [], clarify: null };
+      if (remote.ready() && isWeak(question, query, { stumped, specificity: remote.specificity })) {
+        const got = await smartRead(question, query, { parse, run, entities, env, remote, knows, recent, stumped });
+        if (got.decline) { recent.push(question); return { query, answer: { ...DECLINE }, readAs: null }; }
+        query = got.query; readAs = got.readAs; extra = got;
       }
       if (!readAs && stumped(query) && llm && !llm.ready()) await llm.wake?.();
       if (!readAs && stumped(query) && llm?.ready()) {
@@ -317,6 +312,9 @@ export function makeAsk(env) {
       }
       recent.push(question); if (recent.length > 4) recent.shift();
       const answer = await addClarify(query, await run(query), run);
+      if (extra.clarify && !answer.clarify) answer.clarify = extra.clarify;
+      if (extra.also.length) answer.also = extra.also;
+      if (remote.ready() && !answer.empty && (answer.also || isEvaluative(question))) answer.narrate = () => remote.narrate(question, factsOf(answer));
       if (readAs) answer.notes = [`Read as “${readAs}”. Tap to edit if that’s not what you meant.`, ...(answer.notes || [])];
       if (query.topic !== 'none') last = query;
       return { query, answer, readAs };

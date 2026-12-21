@@ -68,7 +68,7 @@ export async function runEngine(load) {
   const failures = [];
   let count = 0; let calls = 0;
   const make = (said) => makeAsk({ store, cfbStore: store, followed: () => 'DET', liveFor: async () => null, hometown: async () => null, today: () => new Date('2026-12-21'),
-    remote: { ready: () => true, explained: realRemote.explained, specificity: realRemote.specificity, rewrite: async () => { calls += 1; return said; } } });
+    remote: { ready: () => true, explained: realRemote.explained, specificity: realRemote.specificity, plan: async () => { calls += 1; return { queries: [said], ask: null, none: false }; }, narrate: async () => null } });
   const t = (name, got, want) => { count += 1; if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };
 
   const muddled = 'ok but like who on our squad is actually cooking out there lately';
@@ -80,5 +80,64 @@ export async function runEngine(load) {
   calls = 0;
   r = await make('Patrick Mahomes passing yards this season').ask(muddled);
   t('invented name is thrown away', r.readAs, null);
+  return { count, failures };
+}
+
+// Plans from the remote model: compound questions, options, "not football", and the narration guard.
+import { smartRead, isWeak, isEvaluative, factsOf } from '../js/ask/plan.js';
+
+export async function runSmart() {
+  const failures = [];
+  let count = 0;
+  CONFIG.ASK_URL = 'https://example.test/ask'; realRemote.resetBreaker();
+  const t = (name, got, want) => { count += 1; if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`${name}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };
+  const stumped = (q) => q.confidence <= 0.2;
+  const parse = async (said) => (/nonsense/.test(said) ? { confidence: 0.1, filters: {}, scope: {} }
+    : { confidence: 1, topic: 'x', metric: 'yards', filters: { a: 1 }, scope: { kind: 'season' }, subject: { kind: 'player', id: 'p1' }, said });
+  const run = async (q) => ({ headline: `H:${q.said}`, line: 'L' });
+  const entities = { find: () => ({ players: [{ player: { id: 'p1' } }], teams: [] }) };
+  const weakQ = { confidence: 1, filters: {}, scope: {}, subject: { kind: 'team', id: 'DET' } };
+  const dep = (plan) => ({ parse, run, entities, stumped, knows: () => true, recent: [], env: { followed: () => 'DET' },
+    remote: { ...realRemote, plan: async () => plan } });
+  const go = (plan, q = weakQ) => smartRead('gibbs and goff last game', q, dep(plan));
+
+  let o = await go({ queries: ['gibbs yards', 'goff yards'], ask: null, none: false });
+  t('compound: both parts answered', [o.readAs, o.also.map((x) => x.headline)], ['gibbs yards', ['H:goff yards']]);
+  o = await go({ queries: ['gibbs yards', 'nonsense text'], ask: null, none: false });
+  t('compound: unreadable part dropped', o.also.length, 0);
+  o = await go({ queries: [], ask: { question: 'Which one?', options: ['aidan hutchinson sacks', 'xavier hutchinson yards'] }, none: false });
+  t('ambiguous: two options', [o.clarify?.options.length, o.clarify?.options[0].detail, o.readAs], [2, 'H:aidan hutchinson sacks', 'aidan hutchinson sacks']);
+  o = await go({ queries: ['x'], ask: null, none: true });
+  t('not football: declined when rules guess', o.decline, true);
+  o = await go({ queries: [], ask: null, none: true }, { ...weakQ, metric: 'yards', filters: { a: 1, b: 2 }, subject: { kind: 'player', id: 'p1' } });
+  t('not football: kept when rules were specific', o.decline, false);
+  o = await go(null);
+  t('model unreachable: rules stand', [o.query === weakQ, o.readAs], [true, null]);
+  o = await go({ queries: ['nonsense text'], ask: null, none: false });
+  t('unreadable rewrite ignored', o.readAs, null);
+  o = await go({ queries: ['gibbs yards'], ask: null, none: false }, { ...weakQ, metric: 'yards', stat: 's', filters: { a: 1, b: 2 }, subject: { kind: 'player', id: 'p1' } });
+  t('rewrite no better than rules ignored', o.readAs, null);
+
+  t('evaluative detected', [isEvaluative('how good was gibbs last night'), isEvaluative('is goff legit'), isEvaluative('gibbs rushing yards')], [true, true, false]);
+  t('weak: evaluative asks the model', isWeak('how good is goff', { confidence: 1, filters: {}, scope: {}, metric: 'yards', stat: 's' }, { stumped, specificity: realRemote.specificity }), true);
+  t('weak: precise question does not', isWeak('goff passing yards', { confidence: 1, filters: { a: 1, b: 2 }, scope: {}, metric: 'yards', stat: 's', subject: { kind: 'player' } }, { stumped, specificity: realRemote.specificity }), false);
+  t('facts only from the answer', factsOf({ headline: 'H', line: 'L', notes: ['Read as x', 'n'], table: { rows: [['a', 1]] }, also: [{ headline: 'A', line: '' }] }), ['H', 'L', 'A', 'n', 'a 1']);
+
+  t('numbers: copied ok', [realRemote.numbersOk('He ran for 133 yards on 26 carries.', ['Gibbs has 26 carries for 1,133 yards', 'x 133']), realRemote.numbersOk('That is 5.1 a carry.', ['5.10 avg'])], [true, true]);
+  t('numbers: invented rejected', [realRemote.numbersOk('He had 140 yards.', ['133 yards']), realRemote.numbersOk('He is 2nd.', ['133 yards'])], [false, false]);
+  const nf = (text) => ({ fetch: async () => ({ ok: true, json: async () => ({ text }) }) });
+  const facts = ['Jahmyr Gibbs has 26 carries in his last game for 133 yards (5.1 avg).'];
+  t('narrate: good sentence kept', await realRemote.narrate('how good was gibbs', facts, nf('Gibbs ran 26 times for 133 yards, 5.1 a carry.')), 'Gibbs ran 26 times for 133 yards, 5.1 a carry.');
+  t('narrate: invented number dropped', await realRemote.narrate('how good was gibbs', facts, nf('Gibbs ran for 150 yards.')), null);
+  t('narrate: invented name dropped', await realRemote.narrate('how good was gibbs', facts, nf('Gibbs outplayed Barkley with 133 yards.')), null);
+
+  const pf = (j) => ({ fetch: async () => ({ ok: true, json: async () => j }) });
+  let p = await realRemote.plan('whos cooking', () => true, { ...pf({ text: 'Lions leading rusher this season' }), shots: [], pairs: [] });
+  t('plan: old Worker still works', [p?.queries, p?.none], [['Lions leading rusher this season'], false]);
+  p = await realRemote.plan('whos cooking', () => true, { ...pf({ queries: ['a b c', 'Lions leading rusher this season', 'x', 'y'], none: false }), shots: [], pairs: [] });
+  t('plan: at most 3 queries', p?.queries.length, 3);
+  p = await realRemote.plan('whos cooking', (w) => w !== 'Mahomes' && w !== 'Patrick', { ...pf({ queries: ['Patrick Mahomes yards'] }), shots: [], pairs: [] });
+  t('plan: unknown name dropped', p?.queries, []);
+  CONFIG.ASK_URL = ''; realRemote.resetBreaker();
   return { count, failures };
 }

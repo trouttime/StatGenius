@@ -4,35 +4,79 @@
 // `explained`, which refuses a reading that names someone the question never pointed to.
 import { CONFIG } from '../config.js';
 import { checkRewrite } from './llm.js';
-import { examples } from './retrieve.js';
+import { examples, idioms } from './retrieve.js';
 
 const TIMEOUT_MS = 7000;
 let downUntil = 0;
 
+export const resetBreaker = () => { downUntil = 0; }; // for tests and for a manual retry
 export const status = { state: 'off', note: '' };
 export const ready = () => !!CONFIG.ASK_URL && Date.now() > downUntil && (typeof navigator === 'undefined' || navigator.onLine !== false);
 
 // ctx: { followed, history: ['earlier question', ...], fetch? } — fetch is injectable for tests.
-export async function rewrite(question, knows, ctx = {}) {
+// Returns { queries: [plain question, ...], ask: { question, options: [plain question] } | null, none } or null when unreachable.
+// Every line the model wrote goes through checkRewrite, so a made-up name or odd output is dropped.
+export async function plan(question, knows, ctx = {}) {
   if (!ready()) return null;
   const doFetch = ctx.fetch || fetch;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const shots = ctx.shots || (await examples()).similar(question, 18);
+    const pairs = ctx.pairs || (await idioms()).similar(question, 8);
     const res = await doFetch(CONFIG.ASK_URL, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, examples: shots, history: (ctx.history || []).slice(-3), team: ctx.followed || null }),
+      body: JSON.stringify({ question, examples: shots, idioms: pairs, history: (ctx.history || []).slice(-3), team: ctx.followed || null }),
     });
     if (!res.ok) throw new Error(`ask ${res.status}`);
-    const { text } = await res.json();
+    const j = await res.json();
     status.state = 'ready';
-    return checkRewrite(question, text, knows);
+    // Older Workers only send { text }.
+    const raw = Array.isArray(j.queries) || j.ask || j.none ? j : { queries: j.text ? [j.text] : [], none: !j.text || /^none$/i.test(j.text) };
+    const good = (t) => checkRewrite(question, t, knows);
+    const queries = (raw.queries || []).slice(0, 3).map(good).filter(Boolean);
+    const options = (raw.ask?.options || []).map(good).filter(Boolean);
+    return {
+      queries,
+      ask: options.length >= 2 ? { question: String(raw.ask.question || 'Which did you mean?').slice(0, 120), options: options.slice(0, 4) } : null,
+      none: !!raw.none && !queries.length,
+    };
   } catch {
     downUntil = Date.now() + 60_000; // fall back to the rules for a minute rather than wait on every question
     status.state = 'down';
     return null;
   } finally { clearTimeout(timer); }
+}
+
+// One plain rewrite, or null (kept for callers and tests that only want the single line).
+export async function rewrite(question, knows, ctx = {}) {
+  const p = await plan(question, knows, ctx);
+  return p?.queries[0] || null;
+}
+
+// Plain-sentence version of an answer. The model only gets the computed facts; the sentence is thrown away
+// unless every number in it appears in those facts, so it cannot invent a statistic.
+const nums = (t) => (String(t).replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) || []).map((n) => String(Number(n)));
+export function numbersOk(sentence, facts) {
+  const allowed = new Set(nums(facts.join(' ')));
+  return nums(sentence).every((n) => allowed.has(n));
+}
+export async function narrate(question, facts, ctx = {}) {
+  if (!ready() || !facts?.length) return null;
+  const doFetch = ctx.fetch || fetch;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await doFetch(CONFIG.ASK_URL, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'narrate', question, facts }) });
+    if (!res.ok) throw new Error(`ask ${res.status}`);
+    const text = String((await res.json()).text || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 400 || /[<>{}[\]]/.test(text) || !numbersOk(text, facts)) return null;
+    // Every capitalised word that isn't the start of a sentence must already be in the facts or the question.
+    const known = new Set((facts.join(' ') + ' ' + question).toLowerCase().match(/[a-z0-9'’.-]+/g) || []);
+    const names = (text.replace(/(^|[.!?]\s+)[A-Z]/g, '$1x').match(/\b[A-Z][a-z'’.-]+/g) || []);
+    if (names.some((w) => !known.has(w.toLowerCase()))) return null;
+    return text;
+  } catch { return null; } finally { clearTimeout(timer); }
 }
 
 // A rewrite is only believed if everyone it names was in the question, or is on the followed team.
