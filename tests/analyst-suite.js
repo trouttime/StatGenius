@@ -153,6 +153,6 @@ export async function runAnalyst() {
   t('route: wopr', r('who gets the targets for us')?.[0].name, 'receiver_profile');
   t('route: qb ranking', r('rank the quarterbacks')?.[0].name, 'qb_index');
   t('route: rb index', r('who are the most efficient backs')?.[0].name, 'rb_profile');
-  t('route: matchup', r('how do we match up with the bears')?.[0].name, 'matchup');
+  t('route: matchup', r('how do we match up with the bears')?.[0].name, 'matchup'); t('route: matchup beats a fuzzy player name', route('how do we match up with the bears', { followed: 'DET', hasPlayer: true })?.[0].name, 'matchup');
   return { count, failures };
 }

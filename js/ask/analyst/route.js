@@ -33,7 +33,7 @@ function measure(lc) {
 
 export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
   const lc = String(question || '').toLowerCase();
-  if (!lc || hasPlayer) return null;
+  if (!lc || (hasPlayer && !/\b(match ?ups?|matches up|stack up|power rank\w*|havoc|wopr)\b/.test(lc))) return null;
   const isNfl = (c) => TEAMS.some((t) => toCode(t.abbr) === c);
   if (subjectTeam && !isNfl(subjectTeam)) return null; // a college team: the analyst tools are NFL only
   const mine = OURS.test(lc) ? followed : subjectTeam || null;
@@ -65,7 +65,7 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
     return [{ name: 'standouts', args: { team, side: sideOf, scope: live ? 'live' : 'season' } }];
   }
   if (team && /\b(stands? out|what are we (doing )?(well|best|worst)|what.s working|isn.t working|not working|tendenc\w+|anything (weird|odd|unusual|interesting)|surprising|notice\w*|trends?|our patterns?|what should i know)\b/.test(lc) && !/\b(salary|contract|draft)\b/.test(lc)) return [{ name: 'standouts', args: { team, side: sideOf, scope: live ? 'live' : recent ? 'last' : scope, games: recent ? 3 : 1 } }];
-  if (team && !hasPlayer) {
+  if (team && !(hasPlayer)) {
     const sit = (name) => [{ name, args: { team } }];
     if (/\b(red ?zone|inside the 20|goal line)\b/.test(lc) && /\b(report|how (are|do|is)|how.s|struggl\w*|trouble|problem|efficien\w*|finish\w*|punch|trend\w*|lately)\b/.test(lc) && !/\b(best|worst|rank\w*|top)\b/.test(lc)) return sit('redzone_report');
     if ((/\b(fourth|4th) down\b/.test(lc) && /\b(decisions?|aggressive|conservative|coach|punt\w*|bold|should|analytics|too (cautious|safe)|go for it|going for it|how often)\b/.test(lc)) || /\bhow often (do|are) (we|they) (go|going) for it\b/.test(lc)) return sit('fourth_down');

@@ -82,7 +82,7 @@ export function runPlayers(name, args, { teamCode, plays, meta }) {
       const e = grab(m, p.rusher.id, () => ({ id: p.rusher.id, team: p.offense, c: 0, stuff: 0, big: 0, win: 0, epa: 0, yds: 0, nm: p.rusher.name }));
       e.c += 1; e.yds += p.yards || 0; e.epa += p.epa || 0; if ((p.yards || 0) <= 0) e.stuff += 1; if ((p.yards || 0) >= 10) e.big += 1; if (p.success) e.win += 1;
     }
-    const all = [...m.values()].filter((e) => e.c >= 80 && byId.get(e.id)?.pos !== 'QB').map((e) => ({ ...e, ypc: e.yds / e.c, stuffR: e.stuff / e.c, bigR: e.big / e.c, succ: e.win / e.c, epaC: e.epa / e.c }));
+    const all = [...m.values()].filter((e) => e.c >= 100 && byId.get(e.id)?.pos !== 'QB').map((e) => ({ ...e, ypc: e.yds / e.c, stuffR: e.stuff / e.c, bigR: e.big / e.c, succ: e.win / e.c, epaC: e.epa / e.c }));
     if (all.length < 8) return none('There aren’t enough backs with enough carries yet.');
     composite(all, [['epaC', 1.5], ['succ', 1], ['bigR', 1], ['stuffR', -1]]);
     const rk = new Map(all.map((r, i) => [r.id, i + 1]));
@@ -92,7 +92,7 @@ export function runPlayers(name, args, { teamCode, plays, meta }) {
     return { headline: `${nameOf(top.id, top.nm)} ${team ? `leads ${teamName(team)} backs and ranks` : 'is the most efficient back, ranking'} ${rk.get(top.id)} of ${all.length} on the rushing index: ${score(top.index)} out of 100 (50 is average).`,
       line: `${top.ypc.toFixed(1)} yards per carry, ${sg(top.epaC)} EPA per carry, ${pct(top.succ)} successful, ${pct(top.bigR)} of carries go for 10+, ${pct(top.stuffR)} are stuffed (no gain or a loss).`,
       table: { head: ['#', 'Back', 'Team', 'Index', 'Carries', 'YPC', 'EPA/carry', 'Success', '10+ runs', 'Stuffed'], rows: pool.slice(0, n).map((r) => [rk.get(r.id), nameOf(r.id, r.nm), teamOf(r.id, r.team), score(r.index), r.c, r.ypc.toFixed(1), sg(r.epaC), pct(r.succ), pct(r.bigR), pct(r.stuffR)]) },
-      notes: ['Index = weighted average of EPA per carry (1.5×), success rate, explosive-run rate and stuff rate, compared with every back who has 80+ carries. Blocking, scheme and game script all move these.'], plays: [] };
+      notes: ['Index = weighted average of EPA per carry (1.5×), success rate, explosive-run rate and stuff rate, compared with every back who has 100+ carries. Blocking, scheme and game script all move these.'], plays: [] };
   }
   return null;
 }

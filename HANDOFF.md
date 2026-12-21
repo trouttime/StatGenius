@@ -210,3 +210,6 @@ Also fixed: the deploy workflow never copied `fonts/` into the site, so the Anto
 - Every stat answer is checkable; when adding one, verify it against an independent source
   (ESPN box score, or a separate pandas script over the raw data).
 - Add test cases to `tests/questions.json` for every new intent.
+
+### Advanced stats (Dec 21)
+See PROGRESS.md. Rules for them live in `route.js` (before the live rules); matchup/power-rank/havoc/wopr phrasing bypasses the player-subject guard.
