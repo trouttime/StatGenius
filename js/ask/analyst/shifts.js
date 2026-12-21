@@ -9,6 +9,7 @@ export const SHIFT_TOOLS = {
 };
 
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
+const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const pct = (x) => `${Math.round(x * 100)}%`;
 const PASSY = new Set(['pass', 'sack', 'scramble']);
 const SCRIM = new Set(['run', 'pass', 'sack', 'scramble']);
@@ -76,7 +77,7 @@ export function runShifts(name, args, { teamCode, plays, meta }) {
     }).filter(Boolean);
     if (!rows.length) return none('There isn’t enough data for that yet.');
     const big = [...rows].sort((x, y) => Math.abs(y.v - y.lg) - Math.abs(x.v - x.lg))[0];
-    return { headline: `${nm}: ${big.label.toLowerCase()} is ${pct(big.v)} against ${pct(big.lg)} for the rest of the league (${big.rank}${[, 'st', 'nd', 'rd'][big.rank] || 'th'} of ${big.of}).`, line: 'Rank 1 is the highest rate in the league.',
+    return { headline: `${nm}: ${big.label.toLowerCase()} is ${pct(big.v)} against ${pct(big.lg)} for the rest of the league (${ord(big.rank)} of ${big.of}).`, line: 'Rank 1 is the highest rate in the league.',
       table: { head: ['Tendency', 'Team', 'League', 'Rank', 'Plays'], rows: rows.map((r) => [r.label, pct(r.v), pct(r.lg), `${r.rank} of ${r.of}`, r.n]) },
       notes: ['These describe how the team calls plays, not whether it works. Game situation changes them a lot, which is why the first row only counts neutral situations.'], plays: [] };
   }

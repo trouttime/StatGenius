@@ -2,7 +2,7 @@
 // the league and with the team's own earlier games. Pure functions on play objects; every number is a plain average.
 
 const SCRIM = new Set(['run', 'pass', 'sack', 'scramble']);
-const ord = (n) => `${n}${[, 'st', 'nd', 'rd'][n] || 'th'}`;
+const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 
 // Each dimension: which plays it applies to, the bucket a play falls in, and how to say a bucket in plain words.
 export const DIMS = {
