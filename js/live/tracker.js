@@ -135,6 +135,7 @@ function measureDelay() {
 // Tracked stats use the Ask engine, loaded only once something is tracked.
 async function runTracked(query) {
   const { getAsk } = await import('../ask/instance.js');
+  if (query.analyst) return { query, answer: await getAsk({ teamKey, onScreen }).ask.analyze(query.name, { ...query.args, team: query.args.team || undefined }) };
   return getAsk({ teamKey, onScreen }).ask.rerun(query, { quiet: true });
 }
 

@@ -26,6 +26,20 @@ export function liveVersion(query) {
     words: { role: null, defense }, perGame: false, scope: { kind: 'game' }, alternatives: [] };
 }
 export const trackedList = () => read();
+// Analysis stats (direction splits, what stands out) saved as { analyst: true, name, args }; run on this game's plays.
+export const PRESETS = [
+  { title: 'Our run direction (this game)', name: 'tracked_splits', args: { side: 'offense', dim: 'run', scope: 'live' } },
+  { title: 'Our pass direction (this game)', name: 'tracked_splits', args: { side: 'offense', dim: 'pass', scope: 'live' } },
+  { title: 'What stands out about our offense (this game)', name: 'standouts', args: { side: 'offense', scope: 'live' } },
+  { title: 'What stands out about our defense (this game)', name: 'standouts', args: { side: 'defense', scope: 'live' } },
+];
+const analystId = (name, args) => `a${hash(JSON.stringify({ name, args }))}`;
+export const isAnalystTracked = (name, args) => read().some((t) => t.id === analystId(name, args));
+export function addAnalyst(title, name, args) {
+  const id = analystId(name, args);
+  if (!read().some((t) => t.id === id)) write([...read(), { id, title, query: { analyst: true, name, args } }]);
+  changed();
+}
 export const trackedId = (query) => hash(JSON.stringify({ ...liveVersion(query), said: undefined, confidence: undefined }));
 export const isTracked = (query) => read().some((t) => t.id === trackedId(query));
 export function addTracked(title, query) {
@@ -55,15 +69,22 @@ export function trackedCard(codes, runQuery) {
     rows.set(t.id, value);
     body.append(row);
   }
+  const presets = el('div', 'chips');
+  for (const pr of PRESETS.filter((x) => !isAnalystTracked(x.name, x.args))) {
+    const b = el('button', 'chip', `＋ ${pr.title}`); b.type = 'button';
+    b.onclick = () => addAnalyst(pr.title, pr.name, pr.args);
+    presets.append(b);
+  }
   if (!items.length) {
-    body.append(el('p', 'muted', 'Ask a stat question, then tap “Add to live game page” under the answer. It will show up here for every game.'));
+    body.append(el('p', 'muted', 'Ask a stat question, then tap “Add to live game page” under the answer, or start with one of these. They show up here for every game.'), presets);
     return card('Tracked stats', body);
   }
+  if (presets.childElementCount) body.append(presets);
   for (const t of items) {
     runQuery(t.query).then(({ answer }) => {
       const node = rows.get(t.id);
       if (!node.isConnected && !document.contains(node)) return;
-      const text = answer.headline || 'Nothing to show yet.';
+      const text = [answer.headline || 'Nothing to show yet.', t.query.analyst && answer.line && !answer.empty ? answer.line : ''].filter(Boolean).join(' ');
       if (last.has(t.id) && last.get(t.id) !== text) node.classList.add('pulse');
       last.set(t.id, text);
       node.textContent = text;

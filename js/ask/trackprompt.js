@@ -1,8 +1,20 @@
 // Under a stat answer: offer to put it on the live game page.
 import { el } from '../live/dom.js';
-import { addTracked, removeTracked, isTracked, trackedId, canTrack, liveVersion, LIVE_NOTE } from '../live/tracked.js';
+import { addTracked, removeTracked, isTracked, trackedId, canTrack, liveVersion, LIVE_NOTE, addAnalyst, isAnalystTracked } from '../live/tracked.js';
 
 export function trackPrompt(question, result, rerun) {
+  const spec = result.answer?.trackSpec;
+  if (spec) {
+    const box = el('div', 'trackbox');
+    const paint = () => {
+      const on = isAnalystTracked(spec.name, spec.args);
+      const btn = el('button', on ? 'chip on' : 'chip', on ? '✓ On the live game page' : '☆ Add to live game page'); btn.type = 'button';
+      btn.onclick = () => { if (!on) addAnalyst(spec.title, spec.name, spec.args); paint(); };
+      box.replaceChildren(btn, el('p', 'note', 'On game day it recomputes from the plays so far.'));
+    };
+    paint();
+    return box;
+  }
   if (!canTrack(result)) return null;
   const box = el('div', 'trackbox');
   const paint = (msg) => {

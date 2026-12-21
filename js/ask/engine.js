@@ -374,6 +374,8 @@ export function makeAsk(env) {
       if (!quiet) last = query; // quiet reruns (tracked stats) must not change what "and last week?" refers to
       return { query, answer: quiet ? await run(query) : await addClarify(query, await run(query), run) };
     },
+    // Run one analysis tool directly (used by tracked stats on the Live tab).
+    async analyze(name, args) { const { meta, season } = await context(false); return runTool(name, args, { env, meta, season }); },
     reset() { last = null; recent.length = 0; },
     context,
   };
