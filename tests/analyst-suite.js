@@ -200,5 +200,18 @@ export async function runAnalyst() {
   t('parse: index from two parts', parseIndex('combine our third down success rate and fourth quarter explosive plays into one rating')?.parts, 'success@third,explosive@q4');
   t('route: invent a combined stat', r('create a stat that blends third down success rate with red zone touchdown rate')?.[0].name, 'custom_index');
   t('parse: versus pair', parseBuild('are we better on third down when leading or trailing success rate')?.split, 'leading,trailing');
+  // Game-condition filters and ranges.
+  const hp = [];
+  for (let i = 0; i < 30; i++) { hp.push({ offense: 'AAA', defense: 'BBB', isHome: true, week: i % 6 + 1, playType: 'pass', down: 3, toGo: 5, scoreDiff: 0, quarter: 4, clockSec: 90, tempF: 30, roof: 'outdoors', success: i % 3 === 0, epa: 0.1, yards: 6, prevResult: { AAA: 'L', BBB: 'W' } }); hp.push({ offense: 'BBB', defense: 'AAA', isHome: false, week: i % 6 + 1, playType: 'run', down: 1, toGo: 10, scoreDiff: 0, quarter: 1, clockSec: 800, tempF: 70, roof: 'dome', success: true, epa: 0.2, yards: 4, prevResult: { AAA: 'L', BBB: 'W' } }); }
+  const hh = runBuilder({ team: 'AAA', side: 'offense', metric: 'success', filters: 'home,twomin,cold,afterloss' }, { teamCode: (x) => x, plays: hp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('filters: home two-minute cold after a loss all apply (10 of 30)', /33\.3% over 30 plays/.test(hh.headline), true);
+  const aw = runBuilder({ team: 'BBB', side: 'offense', metric: 'success', filters: 'away,dome' }, { teamCode: (x) => x, plays: hp, teams: ['AAA', 'BBB'], followed: 'BBB' });
+  t('filters: away and dome apply to the road team', /100\.0% over 30 plays/.test(aw.headline), true);
+  const dh = runBuilder({ team: 'AAA', side: 'defense', metric: 'success', filters: 'away' }, { teamCode: (x) => x, plays: hp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('filters: for a defense, away means the defense is the road team', /over 30 plays/.test(dh.headline), false);
+  const lg = runBuilder({ team: 'AAA', side: 'offense', metric: 'success', filters: 'home', last: 2 }, { teamCode: (x) => x, plays: hp, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('range: last 2 games keeps weeks 5 and 6 only (10 plays)', /over 10 plays/.test(lg.headline), true);
+  t('parse: last N games', parseBuild('what is our success rate on third down in the last 4 games')?.last, 4);
+  t('parse: two-minute and cold', parseBuild('our epa in the two minute drill when it is cold')?.filters, 'twomin,cold');
   return { count, failures };
 }

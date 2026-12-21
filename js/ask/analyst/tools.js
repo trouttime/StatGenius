@@ -16,7 +16,7 @@ import { runIndex } from './builder.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
-  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?, side, metric: epa|success|explosive|conversion|turnovers|sacks|ypp|passrate|firstdown|points, filters: "third,leading,deep" from first..fourth,early,q1..q4,firsthalf,secondhalf,leading,trailing,close,blowout,redzone,goalline,short,long,shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad; split?: "leading,trailing"; by?: "game"; scope?: "live" }',
+  custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?, side, metric: epa|success|explosive|conversion|turnovers|sacks|ypp|passrate|firstdown|points, filters: "third,leading,deep" from first..fourth,early,q1..q4,firsthalf,secondhalf,leading,trailing,close,blowout,redzone,goalline,short,long,shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad,home,away,twomin,nohuddle,cold,wind,dome,primetime,division,afterwin,afterloss; last?: N games; other?: team; split?: "leading,trailing"; by?: "game"; scope?: "live" }',
   custom_index: 'Invent a combined stat: 2-4 measures, each with its own conditions, averaged into one 0-100 score for all teams. args: { name?, side, team?, parts: "success@third+trailing,explosive@q4,turnovers" (metric@filters, same words as custom_stat) }',
   custom_player_stat: 'Build a new player stat: one player, or all backs/QBs/receivers, under stacked conditions. args: { player?, role: rusher|passer|receiver, metric: epa|success|explosive|ypp|points|firstdown|turnovers, filters: "third,trailing" (same words as custom_stat), team? }',
 };
@@ -27,7 +27,7 @@ const ALL = {
 };
 // The Worker reads at most 8 tools, so the model is offered these; the rest are reached by the rules in route.js.
 // Everything the model may pick from, each description cut short so the Worker's prompt stays small.
-const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, d.includes('filters:') || d.includes('parts:') ? 385 : 115)}`; };
+const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, d.includes('filters:') || d.includes('parts:') ? 600 : 115)}`; };
 export const TOOLS = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, brief(v)]));
 
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);

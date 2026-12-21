@@ -1,7 +1,7 @@
 // Player version of the stat builder: one player (or every player at a position) on one measure under stacked conditions,
 // e.g. "Gibbs success rate on 3rd down when trailing" or "which backs have the best EPA on runs to the left". Real plays only.
 import { teamName } from '../describe.js';
-import { FILTERS, filterKeys, testsFor } from './builder.js';
+import { FILTERS, filterKeys, testsFor, restrict } from './builder.js';
 
 const ROLES = {
   rusher: { who: 'backs', get: (p) => p.rusher, pick: (p) => p.playType === 'run', unit: 'carries', pos: (x) => x !== 'QB' },
@@ -25,7 +25,8 @@ const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 
 export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
 
-export function runPlayerBuilder(args, { plays, teams, meta, followed, teamCode }) {
+export function runPlayerBuilder(args, { plays: all, teams, meta, followed, teamCode }) {
+  const plays = restrict(all, args);
   const role = ROLES[args.role] ? args.role : 'rusher'; const R = ROLES[role];
   const metricKey = VALS[args.metric] ? args.metric : MAP[args.metric] || 'epa'; const V = VALS[metricKey];
   const keys = filterKeys(args.filters);

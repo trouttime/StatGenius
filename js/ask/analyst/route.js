@@ -55,7 +55,7 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName }
   if (ixp && !hasPlayer) return [{ name: 'custom_index', args: { ...ixp, team: you0 ? team : undefined } }];
   // A new stat built from the question itself: one measure under stacked conditions.
   const built = parseBuild(lc);
-  if (built && !/\b(odds|record|salary|contract)\b/.test(lc)) return [{ name: 'custom_stat', args: { ...built, team: built.scope === 'live' ? undefined : (you0 ? team : undefined), league: !you0 } }];
+  if (built && !/\b(odds|record|salary|contract)\b/.test(lc)) return [{ name: 'custom_stat', args: { ...built, team: built.scope === 'live' ? undefined : (you0 ? team : undefined), other: you0 && opp ? opp : undefined, league: !you0 } }];
   // Advanced, combined stats.
   const you = OURS.test(lc) || named.length > 0;
   const ourTeam = you ? team : undefined;

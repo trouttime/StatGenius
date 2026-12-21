@@ -20,13 +20,17 @@ export const FILTERS = {
   shotgun: ['from shotgun', (p) => p.shotgun === true], undercenter: ['under center', (p) => p.shotgun === false],
   left: ['to the left', (p) => dirOf(p) === 'left'], middle: ['up the middle', (p) => dirOf(p) === 'middle'], right: ['to the right', (p) => dirOf(p) === 'right'],
   deep: ['on deep passes', (p) => p.playType === 'pass' && p.passLength === 'deep'], shortpass: ['on short passes', (p) => p.playType === 'pass' && p.passLength === 'short'],
+  home: ['at home', () => true], away: ['on the road', () => true], afterwin: ['after a win', () => true], afterloss: ['after a loss', () => true],
+  twomin: ['in two-minute situations', (p) => (p.quarter === 2 || p.quarter === 4) && p.clockSec != null && p.clockSec <= 120], nohuddle: ['in no-huddle', (p) => p.noHuddle === true],
+  cold: ['in the cold (40°F or below)', (p) => p.tempF != null && p.tempF <= 40], wind: ['in the wind (15+ mph)', (p) => p.windMph != null && p.windMph >= 15], dome: ['in domes', (p) => p.roof === 'dome' || p.roof === 'closed'], outdoors: ['outdoors', (p) => p.roof === 'outdoors'],
+  primetime: ['in prime time', (p) => p.primetime === true], division: ['in division games', (p) => p.division === true],
   vsgood: ['against strong opponents (top 10 unit)', () => true], vsbad: ['against weak opponents (bottom 10 unit)', () => true],
   run: ['on runs', (p) => p.playType === 'run'], pass: ['on passes', (p) => p.playType === 'pass' || p.playType === 'sack' || p.playType === 'scramble'],
 };
 const SYN = { '1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', 'first down': 'first', 'second down': 'second', 'third down': 'third', 'fourth down': 'fourth', 'early downs': 'early', 'red zone': 'redzone', redzone: 'redzone',
   'goal line': 'goalline', 'goal-line': 'goalline', 'fourth quarter': 'q4', '4th quarter': 'q4', '1st quarter': 'q1', 'first quarter': 'q1', '2nd quarter': 'q2', 'second quarter': 'q2', '3rd quarter': 'q3', 'third quarter': 'q3',
   'first half': 'firsthalf', 'second half': 'secondhalf', '1st half': 'firsthalf', '2nd half': 'secondhalf', 'one score': 'close', 'close game': 'close', 'close games': 'close', 'under center': 'undercenter', 'short yardage': 'short', 'third and long': 'long', 'long yardage': 'long',
-  'deep pass': 'deep', 'good defenses': 'vsgood', 'bad defenses': 'vsbad', 'deep passes': 'deep', 'short pass': 'shortpass', 'short passes': 'shortpass', 'to the left': 'left', 'to the right': 'right', 'up the middle': 'middle', behind: 'trailing', ahead: 'leading', up: 'leading', down: 'trailing' };
+  'deep pass': 'deep', 'good defenses': 'vsgood', 'on the road': 'away', 'at home': 'home', 'two minute': 'twomin', 'two-minute': 'twomin', 'no huddle': 'nohuddle', 'no-huddle': 'nohuddle', 'in the cold': 'cold', 'in the wind': 'wind', 'prime time': 'primetime', 'division games': 'division', 'bad defenses': 'vsbad', 'deep passes': 'deep', 'short pass': 'shortpass', 'short passes': 'shortpass', 'to the left': 'left', 'to the right': 'right', 'up the middle': 'middle', behind: 'trailing', ahead: 'leading', up: 'leading', down: 'trailing' };
 export const filterKeys = (x) => [...new Set((Array.isArray(x) ? x : String(x || '').toLowerCase().split(/[,;|]+|\s+and\s+/)).map((s) => String(s).trim().toLowerCase()).map((s) => (FILTERS[s] ? s : SYN[s] || s)).filter((k) => FILTERS[k]))].slice(0, 5);
 
 // Measures: the shared ones plus a few more that only make sense once stacked.
@@ -57,10 +61,20 @@ export function testsFor(keys, plays, teams, side) {
   const needs = keys.some((k) => k === 'vsgood' || k === 'vsbad');
   const rk = needs ? opponentRank(plays, teams, side) : null;
   return keys.map((k) => {
+    if (k === 'home' || k === 'away') return (p) => (side === 'offense' ? p.isHome : !p.isHome) === (k === 'home');
+    if (k === 'afterwin' || k === 'afterloss') return (p) => p.prevResult?.[side === 'offense' ? p.offense : p.defense] === (k === 'afterwin' ? 'W' : 'L');
     if (k === 'vsgood') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 99) <= 10;
     if (k === 'vsbad') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 0) >= teams.length - 9;
     return FILTERS[k][1];
   });
+}
+// Only the games in range: the last N weeks of the data, or since a week number.
+export function restrict(plays, args) {
+  const last = Number(args.last) || 0; const since = Number(args.since) || 0;
+  if (!last && !since) return plays;
+  let max = 0; for (const p of plays) if (p.week > max) max = p.week;
+  const from = since || max - last + 1;
+  return plays.filter((p) => p.week >= from);
 }
 const labelOf = (keys) => keys.map((k) => FILTERS[k][0]).join(', ');
 
@@ -81,7 +95,8 @@ export function nameOf(team, side, metric, keys) {
   return `${team ? `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}` : ''}${base}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}`.replace(/\s+/g, ' ').trim();
 }
 
-export function runBuilder(args, { teamCode, plays, teams, followed, live }) {
+export function runBuilder(args, { teamCode, plays: all, teams, followed, live }) {
+  const plays = restrict(all, args);
   const metric = metricKey(args.metric); const m = BUILD_METRICS[metric];
   const side = args.side === 'defense' ? 'defense' : 'offense';
   const keys = filterKeys(args.filters);
@@ -98,7 +113,8 @@ export function runBuilder(args, { teamCode, plays, teams, followed, live }) {
   const goodHigh = m.neutral ? true : metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip;
   rows.sort((a, b) => (goodHigh ? b.value - a.value : a.value - b.value)); rows.forEach((r, i) => { r.rank = i + 1; });
   const lgAvg = rows.length ? rows.reduce((a, r) => a + r.value, 0) / rows.length : null;
-  const notes = [`Built from this season’s regular-season plays: ${title}. ${m.neutral ? 'Ranked from highest to lowest.' : 'Rank 1 is best.'} A team needs at least ${MIN_RANK} plays in the situation to be ranked.`, ...(m.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
+  const span = args.last ? ` (last ${args.last} games)` : args.since ? ` (since week ${args.since})` : '';
+  const notes = [`Built from this season’s regular-season plays${span}: ${title}. ${m.neutral ? 'Ranked from highest to lowest.' : 'Rank 1 is best.'} A team needs at least ${MIN_RANK} plays in the situation to be ranked.`, ...(m.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
 
   if (isLive) {
     const lp = (live?.plays || []).filter((p) => (side === 'offense' ? p.offense : p.defense) === team && m.pick(p) && tests.every((f) => f(p)));
@@ -132,7 +148,8 @@ export function runBuilder(args, { teamCode, plays, teams, followed, live }) {
   const weeks = [...new Set(own.map((p) => p.week))].sort((a, b) => a - b); const from = weeks[Math.max(0, weeks.length - 3)];
   const rc = own.filter((p) => p.week >= from); const rv = rc.length >= MIN_TEAM && weeks.length >= 4 ? rc.reduce((a, p) => a + m.val(p), 0) / rc.length : null;
   const near = me ? rows.slice(Math.max(0, me.rank - 3), me.rank + 2) : rows.slice(0, 5);
-  const delta = lgAvg == null ? '' : ` The league average is ${fmt(m, lgAvg)}.`;
+  const oc = teamCode(args.other); const oth = oc && oc !== team ? rows.find((r) => r.team === oc) : null;
+  const delta = `${lgAvg == null ? '' : ` The league average is ${fmt(m, lgAvg)}.`}${oth ? ` ${teamName(oc)}: ${fmt(m, oth.value)} over ${oth.n} plays (${ord(oth.rank)}).` : oc ? ` ${teamName(oc)} don’t have enough plays there.` : ''}`;
   return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${side === 'defense' && !m.flip && !m.neutral ? ' allowed' : ''}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}: ${fmt(m, v)} over ${own.length} plays${me ? `, ${ord(me.rank)} of ${rows.length}${m.neutral ? ' highest' : ''}` : ''}.`,
     line: `${delta.trim()}${rv != null ? ` Over their last 3 games: ${fmt(m, rv)} (${rc.length} plays).` : ''}`.trim(),
     table: { head: ['#', 'Team', m.label, 'Plays'], rows: near.map((r) => [r.rank, teamName(r.team), fmt(m, r.value), r.n]) },
@@ -203,6 +220,9 @@ const FILTER_WORDS = [
   ['shotgun', /\bshotgun\b/], ['undercenter', /\bunder center\b/],
   ['left', /\b(to|off|toward) the left\b|\bleft (side|gap|end|tackle|guard)\b/], ['middle', /\bup the middle\b|\bbetween the tackles\b/], ['right', /\b(to|off|toward) the right\b|\bright (side|gap|end|tackle|guard)\b/],
   ['run', /\b(we|they) (run|rush)\b|\bruns? (to|up|off|from|on|when|in)\b|\brushes\b|\bcarries\b|\brushing\b/], ['pass', /\b(we|they) (pass|throw)\b|\bpass(es|ing)? (to|on|when|in|from)\b|\bthrows? (to|on|when|in)\b/],
+  ['home', /\bat home\b|\bhome games?\b/], ['away', /\bon the road\b|\baway games?\b|\bon the road\b|\bwhen (we|they) travel\b/], ['twomin', /\btwo.?minute\b|\b2.?minute\b|\bend of (the )?(half|game)\b|\bhurry.?up\b/], ['nohuddle', /\bno.?huddle\b/],
+  ['cold', /\b(in )?(the )?cold\b|\bfreezing\b/], ['wind', /\bin the wind\b|\bwindy\b/], ['dome', /\bin (a )?domes?\b|\bindoors?\b/], ['outdoors', /\boutdoors?\b|\bin the open\b/], ['primetime', /\bprime.?time\b|\bsunday night\b|\bmonday night\b|\bthursday night\b|\bnight games?\b/], ['division', /\bdivision(al)? (games?|opponents?|rivals?)\b|\bin the division\b/],
+  ['afterwin', /\bafter (a )?(win|winning)\b|\bcoming off (a )?win\b/], ['afterloss', /\bafter (a )?(loss|losing)\b|\bcoming off (a )?loss\b/],
   ['vsgood', /\bagainst (good|top|elite|strong|tough|great|better)( (10|ten))? (defenses?|offenses?|teams?|units?|opponents?)\b|\bvs\.? (good|top|elite|strong) (defenses?|offenses?|teams?)\b/], ['vsbad', /\bagainst (bad|weak|poor|worst|soft|terrible|bottom|worse)( (10|ten))? (defenses?|offenses?|teams?|units?|opponents?)\b|\bvs\.? (bad|weak|poor) (defenses?|offenses?|teams?)\b/],
   ['deep', /\bdeep (passes|pass|balls?|shots?|throws?)\b|\bdeep\b/], ['shortpass', /\bshort (passes|pass|throws?)\b/],
 ];
@@ -211,20 +231,22 @@ const METRIC_WORDS = [
   ['points', /\btouchdown rate\b|\btd rate\b|\bscoring rate\b/], ['ypp', /\byards per (play|attempt|try)\b|\bypp\b/], ['passrate', /\bpass rate\b|\bhow often (do )?(we|they) (pass|throw)\b|\brun rate\b|\bpass(ing)? percentage\b/], ['firstdown', /\bfirst.?down rate\b/],
   ['rush', /\bepa (per|on|for) (rush|run|carry)\b|\brushing epa\b|\brun(ning)? epa\b/], ['pass', /\bepa (per|on|for) (pass|dropback|throw)\b|\bpassing epa\b/], ['epa', /\bepa\b|\bexpected points\b|\befficien\w+\b/],
 ];
+const NUMS = { two: 2, three: 3, four: 4, five: 5, six: 6, few: 3, couple: 2 };
+const lastN = (lc) => { const m = lc.match(/\b(?:last|past|previous|recent) (\d{1,2}|two|three|four|five|six|few|couple(?: of)?) (?:games?|weeks?)\b/); if (!m) return undefined; const k = m[1].replace(/ of$/, ''); return Number(k) || NUMS[k]; };
 export function parseBuild(lc) {
   const metric = (METRIC_WORDS.find(([, re]) => re.test(lc)) || [])[0];
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !(metric === 'passrate' && (k === 'run' || k === 'pass'))).map(([k]) => k);
   if (filters.includes('deep') || filters.includes('shortpass')) { const i = filters.indexOf('pass'); if (i >= 0) filters.splice(i, 1); }
   if (!metric || !filters.length) return null;
   const novel = filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k));
-  if (filters.length < 2 && !novel) return null;
+  if (filters.length < 2 && !novel && !lastN(lc) && !/\bsince week \d/.test(lc)) return null;
   if (new Set(filters).size < filters.length) return null; // one common situation is already a team ranking
   const FAM = [['leading', 'trailing', 'tied', 'close', 'blowout'], ['firsthalf', 'secondhalf', 'q1', 'q2', 'q3', 'q4'], ['first', 'second', 'third', 'fourth', 'early'], ['shotgun', 'undercenter'], ['left', 'middle', 'right'], ['deep', 'shortpass'], ['run', 'pass'], ['vsgood', 'vsbad']];
   const versus = /\b(or|vs\.?|versus|compared (to|with)|than|against|better|worse|difference)\b/.test(lc.replace(/\bagainst (good|top|elite|strong|tough|great|better|bad|weak|poor|worst|soft|terrible|bottom|worse)\b/g, ''));
   const fam = versus ? FAM.find((f) => f.filter((k) => filters.includes(k)).length === 2) : null;
   const split = fam ? fam.filter((k) => filters.includes(k)).join(',') : null;
   const shared = split ? filters.filter((k) => !split.split(',').includes(k)) : filters;
-  return { metric, filters: shared.join(','), split, side: /\b(defense|defence|allow\w*|against us|opponents?|opposing|they give up|gives? up)\b/.test(lc) ? 'defense' : 'offense', scope: /\b(today|right now|this game|tonight|so far|currently|live)\b/.test(lc) ? 'live' : 'season', by: /\b(week by week|game by game|each week|every week|by week|by game|over the season|over time|has .* (changed|improved|gotten)|(getting|got|gotten) (better|worse)|trend(ing)?|lately|recently)\b/.test(lc) ? 'game' : undefined };
+  return { metric, filters: shared.join(','), split, side: /\b(defense|defence|allow\w*|against us|opponents?|opposing|they give up|gives? up)\b/.test(lc) ? 'defense' : 'offense', scope: /\b(today|right now|this game|tonight|so far|currently|live)\b/.test(lc) ? 'live' : 'season', last: lastN(lc), since: (lc.match(/\bsince week (\d{1,2})\b/) || [])[1], by: /\b(week by week|game by game|each week|every week|by week|by game|over the season|over time|has .* (changed|improved|gotten)|(getting|got|gotten) (better|worse)|trend(ing)?|lately|recently)\b/.test(lc) ? 'game' : undefined };
 }
 
 // "Combine third-down success and fourth-quarter explosive plays into one rating": each part gets its own measure and conditions.
