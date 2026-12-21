@@ -175,6 +175,7 @@ export async function runAnalyst() {
   t('parse: success rate on third down when leading', parseBuild('what is our success rate on third down when leading')?.filters, 'third,leading');
   t('parse: deep passes to the left', parseBuild('epa on deep passes when trailing')?.filters, 'trailing,deep');
   t('parse: one common situation is left to team_rank', parseBuild('best epa in the red zone'), null);
+  t('parse: run to the left from shotgun keeps the run filter', parseBuild('what is our epa when we run to the left from shotgun')?.filters, 'shotgun,left,run');
   t('route: custom stat from a stacked question', r('what is our success rate on third down when trailing')?.[0].name, 'custom_stat');
   t('route: custom stat live', r('how are our deep passes doing today epa')?.[0].args.scope, 'live');
   return { count, failures };

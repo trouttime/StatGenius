@@ -117,6 +117,7 @@ const FILTER_WORDS = [
   ['short', /\bshort.yardage\b|\bthird and short\b|\b(2|two) (yards )?or (less|fewer)\b/], ['long', /\blong.yardage\b|\b(third|3rd|2nd|second) and long\b|\b(8|eight) (yards )?or more\b/],
   ['shotgun', /\bshotgun\b/], ['undercenter', /\bunder center\b/],
   ['left', /\b(to|off|toward) the left\b|\bleft (side|gap|end|tackle|guard)\b/], ['middle', /\bup the middle\b|\bbetween the tackles\b/], ['right', /\b(to|off|toward) the right\b|\bright (side|gap|end|tackle|guard)\b/],
+  ['run', /\b(we|they) (run|rush)\b|\bruns? (to|up|off|from|on|when|in)\b|\brushes\b|\bcarries\b|\brushing\b/], ['pass', /\b(we|they) (pass|throw)\b|\bpass(es|ing)? (to|on|when|in|from)\b|\bthrows? (to|on|when|in)\b/],
   ['deep', /\bdeep (passes|pass|balls?|shots?|throws?)\b|\bdeep\b/], ['shortpass', /\bshort (passes|pass|throws?)\b/],
 ];
 const METRIC_WORDS = [
@@ -125,8 +126,9 @@ const METRIC_WORDS = [
   ['rush', /\bepa (per|on|for) (rush|run|carry)\b|\brushing epa\b|\brun(ning)? epa\b/], ['pass', /\bepa (per|on|for) (pass|dropback|throw)\b|\bpassing epa\b/], ['epa', /\bepa\b|\bexpected points\b|\befficien\w+\b/],
 ];
 export function parseBuild(lc) {
-  const filters = FILTER_WORDS.filter(([, re]) => re.test(lc)).map(([k]) => k);
   const metric = (METRIC_WORDS.find(([, re]) => re.test(lc)) || [])[0];
+  const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !(metric === 'passrate' && (k === 'run' || k === 'pass'))).map(([k]) => k);
+  if (filters.includes('deep') || filters.includes('shortpass')) { const i = filters.indexOf('pass'); if (i >= 0) filters.splice(i, 1); }
   if (!metric || !filters.length) return null;
   const novel = filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k));
   if (filters.length < 2 && !novel) return null; // one common situation is already a team ranking
