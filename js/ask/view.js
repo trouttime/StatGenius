@@ -74,6 +74,15 @@ function answerCard(id, question, result, handlers) {
   }
   body.push(interpretation(query, handlers.change), scopeRow(query, handlers.change), el('p', 'headline', answer.headline), clarifyBox(answer.clarify, handlers.change));
   if (answer.line) body.push(el('p', 'statline', answer.line));
+  // Other parts of a compound question, each answered by the same engine.
+  for (const x of answer.also || []) body.push(el('p', 'headline', x.headline), x.line ? el('p', 'statline', x.line) : null);
+  // A plain-sentence version, written by the remote model from the computed facts only; it appears if every number checks out.
+  if (answer.narrate) {
+    const plain = el('p', 'muted plain');
+    plain.hidden = true;
+    body.push(plain);
+    Promise.resolve(answer.narrate()).then((t) => { if (t) { plain.textContent = t; plain.hidden = false; } }).catch(() => {});
+  }
   if (answer.context) body.push(el('p', 'muted', answer.context));
   if (answer.table) {
     body.push(answer.table.head ? table(answer.table.head, answer.table.rows)

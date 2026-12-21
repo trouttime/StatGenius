@@ -35,3 +35,15 @@ export function examples(base = './js/ask/examples.txt') {
   loaded ||= fetch(base).then((r) => (r.ok ? r.text() : '')).then((t) => makeRetriever(t.split('\n').filter(Boolean))).catch(() => makeRetriever([]));
   return loaded;
 }
+
+// Fan-speak pairs ("how good was gibbs last night => Jahmyr Gibbs yards per carry in the last game").
+// Matched on the messy side, sent whole, so the rewriter sees how slang maps to plain wording.
+let pairs = null;
+export function idioms(base = './js/ask/idioms.txt') {
+  pairs ||= fetch(base).then((r) => (r.ok ? r.text() : '')).then((t) => {
+    const lines = t.split('\n').filter((l) => l.includes(' => '));
+    const r = makeRetriever(lines.map((l) => l.split(' => ')[0]));
+    return { size: lines.length, similar: (q, k = 6) => r.similar(q, k).map((m) => lines.find((l) => l.startsWith(m + ' => '))).filter(Boolean) };
+  }).catch(() => ({ size: 0, similar: () => [] }));
+  return pairs;
+}
