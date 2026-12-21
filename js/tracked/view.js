@@ -5,6 +5,13 @@ import { teamByKey } from '../ask/livegame.js';
 
 // What to show, in order. `args.team` is filled with your followed team.
 const CARDS = [
+  { title: 'Real team rating (opponent and injury adjusted)', tool: 'power_rating', args: {} },
+  { title: 'Pass rate over expected', tool: 'proe', args: {} },
+  { title: 'Havoc rate', tool: 'havoc', args: {} },
+  { title: 'Quarterback index', tool: 'qb_index', args: {} },
+  { title: 'Receiving opportunity', tool: 'receiver_profile', args: {} },
+  { title: 'Rushing index', tool: 'rb_profile', args: {} },
+  { title: 'Matchup edge (this week\'s opponent)', tool: 'matchup', args: {} },
   { title: 'Injury impact', tool: 'injury_impact', args: {} },
   { title: 'Last game: what drove it', tool: 'why_analysis', args: { games: 1 } },
   { title: 'Where we run', tool: 'tracked_splits', args: { side: 'offense', dim: 'run' } },

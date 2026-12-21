@@ -40,6 +40,15 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
   const named = teamsIn(lc);
   const team = OURS.test(lc) ? followed : named.length === 1 ? named[0] : mine;
   const opp = named.find((c) => c !== team) || null;
+  // Advanced, combined stats.
+  const you = OURS.test(lc) || named.length > 0;
+  if (/\b(power rank\w*|power rating|true (team )?(rating|strength)|real (team )?(rating|strength)|opponent.adjusted|strength of schedule|\bsos\b|adjusted for (injur\w*|schedule|opponents?)|best team in the (league|nfl)|who.s the best team|how strong are we really)\b/.test(lc)) return [{ name: 'power_rating', args: { team: you ? team : undefined, n: 10 } }];
+  if (/\b(match ?ups?|matches up|exploit|game ?plan|where can we (win|beat|attack|score)|attack the|how do we (stack up|match up|fare) (with|against|vs))\b/.test(lc) && (OURS.test(lc) || named.length)) return [{ name: 'matchup', args: { team: OURS.test(lc) || named.length > 1 ? (OURS.test(lc) ? followed : named[0]) : followed, opp: named.find((c) => c !== (OURS.test(lc) ? followed : named[0])) || undefined } }];
+  if (team && /\b(pass(ing)? rate over expected|proe|pass.?happy|pass.?heavy|run.?heavy|run[- ]pass (balance|split|ratio|mix)|pass (more|less)|run (more|less)|too (much|many) (passing|passes|runs|running)|balanced)\b/.test(lc)) return [{ name: 'proe', args: { team } }];
+  if (/\b(havoc|disrupt\w*|wreck\w*|tackles? for (a )?loss|tfls?)\b/.test(lc)) return [{ name: 'havoc', args: { team: you ? team : undefined } }];
+  if (/\b(wopr|target share|air.?yards?|racr|receiving opportunity|target (hog|leader)s?|who gets the targets)\b/.test(lc)) return [{ name: 'receiver_profile', args: { team: you ? team : undefined, n: 8 } }];
+  if (/\b(stuff(ed)? rate|explosive (runs?|rate)|efficient (back|runner|rb)s?|best (running backs?|backs|rbs)|rushing index|rb (index|rankings?|efficiency)|most efficient (back|rb|runner))\b/.test(lc)) return [{ name: 'rb_profile', args: { team: you ? team : undefined, n: 8 } }];
+  if (/\b(qb (index|rankings?|ratings?)|quarterback (index|rankings?)|(best|top|worst) (quarterbacks?|qbs?)|rank\w* (the )?(quarterbacks?|qbs?)|how good is (our|the) (quarterback|qb))\b/.test(lc)) return [{ name: 'qb_index', args: { team: /\b(our|we|us)\b/.test(lc) || /\bhow good is the (quarterback|qb)\b/.test(lc) || named.length ? team : undefined, n: 10 } }];
   const live = /\b(right now|today|so far|this game|tonight|in.?game|currently|at the moment|this half)\b/.test(lc);
   const recent = /\b(lately|recent\w*|last (few|couple|\d+) games|last three|last 3|changed)\b/.test(lc);
   const sideOf = /\b(defen[sc]e|stop|secondary|pass rush|coverage|allow\w*|contain)\b/.test(lc) ? 'defense' : /\b(offen[sc]e|score|scoring|run game|rushing|passing|running|passes|moving the ball)\b/.test(lc) ? 'offense' : undefined;
@@ -65,7 +74,7 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
     if (/\b(three.and.outs?|3.and.outs?|drive efficiency|stall\w*|sustain\w* drives?|drives? (look|going))\b/.test(lc)) return sit('drives');
   }
   if (team && /\b(carries|touches|targets?|snaps?|workload|usage|work)\b/.test(lc) && /\b(lately|recent\w*|trending|more|less|fewer|getting|share|changed|rising|falling)\b/.test(lc)) return [{ name: 'usage_shift', args: { team, games: 3 } }];
-  if (team && /\b(tendenc\w+|pass(ing)? rate|run(ning)? rate|how (often|much) do (we|they) (pass|throw|run|go for it)|play.?calling|run[- ]heavy|pass[- ]heavy|shotgun)\b/.test(lc) && !hasPlayer) return [{ name: 'tendencies', args: { team } }];
+  if (team && /\b(tendenc\w+|pass(ing)? rate|run(ning)? rate|how (often|much) do (we|they) (pass|throw|run|go for it)|play.?calling|shotgun)\b/.test(lc) && !hasPlayer) return [{ name: 'tendencies', args: { team } }];
   if (/\b(strengths?|weakness(es)?|(what|where) (are|is) (we|our|they|the \w+) (good|bad|strong|weak)\w* (at|in)?|biggest (problem|issue|hole|weakness))\b/.test(lc) && team) return [{ name: 'team_profile', args: { team } }];
   if (named.length >= 2 && /\b(compare|better|stronger|versus|vs|stack up|who wins|who.s (better|stronger))\b/.test(lc) && !/\b(odds|spread|bet|win chance|chance to win|will win|all.time|history|ever|since|head.to.head|h2h|record|streak|yards?|touchdowns?|tds?|sacks?|points?|score|wins?|losses|interceptions?|attempts?|carries|completions?)\b/.test(lc)) return [{ name: 'team_compare', args: { team: named[0], other: named[1], side: /\bdefen[sc]e\b/.test(lc) ? 'defense' : /\boffen[sc]e\b/.test(lc) ? 'offense' : undefined } }];
   if (team && /\b(getting (better|worse)|trending|improv\w+|declin\w+|slump\w*|on a (roll|streak)|hot|cold|regress\w*|trajectory|been playing)\b/.test(lc) && /\b(offen[sc]e|defen[sc]e|team|we|us|our|they|lately|recently|late|now)\b/.test(lc)) return [{ name: 'team_trend', args: { team } }];

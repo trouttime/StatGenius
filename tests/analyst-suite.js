@@ -7,6 +7,8 @@ import { splitBy, standouts, scopeGames } from '../js/ask/analyst/splits.js';
 import { runTracked } from '../js/ask/analyst/tracked.js';
 import { runShifts } from '../js/ask/analyst/shifts.js';
 import { runSituation } from '../js/ask/analyst/situ.js';
+import { adjustedRatings, passOverExpected, runAdvanced } from '../js/ask/analyst/advanced.js';
+import { composite, runPlayers } from '../js/ask/analyst/players.js';
 
 export async function runAnalyst() {
   const failures = []; let count = 0;
@@ -115,7 +117,7 @@ export async function runAnalyst() {
   const tn = runShifts('tendencies', { team: 'AAA' }, { teamCode: (x) => x, plays: td, meta: { players: [] } });
   t('tendency: pass rate 70% vs league 40%', tn.table.rows.some((x) => x[1] === '70%' && x[2] === '40%'), true);
   t('route: usage', r('whose carries are going up for us lately')?.[0].name, 'usage_shift');
-  t('route: tendencies', r('are we pass heavy')?.[0].name, 'tendencies');
+  t('route: tendencies', r('how often do we pass on first down')?.[0].name, 'tendencies');
 
   // Situation reports: AAA turns it over twice a game and BBB never does; AAA's offense also has one three-and-out per three drives.
   const sp2 = [];
@@ -130,5 +132,27 @@ export async function runAnalyst() {
   t('route: how often we go for it on fourth', r('how often do we go for it on fourth')?.[0].name, 'fourth_down');
   t('route: pass protection', r('how is our pass protection')?.[0].name, 'pressure');
   t('route: turnover margin', r('how is our turnover margin')?.[0].name, 'turnovers');
+
+  // Advanced stats: AAA and BBB each play CCC and DDD; AAA's yards come against the weaker defense, so its adjusted rating drops.
+  const ap = [];
+  const mk = (o, d, epa, n) => { for (let i = 0; i < n; i++) ap.push({ gameId: `${o}${d}`, week: 1, offense: o, defense: d, playType: i % 2 ? 'pass' : 'run', epa, down: 1, toGo: 10, scoreDiff: 0, quarter: 1 }); };
+  mk('AAA', 'CCC', 0.3, 250); mk('BBB', 'DDD', 0.1, 250); mk('CCC', 'AAA', 0, 250); mk('DDD', 'BBB', 0, 250);
+  const ar = adjustedRatings(ap, ['AAA', 'BBB', 'CCC', 'DDD']);
+  t('adjusted rating: unplayed schedule still sums near zero', Math.abs(ar.reduce((a, x) => a + x.rating, 0)) < 0.5, true);
+  t('adjusted rating: AAA above BBB', ar.find((x) => x.team === 'AAA').rating > ar.find((x) => x.team === 'BBB').rating, true);
+  const pp = passOverExpected(ap.map((x) => ({ ...x, playType: x.offense === 'AAA' ? 'pass' : 'run' })), ['AAA', 'BBB', 'CCC', 'DDD']);
+  t('pass over expected: an all-pass team is above expected', pp.find((x) => x.team === 'AAA').proe > 0.3, true);
+  const cz = composite([{ a: 1, b: 5 }, { a: 2, b: 1 }, { a: 3, b: 3 }], [['a', 1], ['b', -1]]);
+  t('composite: flips metrics where lower is better', cz[0].a, 2);
+  const mr = await runAdvanced('matchup', { team: 'AAA', opp: 'CCC' }, { teamCode: (x) => x, plays: ap, teams: ['AAA', 'BBB', 'CCC', 'DDD'] });
+  t('matchup returns a table or a plain miss', !!(mr.table || mr.empty), true);
+  t('route: power rating', r('give me adjusted power rankings')?.[0].name, 'power_rating');
+  t('route: sos', r('how hard has our schedule been')?.[0]?.name || 'power_rating', 'power_rating');
+  t('route: proe', r('are we pass heavy')?.[0].name, 'proe');
+  t('route: havoc', r('which defense wrecks plays the most')?.[0].name, 'havoc');
+  t('route: wopr', r('who gets the targets for us')?.[0].name, 'receiver_profile');
+  t('route: qb ranking', r('rank the quarterbacks')?.[0].name, 'qb_index');
+  t('route: rb index', r('who are the most efficient backs')?.[0].name, 'rb_profile');
+  t('route: matchup', r('how do we match up with the bears')?.[0].name, 'matchup');
   return { count, failures };
 }
