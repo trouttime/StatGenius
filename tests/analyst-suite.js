@@ -69,6 +69,8 @@ export async function runAnalyst() {
   t('a plain stat question is left alone', r('how many sacks do the lions have'), null);
   t('all-time history is left to the parser', r('lions vs packers all time'), null);
   t('compare keeps the side asked', r('lions or bears better defense')?.[0].args.side, 'defense');
+  t('a named stat is left to the parser', r('chargers vs 49ers rushing yards'), null);
+  t('college teams are not analysed', r('how good is purdues defense', { subjectTeam: 'c2509' }), null);
   t('teams found in order', teamsIn('lions or bears'), ['DET', 'CHI']);
 
   // Tracked splits: AAA runs left for 2 yards (EPA -0.2) and right for 6 (EPA +0.3); the other teams run everywhere at EPA 0.
