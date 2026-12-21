@@ -84,7 +84,7 @@ export function trackedCard(codes, runQuery) {
     runQuery(t.query).then(({ answer }) => {
       const node = rows.get(t.id);
       if (!node.isConnected && !document.contains(node)) return;
-      const text = [answer.headline || 'Nothing to show yet.', t.query.analyst && answer.line && !answer.empty ? answer.line : ''].filter(Boolean).join(' ');
+      const text = [answer.headline || 'Nothing to show yet.', t.query.name === 'standouts' && answer.line && !answer.empty ? answer.line : ''].filter(Boolean).join(' ');
       if (last.has(t.id) && last.get(t.id) !== text) node.classList.add('pulse');
       last.set(t.id, text);
       node.textContent = text;

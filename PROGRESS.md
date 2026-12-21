@@ -293,3 +293,8 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
   - Each game sits in both teams' shards: always take plays from the offense's own shard only.
 - Worker v3 deployed (tools in the prompt, object replies stringified). Cloudflare is edited by hand through the dashboard (see HANDOFF.md).
 - Tests: 'Injury impact' group now 33 checks (hand-computed values, rankings, routing).
+
+## Session: tracked stats (Dec 21, evening)
+- `splits.js` / `tracked.js`: stats split by run direction, pass direction/depth, down, formation, quarter, score, against the league or the team's own earlier games. Tools: `tracked_splits`, `standouts`, `why_analysis` (last game, last N games, a named opponent). Rules in `route.js` send "which way are we running", "what stands out", "why did we lose to X", "why can't we stop them on third down" to them.
+- Live page: `PRESETS` in `js/live/tracked.js` (run direction, pass direction, stand-outs for offense and defense) can be added with one tap; any Ask answer from these tools has "Add to live game page". They recompute from the plays so far (`ask.analyze` in engine.js runs a tool directly).
+- Process lesson: always work on branch `analyst` and push with `git push origin analyst:main`; never commit on `merge-tmp`.

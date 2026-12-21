@@ -7,7 +7,7 @@ const ord = (n) => `${n}${[, 'st', 'nd', 'rd'][n] || 'th'}`;
 // Each dimension: which plays it applies to, the bucket a play falls in, and how to say a bucket in plain words.
 export const DIMS = {
   run: { label: 'run direction', min: 20, pick: (p) => p.playType === 'run' && p.runLocation, key: (p) => p.runLocation, say: (k, off) => (off ? `running ${k === 'middle' ? 'up the middle' : `to the ${k}`}` : `runs ${k === 'middle' ? 'up the middle' : `to the ${k}`}`), per: 'carry' },
-  pass: { label: 'pass direction', min: 20, pick: (p) => p.playType === 'pass' && p.passLocation, key: (p) => p.passLocation, say: (k) => `passes to the ${k}`, per: 'pass' },
+  pass: { label: 'pass direction', min: 20, pick: (p) => p.playType === 'pass' && p.passLocation, key: (p) => p.passLocation, say: (k, off) => (off ? `throwing to the ${k}` : `passes to the ${k}`), per: 'pass' },
   depth: { label: 'pass depth', min: 20, pick: (p) => p.playType === 'pass' && p.passLength, key: (p) => p.passLength, say: (k) => `${k} passes`, per: 'pass' },
   down: { label: 'down', min: 30, pick: (p) => SCRIM.has(p.playType) && p.down >= 1 && p.down <= 4, key: (p) => String(p.down), say: (k) => `on ${ord(Number(k))} down`, per: 'play' },
   formation: { label: 'formation', min: 30, pick: (p) => (p.playType === 'run' || p.playType === 'pass') && p.shotgun != null, key: (p) => (p.shotgun ? 'shotgun' : 'under center'), say: (k) => `from ${k}`, per: 'play' },
