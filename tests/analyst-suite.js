@@ -189,6 +189,8 @@ export async function runAnalyst() {
   t('player builder: 21 of 30 is 70%, first of 2', /70\.0% over 30 carries, 1st of 2/.test(pr.headline), true);
   const pl = runPlayerBuilder({ role: 'rusher', metric: 'success', filters: 'third' }, { plays: pp2, teams: ['AAA', 'BBB'], meta: meta0, teamCode: (x) => x });
   t('player builder: league leader', /Runner One leads the league/.test(pl.headline), true);
+  const p2 = runPlayerBuilder({ player: 'Runner One', other: 'Runner Two', role: 'rusher', metric: 'success', filters: 'third,trailing' }, { plays: pp2, teams: ['AAA', 'BBB'], meta: meta0, teamCode: (x) => x });
+  t('player builder: two players side by side', /Runner One ahead|Runner One is ahead/.test(p2.line) && /Runner Two: 30\.0%/.test(p2.headline), true);
   t('route: named player stacked stat', route('Gibbs success rate on third down when trailing', { followed: 'DET', hasPlayer: true, playerName: 'Jahmyr Gibbs' })?.[0].name, 'custom_player_stat');
   t('route: every back stacked stat', r('which backs have the best epa to the left when trailing')?.[0].args.role, 'rusher');
   t('parse: trend words set by game', parseBuild('how has our success rate on third down when trailing changed over the season')?.by, 'game');

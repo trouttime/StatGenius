@@ -310,7 +310,7 @@ export function makeAsk(env) {
         return { query, answer, readAs: null };
       }
       if (!isCollege(env.followed())) {
-        const plan = analystRoute(question, { followed: env.followed(), subjectTeam: query.subject?.kind === 'team' && !query.guessedSubject ? query.subject.id : null, hasPlayer: query.subject?.kind === 'player', playerName: query.subject?.kind === 'player' ? query.subject.name : null });
+        const plan = analystRoute(question, { followed: env.followed(), subjectTeam: query.subject?.kind === 'team' && !query.guessedSubject ? query.subject.id : null, hasPlayer: query.subject?.kind === 'player', playerName: query.subject?.kind === 'player' ? query.subject.name : null, otherName: (query.compare?.subject || query.other)?.kind === 'player' ? (query.compare?.subject || query.other).name : null });
         if (plan) {
           const { meta, season } = await context(false);
           const answer = await runTool(plan[0].name, plan[0].args, { env, meta, season }).catch(() => null);

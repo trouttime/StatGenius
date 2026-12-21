@@ -55,6 +55,14 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
       const raw = [...acc.values()].find((e) => (byId.get(e.id)?.name || e.name || '').toLowerCase().split(' ').at(-1) === last);
       return none(raw ? `${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit}${cond ? ` ${cond.trim()}` : ''}, which is too few to rank.` : `I don’t see any ${R.unit} for that player${cond ? ` ${cond.trim()}` : ''}.`);
     }
+    const find = (n) => { const q = String(n || '').toLowerCase(); const l = q.split(' ').at(-1); return rows.find((r) => r.name.toLowerCase() === q) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === l); };
+    const two = args.other ? find(args.other) : null;
+    if (args.other && two && two.id !== me.id) {
+      const hi = V.lowGood ? me.value < two.value : me.value > two.value;
+      return { headline: `${me.name} ${stat}: ${fmt(V, me.value)} over ${me.n} ${R.unit} (${ord(me.rank)} of ${rows.length}); ${two.name}: ${fmt(V, two.value)} over ${two.n} (${ord(two.rank)}).`,
+        line: `${hi ? me.name : two.name} is ahead${V.unit === '%' ? ` by ${Math.abs(me.value - two.value).toFixed(1)} points` : ''}.`,
+        table: { head: ['Player', 'Team', V.label, R.unit, 'Rank'], rows: [me, two].map((r) => [r.name, r.team, fmt(V, r.value), r.n, ord(r.rank)]) }, notes, plays: [] };
+    }
     const near = rows.slice(Math.max(0, me.rank - 3), me.rank + 2);
     return { headline: `${me.name} ${stat}: ${fmt(V, me.value)} over ${me.n} ${R.unit}, ${ord(me.rank)} of ${rows.length} ${R.who}.`,
       line: `Best is ${rows[0].name} at ${fmt(V, rows[0].value)}${rows.at(-1).name === me.name ? '; he is last.' : `; lowest is ${rows.at(-1).name} at ${fmt(V, rows.at(-1).value)}.`}`,
