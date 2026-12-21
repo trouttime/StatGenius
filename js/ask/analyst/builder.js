@@ -47,6 +47,8 @@ export const metricKey = (m) => { const s = String(m || '').toLowerCase().trim()
 const fmt = (m, v) => (m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
+// A real answer that says the sample is too small: it should be shown, not fall through to a different reading.
+const thin = (headline) => ({ headline, notes: ['Too few plays fit to say anything reliable. Try fewer conditions or the whole season.'], plays: [] });
 const MIN_RANK = 12; const MIN_TEAM = 8;
 
 // Opponent-quality filters need to know how good each opponent's unit is: rank 1 = best, from EPA over the whole season.
@@ -119,7 +121,7 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
   if (isLive) {
     const lp = (live?.plays || []).filter((p) => (side === 'offense' ? p.offense : p.defense) === team && m.pick(p) && tests.every((f) => f(p)));
     if (!live || !live.plays?.length) return none('There’s no live game for that team right now.');
-    if (lp.length < 3) return none(`Only ${lp.length} play${lp.length === 1 ? '' : 's'} so far fit ${title}, which is too few to say anything.`);
+    if (lp.length < 3) return thin(`Only ${lp.length} play${lp.length === 1 ? '' : 's'} so far fit ${title}, which is too few to say anything.`);
     const v = lp.reduce((a, p) => a + m.val(p), 0) / lp.length; const season = rows.find((r) => r.team === team);
     return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}today: ${m.label} ${keys.map((k) => FILTERS[k][0]).join(', ')} is ${fmt(m, v)} over ${lp.length} plays${season ? `, against ${fmt(m, season.value)} for the season (${ord(season.rank)} of ${rows.length})` : ''}.`,
       line: 'A handful of plays can swing this a lot.', table: { head: ['', 'Value', 'Plays'], rows: [['Today', fmt(m, v), lp.length], ...(season ? [['Season', fmt(m, season.value), season.n]] : [])] }, notes, plays: [] };
@@ -144,7 +146,7 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
   }
   const me = rows.find((r) => r.team === team);
   const v = own.length >= MIN_TEAM ? own.reduce((a, p) => a + m.val(p), 0) / own.length : null;
-  if (v == null) return none(`${teamName(team)} only have ${own.length} plays that fit ${title}, which is too few to rank.`);
+  if (v == null) return thin(`${teamName(team)} only have ${own.length} play${own.length === 1 ? '' : 's'} that fit ${title}, which is too few to rank.`);
   const weeks = [...new Set(own.map((p) => p.week))].sort((a, b) => a - b); const from = weeks[Math.max(0, weeks.length - 3)];
   const rc = own.filter((p) => p.week >= from); const rv = rc.length >= MIN_TEAM && weeks.length >= 4 ? rc.reduce((a, p) => a + m.val(p), 0) / rc.length : null;
   const near = me ? rows.slice(Math.max(0, me.rank - 3), me.rank + 2) : rows.slice(0, 5);
@@ -170,7 +172,7 @@ function runVersus(args, { m, metric, side, keys, plays, teams, team }) {
     return { k, me, avg, total: rows.length };
   };
   const A = one(a); const B = one(b);
-  if (!A.me || !B.me) return none(`${teamName(team)} don’t have enough plays in both situations (${A.me ? B.k : A.k}) to compare.`);
+  if (!A.me || !B.me) return thin(`${teamName(team)} don’t have enough plays in both situations (${A.me ? B.k : A.k}) to compare.`);
   const diff = A.me.value - B.me.value; const unit = m.unit === 'EPA' ? '' : m.unit === 'yds' ? ' yards' : ' points';
   const dv = m.unit === 'EPA' ? `${Math.abs(diff).toFixed(2)} EPA` : m.unit === 'yds' ? `${Math.abs(diff).toFixed(2)} yards` : `${Math.abs(diff).toFixed(1)} points`;
   const better = (m.neutral || (metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip)) ? diff > 0 : diff < 0;

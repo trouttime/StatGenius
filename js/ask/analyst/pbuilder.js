@@ -22,6 +22,7 @@ const MAP = { rush: 'epa', pass: 'epa', sacks: 'epa', passrate: 'success', inter
 const fmt = (m, v) => (m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
+const thin = (headline) => ({ headline, notes: ['Too few plays fit to say anything reliable. Try fewer conditions or the whole season.'], plays: [] });
 
 export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
 
@@ -53,7 +54,7 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
     const me = rows.find((r) => r.name.toLowerCase() === nm) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === last);
     if (!me) {
       const raw = [...acc.values()].find((e) => (byId.get(e.id)?.name || e.name || '').toLowerCase().split(' ').at(-1) === last);
-      return none(raw ? `${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit}${cond ? ` ${cond.trim()}` : ''}, which is too few to rank.` : `I don’t see any ${R.unit} for that player${cond ? ` ${cond.trim()}` : ''}.`);
+      return raw ? thin(`${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit}${cond ? ` ${cond.trim()}` : ''}${raw.n >= 3 ? ` (${fmt(V, raw.s / raw.n)})` : ''}, which is too few to rank.`) : none(`I don’t see any ${R.unit} for that player${cond ? ` ${cond.trim()}` : ''}.`);
     }
     const find = (n) => { const q = String(n || '').toLowerCase(); const l = q.split(' ').at(-1); return rows.find((r) => r.name.toLowerCase() === q) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === l); };
     const two = args.other ? find(args.other) : null;
