@@ -77,7 +77,9 @@ async function viaClaude(env, { system, user }) {
 
 async function viaWorkersAI(env, { system, user }) {
   const out = await env.AI.run(WORKERS_AI_MODEL, { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: 300, temperature: 0 });
-  return out?.response || '';
+  // Workers AI hands back an already-parsed object when the model answers with pure JSON.
+  const r = out?.response;
+  return r && typeof r === 'object' ? JSON.stringify(r) : r || '';
 }
 
 export default {
