@@ -18,7 +18,9 @@ const ALL = {
   ...MORE_TOOLS, ...TRACKED_TOOLS, ...SHIFT_TOOLS, ...SITU_TOOLS, ...ADV_TEAM_TOOLS, ...ADV_PLAYER_TOOLS,
 };
 // The Worker reads at most 8 tools, so the model is offered these; the rest are reached by the rules in route.js.
-export const TOOLS = Object.fromEntries(['injury_impact', 'player_impact', 'power_rating', 'matchup', 'qb_index', 'receiver_profile', 'tracked_splits', 'standouts'].map((k) => [k, ALL[k]]));
+// Everything the model may pick from, each description cut short so the Worker's prompt stays small.
+const brief = (d) => { const i = d.indexOf(' args:'); const head = i < 0 ? d : d.slice(0, i); const tail = i < 0 ? '' : d.slice(i); return `${head.slice(0, 95)}${tail.slice(0, 115)}`; };
+export const TOOLS = Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, brief(v)]));
 
 const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 const f2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
