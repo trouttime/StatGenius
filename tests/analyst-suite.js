@@ -244,8 +244,9 @@ export async function runAnalyst() {
   t('parse: against AFC teams', parseBuild('our success rate against afc teams')?.filters, 'opp_afc');
   const ex = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'togo_10,inside_35' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
   t('exact distance 10 and inside the 35: the plays at the 30 (10 of 20)', /over 10 plays/.test(ex.headline), true);
-  const ds = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'drivestart' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
-  t('first play of a drive: one drive in the sample, so one play or too few', /over 1 play|too few/.test(ds.headline), true);
+  const npd = np.map((p, i) => ({ ...p, gameSecLeft: 3600 - i * 10, drive: Math.floor(i / 5) + 1 }));
+  const ds = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'drivestart' }, { teamCode: (x) => x, plays: npd, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('first play of a drive: 4 drives of 5 plays, so 4 plays or too few to rank', /over 4 plays|too few/.test(ds.headline), true);
   t('parse: third and 5 inside the 30', parseBuild('our epa on third and 5 inside the 30')?.filters, 'togo_5,inside_30,third');
   t('parse: first play of a drive and short rest', parseBuild('our success rate on the first play of a drive on short rest')?.filters, 'drivestart,shortrest');
   const np7 = np.map((p) => ({ ...p, scoreDiff: p.scoreDiff > 0 ? 7 : -7 }));

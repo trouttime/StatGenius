@@ -39,7 +39,7 @@ const GROUP_WORDS = Object.keys(GROUPS).map((k) => { const d = k.slice(4); const
 for (let n = 1; n <= 15; n++) FILTERS['togo_' + n] = [`needing ${n} yard${n > 1 ? 's' : ''}`, (p) => p.toGo === n];
 for (const n of [10, 15, 25, 30, 35, 40, 45]) FILTERS['inside_' + n] = [`inside the ${n}`, (p) => p.yardline100 != null && p.yardline100 <= n];
 Object.assign(FILTERS, {
-  drivestart: ['on the first play of a drive', (p) => !!p.prev && p.prev.drive !== p.drive], shortrest: ['on short rest', () => true], hot: ['in the heat (80°F or above)', (p) => p.tempF != null && p.tempF >= 80],
+  drivestart: ['on the first play of a drive', (p) => p.__ds === true], shortrest: ['on short rest', () => true], hot: ['in the heat (80°F or above)', (p) => p.tempF != null && p.tempF >= 80],
 });
 const DIST_WORDS = [];
 for (let n = 1; n <= 15; n++) DIST_WORDS.push(['togo_' + n, new RegExp(`\\b(1st|first|2nd|second|3rd|third|4th|fourth) and ${n}\\b(?!\\d| ?(yards?)? or)`)]);
@@ -85,10 +85,14 @@ function opponentRank(plays, teams, side) {
 }
 // The play tests for a list of condition keys, with opponent filters filled in.
 export function testsFor(keys, plays, teams, side) {
-  if (keys.some((k) => (k.startsWith('after') || k === 'drivestart') && !['afterwin', 'afterloss', 'afterbye'].includes(k)) && plays.length && !plays[0].__lk) { linkPrevious(plays); plays[0].__lk = true; }
+  if (keys.some((k) => k.startsWith('after') && !['afterwin', 'afterloss', 'afterbye'].includes(k)) && plays.length && !plays[0].__lk) { linkPrevious(plays); plays[0].__lk = true; }
   if (keys.includes('firstdrive') && plays.length && !plays[0].__fdm) {
     const first = new Map(); for (const p of plays) { if (p.drive == null) continue; const k = `${p.gameId}|${p.offense}`; if (!first.has(k) || p.drive < first.get(k)) first.set(k, p.drive); }
     for (const p of plays) p.__fd = p.drive != null && first.get(`${p.gameId}|${p.offense}`) === p.drive; plays[0].__fdm = true;
+  }
+  if (keys.includes('drivestart') && plays.length && !plays[0].__dsm) {
+    const top = new Map(); for (const p of plays) { if (p.drive == null || p.gameSecLeft == null) continue; const k = `${p.gameId}|${p.offense}|${p.drive}`; const c = top.get(k); if (!c || p.gameSecLeft > c) top.set(k, p.gameSecLeft); }
+    for (const p of plays) p.__ds = p.drive != null && top.get(`${p.gameId}|${p.offense}|${p.drive}`) === p.gameSecLeft; plays[0].__dsm = true;
   }
   const mg = (p) => p.margin?.[side === 'offense' ? p.offense : p.defense]; const mine = (p) => (side === 'offense' ? p.scoreDiff : -p.scoreDiff);
   const needs = keys.some((k) => k === 'vsgood' || k === 'vsbad');
