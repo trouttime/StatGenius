@@ -16,6 +16,13 @@ const VALS = {
   points: { label: 'touchdown rate', unit: '%', val: (p) => (p.touchdown ? 100 : 0), ok: () => true },
   firstdown: { label: 'first-down rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: () => true },
   turnovers: { label: 'turnover rate', unit: '%', val: (p) => (p.interception || p.fumbleLost ? 100 : 0), ok: () => true, lowGood: true },
+  comp: { label: 'completion rate', unit: '%', val: (p) => (p.complete ? 100 : 0), ok: (p) => p.playType === 'pass' },
+  ypa: { label: 'yards per attempt', unit: 'yds', val: (p) => p.yards, ok: (p) => p.playType === 'pass' && p.yards != null },
+  ypc: { label: 'yards per carry', unit: 'yds', val: (p) => p.yards, ok: (p) => p.playType === 'run' && p.yards != null },
+  negative: { label: 'negative-play rate', unit: '%', val: (p) => (p.yards < 0 ? 100 : 0), ok: (p) => p.yards != null, lowGood: true },
+  stuff: { label: 'stuff rate', unit: '%', val: (p) => (p.yards <= 0 ? 100 : 0), ok: (p) => p.playType === 'run' && p.yards != null, lowGood: true },
+  adot: { label: 'average depth of target', unit: 'yds', val: (p) => p.airYards, ok: (p) => p.playType === 'pass' && p.airYards != null },
+  yac: { label: 'yards after the catch', unit: 'yds', val: (p) => p.yac, ok: (p) => p.playType === 'pass' && p.complete && p.yac != null },
   conversion: { label: 'conversion rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: (p) => p.down === 3 || p.down === 4 },
 };
 const MAP = { rush: 'epa', pass: 'epa', sacks: 'epa', passrate: 'success', interceptions: 'turnovers' };

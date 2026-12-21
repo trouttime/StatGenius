@@ -261,5 +261,7 @@ export async function runAnalyst() {
   t('parse: pressure rate on third down is a custom stat', parseBuild('our pressure rate on third down')?.metric, 'pressure');
   t('parse: yards per carry in the red zone', parseBuild('our yards per carry in the red zone')?.metric, 'ypc');
   t('parse: negative play rate in the fourth quarter', parseBuild('our negative play rate in the fourth quarter')?.filters, 'q4');
+  t('route: qb completion rate on third down trailing', r('which quarterbacks have the best completion rate on third down when trailing')?.[0].name, 'custom_player_stat');
+  t('route: backs yards per carry in the red zone at home', r('which running backs have the best yards per carry in the red zone at home')?.[0].name, 'custom_player_stat');
   return { count, failures };
 }
