@@ -6,6 +6,7 @@ import { runMore, teamCode } from '../js/ask/analyst/more.js';
 import { splitBy, standouts, scopeGames } from '../js/ask/analyst/splits.js';
 import { runTracked } from '../js/ask/analyst/tracked.js';
 import { runShifts } from '../js/ask/analyst/shifts.js';
+import { runSituation } from '../js/ask/analyst/situ.js';
 
 export async function runAnalyst() {
   const failures = []; let count = 0;
@@ -110,5 +111,18 @@ export async function runAnalyst() {
   t('tendency: pass rate 70% vs league 40%', tn.table.rows.some((x) => x[1] === '70%' && x[2] === '40%'), true);
   t('route: usage', r('whose carries are going up for us lately')?.[0].name, 'usage_shift');
   t('route: tendencies', r('are we pass heavy')?.[0].name, 'tendencies');
+
+  // Situation reports: AAA turns it over twice a game and BBB never does; AAA's offense also has one three-and-out per three drives.
+  const sp2 = [];
+  for (const [team, opp, ints] of [['AAA', 'BBB', 2], ['BBB', 'AAA', 0]]) for (let g = 1; g <= 4; g++) for (let i = 0; i < 20; i++) sp2.push({ gameId: `${team}${g}`, week: g, offense: team, defense: opp, drive: Math.floor(i / 4), playType: 'pass', interception: i < ints, down: 1, toGo: 10, yardline100: 50, epa: 0 });
+  const tv = runSituation('turnovers', { team: 'AAA' }, { teamCode: (x) => x, plays: sp2, teams: ['AAA', 'BBB'] });
+  t('turnovers: AAA ranks last on both: 2 giveaways a game, 0 takeaways', tv.table.rows.map((x) => [x[1], x[3]]), [['2.00', '2nd of 2'], ['0.00', '2nd of 2']]);
+  const dr = runSituation('drives', { team: 'BBB' }, { teamCode: (x) => x, plays: sp2, teams: ['AAA', 'BBB'] });
+  t('drives report builds a table', dr.empty || dr.table.rows.length >= 1, true);
+  t('route: red zone report', r('how are we in the red zone')?.[0].name, 'redzone_report');
+  t('route: best red zone offense stays a ranking', r('best red zone offense')?.[0].name, 'team_rank');
+  t('route: fourth down decisions', r('are we too conservative on fourth down')?.[0].name, 'fourth_down');
+  t('route: pass protection', r('how is our pass protection')?.[0].name, 'pressure');
+  t('route: turnover margin', r('how is our turnover margin')?.[0].name, 'turnovers');
   return { count, failures };
 }

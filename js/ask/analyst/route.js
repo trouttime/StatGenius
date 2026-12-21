@@ -53,6 +53,14 @@ export function route(question, { followed, subjectTeam, hasPlayer } = {}) {
     return [{ name: 'standouts', args: { team, side: sideOf, scope: live ? 'live' : 'season' } }];
   }
   if (team && /\b(stands? out|what are we (doing )?(well|best|worst)|what.s working|isn.t working|not working|tendenc\w+|anything (weird|odd|unusual|interesting)|surprising|notice\w*|trends?|our patterns?|what should i know)\b/.test(lc) && !/\b(salary|contract|draft)\b/.test(lc)) return [{ name: 'standouts', args: { team, side: sideOf, scope: live ? 'live' : recent ? 'last' : scope, games: recent ? 3 : 1 } }];
+  if (team && !hasPlayer) {
+    const sit = (name) => [{ name, args: { team } }];
+    if (/\b(red ?zone|inside the 20|goal line)\b/.test(lc) && /\b(report|how (are|do|is)|how.s|struggl\w*|trouble|problem|efficien\w*|finish\w*|punch|trend\w*|lately)\b/.test(lc) && !/\b(best|worst|rank\w*|top)\b/.test(lc)) return sit('redzone_report');
+    if (/\b(fourth|4th) down\b|\bgo for it\b/.test(lc) && /\b(decisions?|aggressive|conservative|coach|punt\w*|bold|should|analytics|too (cautious|safe))\b/.test(lc)) return sit('fourth_down');
+    if (/\b(pass protection|o.?line|offensive line|protect\w*|sacks? (we|us)|sacks taken|getting sacked|pressure)\b/.test(lc) && !/\b(rush)\b/.test(lc)) return sit('pressure');
+    if (/\b(turnover (margin|battle|trend|report)|giveaways?|takeaways?|ball security|take care of the ball)\b/.test(lc)) return sit('turnovers');
+    if (/\b(three.and.outs?|3.and.outs?|drive efficiency|stall\w*|sustain\w* drives?|drives? (look|going))\b/.test(lc)) return sit('drives');
+  }
   if (team && /\b(carries|touches|targets?|snaps?|workload|usage|work)\b/.test(lc) && /\b(lately|recent\w*|trending|more|less|fewer|getting|share|changed|rising|falling)\b/.test(lc)) return [{ name: 'usage_shift', args: { team, games: 3 } }];
   if (team && /\b(tendenc\w+|pass(ing)? rate|run(ning)? rate|how (often|much) do (we|they) (pass|throw|run|go for it)|play.?calling|go for it|aggressive|conservative|run[- ]heavy|pass[- ]heavy|shotgun)\b/.test(lc) && !hasPlayer) return [{ name: 'tendencies', args: { team } }];
   if (/\b(strengths?|weakness(es)?|(what|where) (are|is) (we|our|they|the \w+) (good|bad|strong|weak)\w* (at|in)?|biggest (problem|issue|hole|weakness))\b/.test(lc) && team) return [{ name: 'team_profile', args: { team } }];
