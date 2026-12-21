@@ -283,3 +283,13 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Tests: 21 remote-model checks + 3 engine checks added; all suites pass (153 / 318 / 25 / 20 / 21 / 3 / 10 / 12 / 14).
 - Fixed: `fonts/` was not copied by the deploy workflow.
 - Not verified: real model output; the live Worker; a real phone.
+
+## Session: smart ask rounds 2-3 and the analyst layer (Dec 21)
+- Round 2: fan-speak idioms (`idioms.txt`), compound questions (`answer.also`), plain-sentence narration with number validation, clarifying questions, off-topic decline. 104-question real-data set in `tests/fanspeak.json` (about 60 clean before round 2, about 75 after).
+- Round 3: name/condition guards, first-letter fuzzy rule, futures decline, "who do you mean?" without context, reset clears history. Not yet re-run on the 104 questions.
+- Analyst layer (`js/ask/analyst/`): the model (or plain rules in `route.js`) names a tool, code computes every number from real plays.
+  - `impact.js` + `tools.js`: player value (EPA per game, snaps for linemen) and injury impact ranking from the live ESPN injury list.
+  - `teams.js` + `more.js`: team ranking on any measure in any situation (third down, red zone, late, close, trailing), team strengths/weaknesses, team compare, trend, player ranking and comparison.
+  - Each game sits in both teams' shards: always take plays from the offense's own shard only.
+- Worker v3 deployed (tools in the prompt, object replies stringified). Cloudflare is edited by hand through the dashboard (see HANDOFF.md).
+- Tests: 'Injury impact' group now 33 checks (hand-computed values, rankings, routing).
