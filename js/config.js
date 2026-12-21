@@ -8,6 +8,7 @@ export const CONFIG = {
   MAX_BACKOFF_MS: 120_000,
   USE_PROXY: false,            // browser can reach ESPN directly; flip only if that changes
   PROXY_URL: '',               // e.g. https://film-room-proxy.<you>.workers.dev
+  ASK_URL: 'https://statgenius-ask.hayd3nw.workers.dev',                 // the smart-reading Worker (worker/ask.js), e.g. https://statgenius-ask.<you>.workers.dev; empty = rules only
   SAMPLE_FIXTURE: 'tests/fixtures/summary_401873117.json',
 };
 

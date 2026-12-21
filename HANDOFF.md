@@ -16,7 +16,7 @@ A Detroit Lions stat tracker and question-answering app, built as a Christmas gi
 
 These still hold unless Hayden says otherwise:
 
-- **$0 to run.** No paid APIs, no server, no runtime AI API calls, no keys in the client.
+- **$0 to run.** No paid APIs, no server, no keys in the client. EXCEPTION (Hayden approved, Dec 21): an optional free Cloudflare Worker (`worker/ask.js`) rewords questions with a hosted model — see "Smart reading" below. The app works without it.
 - Static **vanilla JS ES modules, no build step**, plain CSS, GitHub Pages.
 - Installable iPhone PWA, works offline.
 - No official team logos.
@@ -149,6 +149,31 @@ Design rules, which should not be relaxed:
 
 **Not verified:** the model's actual output quality on a phone, and whether iOS Safari will give
 it 880 MB. If it fails to load, everything falls back to the rules automatically.
+
+## Smart reading (remote model, added Dec 21)
+
+Why: the rule parser gives slang a confident, empty reading. Probed Dec 21: "whos been balling out for us lately" and
+"cooking out there lately" come back at confidence 0.9-1 as a team-wide lookup with no stat. **Parser `confidence` can't be trusted.**
+So the remote model is consulted by *specificity* (`remote.specificity`), not confidence.
+
+Flow (`ask()` in `js/ask/engine.js`): rules parse -> if stumped, nothing specific was found, or the question is 7+ words ->
+`js/ask/remote.js` POSTs the question, the 18 nearest known-good phrasings (`js/ask/retrieve.js`, BM25 over `js/ask/examples.txt`,
+built by `tools/dev/make_examples.mjs` from `tests/golden.json`), the last 3 questions and the followed team to `CONFIG.ASK_URL`.
+The Worker returns ONE rewritten line; the rule parser reads it. The rewrite is accepted only if it passes `checkRewrite`,
+`explained()` (names only people/teams the question pointed to, or the followed team; refuses a rewrite that names someone the
+app can't resolve) and is *more specific* than the rules' own reading. Then "Read as ..." is shown. Any failure = the rules' answer.
+After a failed call the remote is skipped for 60 s.
+
+Worker (`worker/ask.js`, `worker/wrangler.toml`): Workers AI Llama 3.3 70B by default (free allowance). Setting a secret
+`ANTHROPIC_API_KEY` switches it to Claude Haiku (paid). Only accepts POSTs from trouttime.github.io (and localhost:8000), 30/min/IP.
+
+**Deploying it needs Hayden's Cloudflare account** (cannot be done from the sandbox): dash.cloudflare.com -> Workers & Pages ->
+Create -> Worker -> paste `worker/ask.js` -> Settings -> Bindings -> add **Workers AI** named `AI` -> Deploy. Copy the
+`https://statgenius-ask.<name>.workers.dev` address into `ASK_URL` in `js/config.js`, push, close and reopen the app twice.
+
+Not verified: any real model output (the model host is unreachable from the sandbox). Tests (`tests/remote-suite.js`) cover
+retrieval, the request, the acceptance rules, the fallback and the engine wiring using a fake model.
+Also fixed: the deploy workflow never copied `fonts/` into the site, so the Anton heading font 404'd on Pages.
 
 ## Data pipeline
 
