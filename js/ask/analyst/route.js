@@ -42,9 +42,9 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   const pd = parseDefender(lc);
   if (pd && !/\b(odds|record|salary|contract)\b/.test(lc) && (!hasPlayer || GROUPQ.test(lc) || /\b(who|which|most|leaders?|leads?)\b/.test(lc))) return [{ name: 'defender_leaders', args: { ...pd, team: OURS.test(lc) ? followed : undefined } }];
   // One named player on a stacked-condition stat ("Gibbs success rate on 3rd down when trailing"), or every back/QB/receiver.
-  if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || (hasPlayer ? playerName : roleFor(lc)))) {
+  if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || pb.metric === 'rating' || (hasPlayer ? playerName : roleFor(lc)))) {
     const grp = GROUPQ.test(lc);
-    const role = roleFor(lc) || (/\b(sacks?|interceptions?|passer rating)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*)\b/.test(lc) ? 'receiver' : 'rusher');
+    const role = (pb.metric === 'rating' ? 'passer' : null) || roleFor(lc) || (/\b(sacks?|interceptions?|passer rating)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*)\b/.test(lc) ? 'receiver' : 'rusher');
     return [{ name: 'custom_player_stat', args: { player: hasPlayer && !grp ? playerName : undefined, other: hasPlayer && !grp ? otherName || undefined : undefined, last: pb.last, since: pb.since, role, metric: pb.metric, filters: pb.filters, team: (!hasPlayer || grp) && OURS.test(lc) ? followed : undefined } }];
   }
   if (!lc || (hasPlayer && !GROUP.test(lc))) return null;

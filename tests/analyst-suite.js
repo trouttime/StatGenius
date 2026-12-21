@@ -282,5 +282,8 @@ export async function runAnalyst() {
   t('after a turnover: only the drives that start right after the other team gives it away count', /only have \d+ plays|over \d+ plays/.test(at.headline), true);
   t('parse: epa after a turnover is epa, not the turnover rate', parseBuild('our epa on drives after a turnover')?.metric, 'epa');
   t('route: compare with a team on third down', r('how do we compare to the packers on third down')?.[0].args.other, 'GB');
+  const qbp = Array.from({ length: 30 }, (_, i) => ({ gameId: 'g9', week: 1, offense: 'AAA', defense: 'BBB', quarter: 1, clockSec: 800 - i, down: 3, toGo: 5, yardline100: 50, scoreDiff: -3, playType: 'pass', complete: i % 3 !== 0, yards: i % 3 !== 0 ? 10 : 0, touchdown: i % 10 === 0, interception: false, passer: { id: 'q1', name: 'Q One' }, epa: 0.1, success: true }));
+  const rq = runPlayerBuilder({ player: 'Q One', role: 'passer', metric: 'rating', filters: 'third,trailing' }, { plays: qbp, teams: ['AAA', 'BBB'], meta: { players: [{ id: 'q1', name: 'Q One', team: 'AAA', pos: 'QB' }] }, teamCode: (x) => x });
+  t('passer rating: 20 of 30 for 200 yards, 3 TD, no picks is 118.8', /118\.8/.test(rq.headline), true);
   return { count, failures };
 }
