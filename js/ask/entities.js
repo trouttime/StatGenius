@@ -3,6 +3,7 @@ import { repair } from './repair.js';
 import { TEAM_WORDS, NICKNAMES, STOPWORDS } from './lexicon.js';
 import { SCHOOLS } from '../data/schools.js';
 import { STADIUMS } from './filters.js';
+import { COMMON } from './common.js';
 
 // Words that only look like a surname after a typo: ordinary English the typo search must leave alone.
 const PLAIN_WORD = /(est|ory|ing|ed|ly|tion|ness|ment|ful|less|ous|ive|able|ity)$|^(well|does|done|good|bad|best|when|what|where|with|they|them|their|game|games|week|home|road|dome|cold|warm|wind|rain|snow|turf|grass|night|team|teams|runs|down|left|right|over|under|after|still|much|most|more|less|than|then|been|have|play|plays|ball|yard|yards|time|year|years|last|next|first|third|fourth|early|late|lead|tied|hot|both|town|came|went|hosted|visit|visits|faced|opener|game|meeting|rematch|card|wild|round|bowl|super)$/;
@@ -242,11 +243,11 @@ export function makeEntities(players, collegeNames = null) {
     const statTalk = /\b(how does|how do|how has|how have|how well|do when|does he|so good|so bad|struggl\w*|best|worst|crazy|interesting|niche|makes|why|clutch|splits?|trends?|surprise|compare[ds]?|comparison|vs|versus|since|better|worse|numbers?|production|performance|stat ?line|line|box ?score|how did|how is|how was|what did|doing|did he|week \d+|yards?|touchdowns?|tds?|sacks?|tackles?|pressures?|qb hits?|tfls?|hurries|pass rush\w*|defen\w*|catch\w*|carr\w+|pass\w*|rush\w*|receiv\w*|interceptions?|picks?|stats?|rating|record|season|career|games?|plays?|quarter|half|down|scor\w+|points?|fumbles?|targets?|completions?|attempts?|longest|average|per|how many|age|old|college|drafted|contract|salary|doing|playing|looking|performance|injur\w*|hurt|healthy|starter|starting|rank\w*|better|best|worst|vs|versus|against|touch\w*|snaps?|penalt\w+|bio|from|born|height|weight)\b/.test(text) || text.trim().split(' ').length <= 2;
     if (!found.players.length && statTalk) {
       for (const w of rest.trim().split(' ')) {
-        if (w === '|' || STOPWORDS.has(w) || w.length < 4 || /\d/.test(w) || PLAIN_WORD.test(w)) continue;
+        if (w === '|' || STOPWORDS.has(w) || COMMON.has(w) || w.length < 4 || /\d/.test(w) || PLAIN_WORD.test(w)) continue;
         const max = w.length >= 7 ? 2 : 1;
         const close = [];
         for (const [last, list] of maps.last) {
-          if (Math.abs(last.length - w.length) <= max && distance(w, last) <= max) close.push(...list.filter((p) => p.last >= ctx.season - 1));
+          if (last[0] === w[0] && Math.abs(last.length - w.length) <= max && distance(w, last) <= max) close.push(...list.filter((p) => p.last >= ctx.season - 1));
         }
         if (close.length) { add(close, w, true); break; }
       }

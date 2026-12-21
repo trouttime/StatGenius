@@ -118,6 +118,16 @@ export async function runSmart() {
   o = await go({ queries: ['gibbs yards'], ask: null, none: false }, { ...weakQ, metric: 'yards', stat: 's', filters: { a: 1, b: 2 }, subject: { kind: 'player', id: 'p1' } });
   t('rewrite no better than rules ignored', o.readAs, null);
 
+  // Guards on the model's reading.
+  const dd = dep({ queries: ['gibbs rushing yards leading'], ask: null, none: false });
+  dd.parse = async (said) => ({ confidence: 1, topic: 'x', metric: 'yards', filters: { scoreState: 'lead' }, scope: { kind: 'season' }, subject: { kind: 'player', id: 'p1' }, said });
+  o = await smartRead('who has been eating for us on the ground', weakQ, dd);
+  t('invented game situation refused', o.readAs, null);
+  const named = dep({ queries: ['gibbs rushing yards in the red zone'], ask: null, none: false });
+  named.entities = { find: () => ({ players: [{ player: { id: 'p1', lname: 'Gibbs' } }, { player: { id: 'p2', lname: 'Montgomery' } }], teams: [] }) };
+  o = await smartRead('who is better in the red zone gibbs or montgomery', weakQ, named);
+  t('rewrite that drops a named player refused', o.readAs, null);
+  t('two names and no comparison asks the model', isWeak('who is better gibbs or montgomery', { confidence: 1, filters: {}, scope: {}, metric: 'yards', stat: 's', subject: { kind: 'player' } }, { stumped, specificity: realRemote.specificity, names: 2 }), true);
   t('evaluative detected', [isEvaluative('how good was gibbs last night'), isEvaluative('is goff legit'), isEvaluative('gibbs rushing yards')], [true, true, false]);
   t('weak: evaluative asks the model', isWeak('how good is goff', { confidence: 1, filters: {}, scope: {}, metric: 'yards', stat: 's' }, { stumped, specificity: realRemote.specificity }), true);
   t('weak: precise question does not', isWeak('goff passing yards', { confidence: 1, filters: { a: 1, b: 2 }, scope: {}, metric: 'yards', stat: 's', subject: { kind: 'player' } }, { stumped, specificity: realRemote.specificity }), false);
