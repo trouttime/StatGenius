@@ -50,7 +50,7 @@ export function parsePlan(text) {
     try {
       const j = JSON.parse(m[0]);
       if (j.none) return { queries: [], ask: null, none: true, tools: [] };
-      const tools = (Array.isArray(j.tools) ? j.tools : []).slice(0, 2).map((t) => ({ name: clean(t?.name, 40), args: t && typeof t.args === 'object' && t.args ? Object.fromEntries(Object.entries(t.args).slice(0, 4).map(([k, v]) => [clean(k, 20), typeof v === 'number' ? v : clean(v, 60)])) : {} })).filter((t) => t.name);
+      const tools = (Array.isArray(j.tools) ? j.tools : []).slice(0, 2).map((t) => ({ name: clean(t?.name, 40), args: t && typeof t.args === 'object' && t.args ? Object.fromEntries(Object.entries(t.args).slice(0, 4).filter(([, v]) => typeof v === 'number' || typeof v === 'string').map(([k, v]) => [clean(k, 20), typeof v === 'number' ? v : clean(v, 60)])) : {} })).filter((t) => t.name);
       const queries = (Array.isArray(j.queries) ? j.queries : []).map(line).filter(Boolean).slice(0, 3);
       const opts = Array.isArray(j.ask?.options) ? j.ask.options.map(line).filter(Boolean).slice(0, 4) : [];
       const ask = opts.length >= 2 ? { question: clean(j.ask.question, 120) || 'Which did you mean?', options: opts } : null;
