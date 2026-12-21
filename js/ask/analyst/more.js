@@ -9,7 +9,7 @@ import { METRICS, SITUATIONS, rankTeams, teamValue, goodWhenHigh, show, gameLog 
 export const MORE_TOOLS = {
   team_rank: 'Rank all 32 teams on one measure, maybe in one situation. args: { metric: "epa"|"pass"|"rush"|"success"|"explosive"|"turnovers"|"sacks"|"conversion"|"points", side: "offense"|"defense", situation?: "early"|"third"|"redzone"|"late"|"close"|"trailing", team?: "DET", n? }',
   team_profile: 'A team’s strengths and weaknesses: where it ranks in the league on offense and defense. args: { team: "DET" }',
-  team_compare: 'Two teams side by side on offense and defense. args: { team: "DET", other: "CHI" }',
+  team_compare: 'Two teams side by side on offense and defense. args: { team: "DET", other: "CHI", side?: "offense"|"defense" }',
   team_trend: 'Is a team getting better or worse: its offense and defense game by game against its season average. args: { team: "DET", games?: 5 }',
   player_rank: 'Rank players by how much they add per game, for one team or position. args: { team?: "DET", pos?: "QB", side?: "offense"|"defense", n?: 10 }',
   player_compare: 'Compare two players by what they add per game and how much they play. args: { player: "Jahmyr Gibbs", other: "Bijan Robinson" }',
@@ -51,7 +51,7 @@ export async function runMore(name, args, { teams, plays, values, meta, season }
     const rows = rankTeams(plays, teams, side, metric, situation);
     if (!rows.length) return none('There isn’t enough data for that yet.');
     const where = SITUATIONS[situation].label;
-    const what = `${METRICS[metric].label} ${side === 'defense' ? 'allowed ' : ''}${where}`.trim();
+    const what = `${METRICS[metric].label} ${side === 'defense' && !METRICS[metric].flip ? 'allowed ' : ''}${where}`.trim();
     const note = [EPA_NOTE, 'Rank 1 is best. Defence is ranked by what opponents got against it.'];
     if (team) {
       const r = rows.find((x) => x.team === team);
@@ -88,7 +88,7 @@ export async function runMore(name, args, { teams, plays, values, meta, season }
     const rows = []; let a = 0; let b = 0;
     for (const [label, sd, m, sit] of [['Offense', 'offense', 'epa', 'all'], ['Passing', 'offense', 'pass', 'all'], ['Rushing', 'offense', 'rush', 'all'], ['Third down', 'offense', 'conversion', 'third'], ['Defense', 'defense', 'epa', 'all'], ['Pass defense', 'defense', 'pass', 'all'], ['Run defense', 'defense', 'rush', 'all']]) {
       const all = rankTeams(plays, teams, sd, m, sit); const x = all.find((r) => r.team === team); const y = all.find((r) => r.team === other);
-      if (!x || !y) continue;
+      if (!x || !y || (args.side && sd !== args.side)) continue;
       const high = goodWhenHigh(m, sd); const xw = high ? x.value > y.value : x.value < y.value;
       if (xw) a += 1; else b += 1;
       rows.push([label, `${show(m, x.value)} (${ord(x.rank)})`, `${show(m, y.value)} (${ord(y.rank)})`, xw ? teamName(team) : teamName(other)]);

@@ -63,6 +63,8 @@ export async function runAnalyst() {
   t('quarterback position read', r('who is the most valuable quarterback')?.[0].args.pos, 'QB');
   t('a player question is left to the parser', r('how good is goff', { hasPlayer: true }), null);
   t('a plain stat question is left alone', r('how many sacks do the lions have'), null);
+  t('all-time history is left to the parser', r('lions vs packers all time'), null);
+  t('compare keeps the side asked', r('lions or bears better defense')?.[0].args.side, 'defense');
   t('teams found in order', teamsIn('lions or bears'), ['DET', 'CHI']);
   return { count, failures };
 }
