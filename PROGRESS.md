@@ -315,3 +315,5 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Stackable "against the NFC North / AFC East / NFC teams / AFC teams" conditions (`opp_*` keys in `conditions.js`, from DIVISIONS). The opponent is the other side of the ball.
 - Live check of previous-play, opening drive, backed up, grass/turf, after-a-loss and defender leaderboards passed on the real site.
 - Worker redeployed as version 5c477952 (tool description limit 1000, arg limit 240).
+- Exact distance ("3rd and 5"), field lines ("inside the 30"), first play of a drive, short rest and heat conditions (conditions.js).
+- Blitz questions now say blitzes aren't in the data and point to sacks/pressures.

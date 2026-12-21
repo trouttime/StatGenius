@@ -242,5 +242,11 @@ export async function runAnalyst() {
   t('against the AFC East: no Bears, so too few plays', /over 20 plays/.test(gA.headline), false);
   t('parse: against the NFC North', parseBuild('our epa on third down against the nfc north')?.filters, 'opp_nfcnorth,third');
   t('parse: against AFC teams', parseBuild('our success rate against afc teams')?.filters, 'opp_afc');
+  const ex = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'togo_10,inside_35' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('exact distance 10 and inside the 35: the plays at the 30 (10 of 20)', /over 10 plays/.test(ex.headline), true);
+  const ds = runBuilder({ team: 'AAA', side: 'offense', metric: 'epa', filters: 'drivestart' }, { teamCode: (x) => x, plays: np, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('first play of a drive: one drive in the sample, so one play or too few', /over 1 play|too few/.test(ds.headline), true);
+  t('parse: third and 5 inside the 30', parseBuild('our epa on third and 5 inside the 30')?.filters, 'togo_5,inside_30,third');
+  t('parse: first play of a drive and short rest', parseBuild('our success rate on the first play of a drive on short rest')?.filters, 'drivestart,shortrest');
   return { count, failures };
 }

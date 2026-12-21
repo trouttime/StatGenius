@@ -35,6 +35,16 @@ for (const c of ['AFC', 'NFC']) GROUPS['opp_' + c.toLowerCase()] = [`against ${c
 for (const [k, [label]] of Object.entries(GROUPS)) FILTERS[k] = [label, () => true];
 const GROUP_WORDS = Object.keys(GROUPS).map((k) => { const d = k.slice(4); const m = d.match(/^(afc|nfc)(east|west|north|south)?$/); return [k, new RegExp(`\\b(against|vs\\.?|versus)( the)? ${m[1]}${m[2] ? ' ?' + m[2] : '(?! ?(east|west|north|south))( teams| opponents| foes)?'}\\b`)]; });
 
+// Exact distances ("third and 5") and field lines ("inside the 10"), plus drive starts, short rest and heat.
+for (let n = 1; n <= 15; n++) FILTERS['togo_' + n] = [`needing ${n} yard${n > 1 ? 's' : ''}`, (p) => p.toGo === n];
+for (const n of [10, 15, 25, 30, 35, 40, 45]) FILTERS['inside_' + n] = [`inside the ${n}`, (p) => p.yardline100 != null && p.yardline100 <= n];
+Object.assign(FILTERS, {
+  drivestart: ['on the first play of a drive', (p) => !!p.prev && p.prev.drive !== p.drive], shortrest: ['on short rest', () => true], hot: ['in the heat (80°F or above)', (p) => p.tempF != null && p.tempF >= 80],
+});
+const DIST_WORDS = [];
+for (let n = 1; n <= 15; n++) DIST_WORDS.push(['togo_' + n, new RegExp(`\\b(1st|first|2nd|second|3rd|third|4th|fourth) and ${n}\\b(?!\\d| ?(yards?)? or)`)]);
+for (const n of [10, 15, 25, 30, 35, 40, 45]) DIST_WORDS.push(['inside_' + n, new RegExp(`\\binside (the |their |our |the opponent.?s? )?${n}\\b(?! ?(yards? )?line (of|in) our)(?!.*\\bown\\b)`)]);
+
 const big = (q) => !!q && ((q.playType === 'pass' && q.complete && q.yards >= 20) || (q.playType === 'run' && q.yards >= 10));
 Object.assign(FILTERS, {
   afterbig: ['after an explosive play', (p) => big(p.prev)], aftersack: ['after a sack', (p) => p.prev?.playType === 'sack'],
@@ -68,7 +78,7 @@ function opponentRank(plays, teams, side) {
 }
 // The play tests for a list of condition keys, with opponent filters filled in.
 export function testsFor(keys, plays, teams, side) {
-  if (keys.some((k) => k.startsWith('after') && !['afterwin', 'afterloss', 'afterbye'].includes(k)) && plays.length && !plays[0].__lk) { linkPrevious(plays); plays[0].__lk = true; }
+  if (keys.some((k) => (k.startsWith('after') || k === 'drivestart') && !['afterwin', 'afterloss', 'afterbye'].includes(k)) && plays.length && !plays[0].__lk) { linkPrevious(plays); plays[0].__lk = true; }
   if (keys.includes('firstdrive') && plays.length && !plays[0].__fdm) {
     const first = new Map(); for (const p of plays) { if (p.drive == null) continue; const k = `${p.gameId}|${p.offense}`; if (!first.has(k) || p.drive < first.get(k)) first.set(k, p.drive); }
     for (const p of plays) p.__fd = p.drive != null && first.get(`${p.gameId}|${p.offense}`) === p.drive; plays[0].__fdm = true;
@@ -80,6 +90,7 @@ export function testsFor(keys, plays, teams, side) {
     if (k === 'home' || k === 'away') return (p) => (side === 'offense' ? p.isHome : !p.isHome) === (k === 'home');
     if (k === 'afterwin' || k === 'afterloss') return (p) => p.prevResult?.[side === 'offense' ? p.offense : p.defense] === (k === 'afterwin' ? 'W' : 'L');
     if (side === 'defense' && (k === 'leading' || k === 'trailing')) return (p) => (k === 'leading' ? p.scoreDiff < 0 : p.scoreDiff > 0); // scoreDiff is the offense's view; "when trailing" is about the team asked about
+    if (k === 'shortrest') return (p) => { const d = p.restDays?.[side === 'offense' ? p.offense : p.defense]; return d != null && d <= 6; };
     if (k === 'afterbye') return (p) => (p.restDays?.[side === 'offense' ? p.offense : p.defense] ?? 0) >= 13;
     if (k === 'wins') return (p) => mg(p) != null && mg(p) > 0; if (k === 'losses') return (p) => mg(p) != null && mg(p) < 0;
     if (k === 'leadbig') return (p) => p.scoreDiff != null && mine(p) >= 9; if (k === 'trailbig') return (p) => p.scoreDiff != null && mine(p) <= -9;
@@ -99,7 +110,8 @@ export function restrict(plays, args) {
 }
 
 export const FILTER_WORDS = [
-  ...GROUP_WORDS,
+  ...GROUP_WORDS, ...DIST_WORDS,
+  ['drivestart', /\b(first|opening) play of (a |the |each |every )?drives?\b|\bdrive.?starters?\b|\bstart(ing)? (a |of a )?drives?\b/], ['shortrest', /\bshort rest\b|\bon a short week\b|\bthursday after\b/], ['hot', /\b(in the )?(heat|hot weather)\b|\b(80|90) degrees\b/], ['first', /\b(1st|first) and \d/], ['second', /\b(2nd|second) and \d/], ['fourth', /\b(4th|fourth) and \d/],
   ['first', /\b(1st|first) downs?\b/], ['second', /\b(2nd|second) downs?\b/], ['third', /\b(3rd|third)[- ]downs?\b|\bthird and\b|\b3rd and\b/], ['fourth', /\b(4th|fourth) downs?\b/], ['early', /\bearly downs?\b/],
   ['q1', /\b(1st|first) quarter\b/], ['q2', /\b(2nd|second) quarter\b/], ['q3', /\b(3rd|third) quarter\b/], ['q4', /\b(4th|fourth) quarter\b|\bin the fourth\b|\bcrunch time\b/],
   ['firsthalf', /\b(1st|first) half\b/], ['secondhalf', /\b(2nd|second) half\b/],
