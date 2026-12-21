@@ -13,7 +13,7 @@ export const DRIVE_METRICS = {
   plays: { label: 'plays per drive', unit: 'plays', high: true, val: (d) => d.n },
 };
 export const DRIVE_TOOLS = {
-  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|threeout|turnover|plays, filters?: conditions at the start of the drive (same words as custom_stat), last?: N games }',
+  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|threeout|turnover|plays, filters: conditions at the start of the drive (same words as custom_stat), last?: N games }',
 };
 const fmt = (m, v) => (m.unit === '%' ? `${v.toFixed(1)}%` : m.unit === 'pts' ? `${v.toFixed(2)} points` : m.unit === 'yds' ? `${v.toFixed(1)} yards` : `${v.toFixed(1)} plays`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
