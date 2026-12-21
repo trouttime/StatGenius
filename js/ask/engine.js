@@ -30,6 +30,9 @@ const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
 // the only answer left is the whole team's play count, which is rarely what a long question meant.
 const vague = (q) => q.intent === 'stat' && q.subject?.kind === 'team' && !q.metric && !q.stat
   && !q.compare && !q.team && String(q.said || '').trim().split(/\s+/).length > 3;
+// Questions about who wins a title or a whole season: no data can answer them, and the next-game odds would mislead.
+const FUTURES = /\b(who (will|is going to|gonna|wins?)|will (they|the \w+|we|\w+) (win|make|get)|chances? (to|of)|odds (to|of|for))\b.*\b(super ?bowl|championship|title|division|conference|playoffs?|mvp|rookie of the year)\b/;
+const PRONOUN = /\b(he|him|his|she|her|they|them|their)\b/;
 const stumped = (q) => (q.topic === 'none' && q.what === 'unknown') || q.confidence <= 0.2 || vague(q);
 
 // env: { store, cfbStore, followed: () => 'DET', liveFor: async (teamCode, meta) => adapted game | null,
@@ -286,18 +289,20 @@ export function makeAsk(env) {
     async ask(question) {
       const managed = manageDefs(question, defs);
       if (managed) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: managed };
+      if (FUTURES.test(question.toLowerCase())) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: { headline: 'I don’t predict titles or seasons, only the next game.', notes: ['Try “what are the Lions’ chances this week” for the betting market’s and ESPN’s numbers.'], plays: [], empty: true } };
       // Win-chance questions: the betting market and ESPN's FPI for the next game, when ESPN can be reached.
       if (isOutlookQuestion(question.toLowerCase())) {
         const answer = await oddsAnswer(question, env.followed()).catch(() => null);
         if (answer) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer };
       }
       let query = await parse(question);
+      const original = query;
       let readAs = null;
       const knows = (w) => !!entities?.knows(w, { team: env.followed(), season: query.scope?.season || new Date().getFullYear() });
       // When the rules came up empty or unsure: the remote model (smart, needs a connection) gets the first try,
       // then the optional on-device model. Either one only rewords; the parser and the data still do the work.
       let extra = { also: [], clarify: null };
-      if (remote.ready() && isWeak(question, query, { stumped, specificity: remote.specificity })) {
+      if (remote.ready() && isWeak(question, query, { stumped, specificity: remote.specificity, names: entities?.find(normalize(question), { entities, followed: env.followed() })?.players?.filter((p) => !p.typo).length || 0 })) {
         const got = await smartRead(question, query, { parse, run, entities, env, remote, knows, recent, stumped });
         if (got.decline) { recent.push(question); return { query, answer: { ...DECLINE }, readAs: null }; }
         query = got.query; readAs = got.readAs; extra = got;
@@ -310,8 +315,18 @@ export function makeAsk(env) {
           if (!stumped(retry)) { query = retry; readAs = said; }
         }
       }
+      // A pronoun with nothing earlier to point at ("how many yards did he have"): ask, don't guess.
+      if (!readAs && !last && !recent.length && PRONOUN.test(question.toLowerCase()) && !entities?.find(normalize(question), { entities, followed: env.followed() })?.players?.length) {
+        return { query, answer: { headline: 'Who do you mean? Name a player or team and I’ll look it up.', notes: ['After that, you can follow up with “he”, “and in the 2nd half”, “same for Montgomery”.'], plays: [], empty: true }, readAs: null };
+      }
       recent.push(question); if (recent.length > 4) recent.shift();
-      const answer = await addClarify(query, await run(query), run);
+      let answer = await run(query);
+      // The model's reading must never make things worse: if it found nothing but the rules' own reading did, keep the rules'.
+      if (readAs && answer.empty && !stumped(original)) {
+        const first = await run(original).catch(() => null);
+        if (first && !first.empty) { query = original; readAs = null; extra = { also: [], clarify: null }; answer = first; }
+      }
+      answer = await addClarify(query, answer, run);
       if (extra.clarify && !answer.clarify) answer.clarify = extra.clarify;
       if (extra.also.length) answer.also = extra.also;
       if (remote.ready() && !answer.empty && (answer.also || isEvaluative(question))) answer.narrate = () => remote.narrate(question, factsOf(answer));
@@ -323,7 +338,7 @@ export function makeAsk(env) {
       if (!quiet) last = query; // quiet reruns (tracked stats) must not change what "and last week?" refers to
       return { query, answer: quiet ? await run(query) : await addClarify(query, await run(query), run) };
     },
-    reset() { last = null; },
+    reset() { last = null; recent.length = 0; },
     context,
   };
 }

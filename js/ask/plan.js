@@ -6,14 +6,17 @@ import { normalize } from './entities.js';
 const EVALUATIVE = /\b(how (good|bad|great|well|poorly)|any good|legit|balling|going off|cooking|clutch|how('| i)?s .{2,30} (doing|been|looking|playing)|(is|are|was|were) .{2,30} (good|bad|elite|trash|solid))\b/;
 const COMPOUND = /\b(and|also|plus|as well as)\b|&/;
 
+// Conditions that only make sense if the question hinted at them (the word "leading" in a rewrite is not a game situation).
+const SUPPORT = { scoreState: /\b(win\w*|lead\w*|ahead|trail\w*|behind|down by|up by|up big|losing|comeback|score)\b/, redZone: /\b(red ?zone|goal ?line|inside the (20|10)|scoring position)\b/, primetime: /\b(prime ?time|monday|thursday|sunday night|snf|mnf|tnf)\b/ };
+
 export const isEvaluative = (q) => EVALUATIVE.test(String(q).toLowerCase());
 
 // Should the remote model look at this question at all?
-export function isWeak(question, query, { stumped, specificity }) {
+export function isWeak(question, query, { stumped, specificity, names = 0 }) {
   const words = String(question).trim().split(/\s+/).length;
   return stumped(query) || (words > 2 && specificity(query) === 0) || words >= 7
     || (words > 2 && query.confidence < 0.8) || (words > 2 && !!query.guessedSubject)
-    || isEvaluative(question) || (words >= 6 && COMPOUND.test(question))
+    || (names >= 2 && !query.compare) || isEvaluative(question) || (words >= 6 && COMPOUND.test(question))
     || (words > 3 && query.subject?.kind === 'team' && !query.metric && specificity(query) <= 1);
 }
 
@@ -27,7 +30,16 @@ export async function smartRead(question, query, d) {
   if (!plan) return out;
   const seen = (season) => entities?.find(normalize(question), { entities, followed: env.followed(), season });
   const sound = (r) => !stumped(r) && remote.explained(r, seen(r.scope?.season), env.followed(), r.said || '');
-  const read = async (said) => { const r = await parse(said); r.said = said; return sound(r) ? r : null; };
+  // A rewrite is only trusted if it keeps every player the question named and invents no condition the question never hinted at.
+  const keeps = (said, r) => {
+    const q = normalize(question);
+    const words = new Set(q.split(/[^a-z0-9']+/));
+    const lost = (seen(r.scope?.season)?.players || []).some((p) => !p.typo && p.player.lname && words.has(p.player.lname.toLowerCase()) && !said.toLowerCase().includes(p.player.lname.toLowerCase()));
+    const f = r.filters || {};
+    const unsupported = Object.entries(SUPPORT).some(([k, re]) => f[k] != null && !re.test(q));
+    return !lost && !unsupported;
+  };
+  const read = async (said) => { const r = await parse(said); r.said = said; return sound(r) && keeps(said, r) ? r : null; };
 
   if (plan.none) {
     if (stumped(query) || query.guessedSubject || remote.specificity(query) <= 2) out.decline = true;
