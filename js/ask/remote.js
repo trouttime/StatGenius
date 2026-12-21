@@ -38,7 +38,7 @@ export async function plan(question, knows, ctx = {}) {
     const queries = (raw.queries || []).slice(0, 3).map(good).filter(Boolean);
     const options = (raw.ask?.options || []).map(good).filter(Boolean);
     // Only tools the app has, with plain settings: a team code, a number, or a name the app knows.
-    const tools = (raw.tools || []).slice(0, 2).filter((x) => x && TOOLS[x.name]).map((x) => ({ name: x.name, args: Object.fromEntries(Object.entries(x.args || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length <= 60 && (v.match(/\b[A-Z][a-z]+/g) || []).every((w) => knows(w))))) }));
+    const tools = (raw.tools || []).slice(0, 2).filter((x) => x && TOOLS[x.name]).map((x) => ({ name: x.name, args: Object.fromEntries(Object.entries(x.args || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length <= 220 && (v.match(/\b[A-Z][a-z]+/g) || []).every((w) => knows(w))))) }));
     return {
       tools,
       queries,
