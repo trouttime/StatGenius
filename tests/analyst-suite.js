@@ -235,5 +235,12 @@ export async function runAnalyst() {
   t('a defense trailing big is the one the offense leads by 9+ against', /over 10 plays/.test(lb.headline), true);
   t('parse: after a sack on third down', parseBuild('what is our epa on third down after a sack')?.filters, 'third,aftersack');
   t('parse: wins and thursdays', parseBuild('our success rate on third down in games we won on thursdays')?.filters, 'third,thursday,wins');
+  const dn = np.map((p) => ({ ...p, offense: 'DET', defense: 'CHI' }));
+  const gN = runBuilder({ team: 'DET', side: 'offense', metric: 'epa', filters: 'opp_nfcnorth' }, { teamCode: (x) => x, plays: dn, teams: ['DET', 'CHI'], followed: 'DET' });
+  const gA = runBuilder({ team: 'DET', side: 'offense', metric: 'epa', filters: 'opp_afceast' }, { teamCode: (x) => x, plays: dn, teams: ['DET', 'CHI'], followed: 'DET' });
+  t('against the NFC North: the Bears are in it, so every play counts', /over 20 plays/.test(gN.headline), true);
+  t('against the AFC East: no Bears, so too few plays', /over 20 plays/.test(gA.headline), false);
+  t('parse: against the NFC North', parseBuild('our epa on third down against the nfc north')?.filters, 'opp_nfcnorth,third');
+  t('parse: against AFC teams', parseBuild('our success rate against afc teams')?.filters, 'opp_afc');
   return { count, failures };
 }

@@ -310,3 +310,8 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - `custom_index`: a fan-invented combined stat (2-4 measures with their own conditions, z-score average on a 50-average scale); `parseIndex` reads 'combine X and Y' from words, the model fills `parts` otherwise. Builder also has `by:'game'` (week-by-week trend).
 - Builder round 3: game-condition filters (home/away, two-minute, no-huddle, cold/wind/dome, prime time, division, after win/loss), `last N games` / `since week N`, team-vs-team (`other`), player-vs-player, `defender_leaders` (sacks/pressures/TFL/INT/PD/FF/tackles under conditions). Defense-side leading/trailing is flipped (scoreDiff is the offense's view). Too-few-plays answers are real answers (thin()), not empty fallthroughs.
 - Conditions moved to analyst/conditions.js (FILTERS + the words for them). Added previous-play (after a sack/explosive play/incompletion/stop/first down/run/pass), opening drive, game result (wins/losses), after a bye, surface, weekday, month, kickoff window, big lead/deficit, field-goal range, backed up, midfield, goal-to-go, run gaps (edge/off tackle/inside), throw depth by air yards. Worker tool text limit is now 1000 chars (needs a Cloudflare redeploy).
+
+## Opponent group conditions (Dec 21)
+- Stackable "against the NFC North / AFC East / NFC teams / AFC teams" conditions (`opp_*` keys in `conditions.js`, from DIVISIONS). The opponent is the other side of the ball.
+- Live check of previous-play, opening drive, backed up, grass/turf, after-a-loss and defender leaderboards passed on the real site.
+- Worker redeployed as version 5c477952 (tool description limit 1000, arg limit 240).

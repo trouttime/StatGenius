@@ -1,6 +1,7 @@
 // Conditions a fan can stack on a stat ("on 3rd down, when trailing, in the cold, after a sack"), each a plain test on one play,
 // plus the words that mean them. Used by the team, player and defender builders.
 import { linkPrevious } from '../../engine/query.js';
+import { DIVISIONS } from '../facts/games.js';
 
 const SCRIM = new Set(['run', 'pass', 'sack', 'scramble']);
 export const dirOf = (p) => p.runLocation || p.passLocation || null;
@@ -26,6 +27,13 @@ export const FILTERS = {
   vsgood: ['against strong opponents (top 10 unit)', () => true], vsbad: ['against weak opponents (bottom 10 unit)', () => true],
   run: ['on runs', (p) => p.playType === 'run'], pass: ['on passes', (p) => p.playType === 'pass' || p.playType === 'sack' || p.playType === 'scramble'],
 };
+
+
+// Opponent groups: "against the NFC North", "against AFC teams". The opponent is the other side of the ball.
+const GROUPS = {}; for (const [d, ts] of Object.entries(DIVISIONS)) { GROUPS['opp_' + d.toLowerCase().replace(' ', '')] = [`against the ${d}`, ts]; }
+for (const c of ['AFC', 'NFC']) GROUPS['opp_' + c.toLowerCase()] = [`against ${c} teams`, Object.entries(DIVISIONS).filter(([d]) => d.startsWith(c)).flatMap(([, t]) => t)];
+for (const [k, [label]] of Object.entries(GROUPS)) FILTERS[k] = [label, () => true];
+const GROUP_WORDS = Object.keys(GROUPS).map((k) => { const d = k.slice(4); const m = d.match(/^(afc|nfc)(east|west|north|south)?$/); return [k, new RegExp(`\\b(against|vs\\.?|versus)( the)? ${m[1]}${m[2] ? ' ?' + m[2] : '(?! ?(east|west|north|south))( teams| opponents| foes)?'}\\b`)]; });
 
 const big = (q) => !!q && ((q.playType === 'pass' && q.complete && q.yards >= 20) || (q.playType === 'run' && q.yards >= 10));
 Object.assign(FILTERS, {
@@ -77,6 +85,7 @@ export function testsFor(keys, plays, teams, side) {
     if (k === 'leadbig') return (p) => p.scoreDiff != null && mine(p) >= 9; if (k === 'trailbig') return (p) => p.scoreDiff != null && mine(p) <= -9;
     if (k === 'vsgood') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 99) <= 10;
     if (k === 'vsbad') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 0) >= teams.length - 9;
+    if (GROUPS[k]) { const set = new Set(GROUPS[k][1]); return (p) => set.has(side === 'offense' ? p.defense : p.offense); }
     return FILTERS[k][1];
   });
 }
@@ -90,6 +99,7 @@ export function restrict(plays, args) {
 }
 
 export const FILTER_WORDS = [
+  ...GROUP_WORDS,
   ['first', /\b(1st|first) downs?\b/], ['second', /\b(2nd|second) downs?\b/], ['third', /\b(3rd|third)[- ]downs?\b|\bthird and\b|\b3rd and\b/], ['fourth', /\b(4th|fourth) downs?\b/], ['early', /\bearly downs?\b/],
   ['q1', /\b(1st|first) quarter\b/], ['q2', /\b(2nd|second) quarter\b/], ['q3', /\b(3rd|third) quarter\b/], ['q4', /\b(4th|fourth) quarter\b|\bin the fourth\b|\bcrunch time\b/],
   ['firsthalf', /\b(1st|first) half\b/], ['secondhalf', /\b(2nd|second) half\b/],
