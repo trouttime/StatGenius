@@ -11,13 +11,14 @@ import { SHIFT_TOOLS, runShifts } from './shifts.js';
 import { SITU_TOOLS, runSituation } from './situ.js';
 import { ADV_TEAM_TOOLS, runAdvanced } from './advanced.js';
 import { ADV_PLAYER_TOOLS, runPlayers } from './players.js';
-import { runPlayerBuilder } from './pbuilder.js';
+import { runPlayerBuilder, runDefenderBuilder } from './pbuilder.js';
 import { runIndex } from './builder.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
   custom_stat: 'Build a new stat: one measure under stacked conditions, ranked across the league. args: { team?, side, metric: epa|success|explosive|conversion|turnovers|sacks|ypp|passrate|firstdown|points, filters: "third,leading,deep" from first..fourth,early,q1..q4,firsthalf,secondhalf,leading,trailing,close,blowout,redzone,goalline,short,long,shotgun,undercenter,left,middle,right,deep,shortpass,run,pass,vsgood,vsbad,home,away,twomin,nohuddle,cold,wind,dome,primetime,division,afterwin,afterloss; last?: N games; other?: team; split?: "leading,trailing"; by?: "game"; scope?: "live" }',
   custom_index: 'Invent a combined stat: 2-4 measures, each with its own conditions, averaged into one 0-100 score for all teams. args: { name?, side, team?, parts: "success@third+trailing,explosive@q4,turnovers" (metric@filters, same words as custom_stat) }',
+  defender_leaders: 'Who leads in a defensive count under stacked conditions. args: { stat: sacks|pressures|tfl|ints|pd|ff|tackles, filters: "third,trailing" (same words as custom_stat), team?, last?: N games }',
   custom_player_stat: 'Build a new player stat: one player, or all backs/QBs/receivers, under stacked conditions. args: { player?, role: rusher|passer|receiver, metric: epa|success|explosive|ypp|points|firstdown|turnovers, filters: "third,trailing" (same words as custom_stat), team? }',
 };
 const ALL = {
@@ -55,6 +56,7 @@ export async function runTool(name, args, ctx) {
   if (meta.noData) return none('I need the season data for that, and it isn’t loaded.');
   const { teams, values, plays } = await base(env, meta, season);
   if (name === 'custom_index') return runIndex(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
+  if (name === 'defender_leaders') return runDefenderBuilder(args, { plays, teams, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
   if (name === 'custom_player_stat') return runPlayerBuilder(args, { plays, teams, meta, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
   if (BUILD_TOOLS[name]) {
     const live = args.scope === 'live' && env.liveFor ? await env.liveFor(env.followed(), meta).catch(() => null) : null;

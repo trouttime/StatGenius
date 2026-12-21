@@ -65,6 +65,7 @@ export function testsFor(keys, plays, teams, side) {
   return keys.map((k) => {
     if (k === 'home' || k === 'away') return (p) => (side === 'offense' ? p.isHome : !p.isHome) === (k === 'home');
     if (k === 'afterwin' || k === 'afterloss') return (p) => p.prevResult?.[side === 'offense' ? p.offense : p.defense] === (k === 'afterwin' ? 'W' : 'L');
+    if (side === 'defense' && (k === 'leading' || k === 'trailing')) return (p) => (k === 'leading' ? p.scoreDiff < 0 : p.scoreDiff > 0); // scoreDiff is the offense's view; "when trailing" is about the team asked about
     if (k === 'vsgood') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 99) <= 10;
     if (k === 'vsbad') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 0) >= teams.length - 9;
     return FILTERS[k][1];
@@ -264,4 +265,14 @@ export function parseIndex(lc) {
   }
   if (parts.length < 2) return null;
   return { parts: parts.slice(0, 4).join(','), side: /\b(defense|defence|allow\w*)\b/.test(lc) ? 'defense' : 'offense', name: /\bclutch\b/.test(lc) ? 'Clutch rating' : undefined };
+}
+
+// Defender leaderboards: "who has the most sacks on third down when we trail", counted from the defenders listed on each play.
+const DEF_STATS = [['sacks', /\bsacks?\b/], ['pressures', /\bpressures?\b|\bqb hits?\b|\bhits? on the (qb|quarterback)\b/], ['tfl', /\btackles? for (a )?loss\b|\btfls?\b/], ['ints', /\binterceptions?\b|\bpicks?\b/], ['pd', /\bpasses defended\b|\bpass breakups?\b|\bpass deflections?\b/], ['ff', /\bforced fumbles?\b|\bstrip sacks?\b/], ['tackles', /\btackles?\b/]];
+export function parseDefender(lc) {
+  if (!/\b(who|which|most|leaders?|leads?|top|best|rank\w*|all)\b/.test(lc)) return null;
+  const stat = (DEF_STATS.find(([, re]) => re.test(lc)) || [])[0];
+  const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !['run', 'pass'].includes(k)).map(([k]) => k);
+  if (!stat || !filters.length) return null;
+  return { stat, filters: filters.join(','), last: lastN(lc), since: (lc.match(/\bsince week (\d{1,2})\b/) || [])[1] };
 }

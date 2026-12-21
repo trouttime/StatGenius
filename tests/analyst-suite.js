@@ -9,7 +9,7 @@ import { runShifts } from '../js/ask/analyst/shifts.js';
 import { runSituation } from '../js/ask/analyst/situ.js';
 import { adjustedRatings, passOverExpected, runAdvanced } from '../js/ask/analyst/advanced.js';
 import { composite, runPlayers } from '../js/ask/analyst/players.js';
-import { runPlayerBuilder } from '../js/ask/analyst/pbuilder.js';
+import { runPlayerBuilder, runDefenderBuilder } from '../js/ask/analyst/pbuilder.js';
 import { parseIndex, runIndex, runBuilder, parseBuild, filterKeys, nameOf } from '../js/ask/analyst/builder.js';
 
 export async function runAnalyst() {
@@ -215,5 +215,12 @@ export async function runAnalyst() {
   t('range: last 2 games keeps weeks 5 and 6 only (10 plays)', /over 10 plays/.test(lg.headline), true);
   t('parse: last N games', parseBuild('what is our success rate on third down in the last 4 games')?.last, 4);
   t('parse: two-minute and cold', parseBuild('our epa in the two minute drill when it is cold')?.filters, 'twomin,cold');
+  const dp = []; for (let i = 0; i < 10; i++) dp.push({ offense: 'BBB', defense: 'AAA', playType: 'pass', down: 3, toGo: 6, scoreDiff: 3, defenders: [{ id: 'd1', name: 'Edge One', code: i < 6 ? 's' : 'h' }, { id: 'd2', name: 'Edge Two', code: 'q' }] });
+  const dl = runDefenderBuilder({ stat: 'sacks', filters: 'third,leading' }, { plays: dp, teams: ['AAA', 'BBB'], teamCode: (x) => x });
+  t('defender leaders: the defense leading means the offense trails, so a 3-point offense lead does not count', dl.empty, true);
+  t('defender leaders: the defense trailing counts these plays', runDefenderBuilder({ stat: 'sacks', filters: 'third,trailing' }, { plays: dp, teams: ['AAA', 'BBB'], teamCode: (x) => x }).empty, undefined);
+  const dl2 = runDefenderBuilder({ stat: 'sacks', filters: 'third' }, { plays: dp, teams: ['AAA', 'BBB'], teamCode: (x) => x });
+  t('defender leaders: 6 sacks and 4 half sacks is 8', /Edge One has the most sacks.*: 8\./.test(dl2.headline), true);
+  t('route: defender leaders', r('who has the most sacks on third down when we are trailing')?.[0].name, 'defender_leaders');
   return { count, failures };
 }

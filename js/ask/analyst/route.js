@@ -1,6 +1,6 @@
 // Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
-import { parseBuild, parseIndex } from './builder.js';
+import { parseBuild, parseIndex, parseDefender } from './builder.js';
 import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
@@ -39,6 +39,8 @@ const GROUPQ = /\b(which|who|top|best|worst|leaders?|rank\w*|all|every|most|leas
 export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName } = {}) {
   const lc = String(question || '').toLowerCase();
   const pb = parseBuild(lc);
+  const pd = parseDefender(lc);
+  if (pd && !/\b(odds|record|salary|contract)\b/.test(lc) && (!hasPlayer || GROUPQ.test(lc) || /\b(who|which|most|leaders?|leads?)\b/.test(lc))) return [{ name: 'defender_leaders', args: { ...pd, team: OURS.test(lc) ? followed : undefined } }];
   // One named player on a stacked-condition stat ("Gibbs success rate on 3rd down when trailing"), or every back/QB/receiver.
   if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || (hasPlayer ? playerName : roleFor(lc)))) {
     const grp = GROUPQ.test(lc);

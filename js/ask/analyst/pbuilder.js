@@ -77,3 +77,31 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
     line: `${rows.length} ${R.who} ranked${t ? `; ${teamName(t)}’s best is ${ord(top[0].rank)} overall` : ''}.`,
     table: { head: ['#', 'Player', 'Team', V.label, R.unit], rows: top.map((r) => [r.rank, r.name, r.team, fmt(V, r.value), r.n]) }, notes, plays: [] };
 }
+
+// Counting stats for defenders under stacked conditions, from the defenders listed on each play (s sack, h half sack, q QB hit, l tackle for loss, i interception, d pass defended, f forced fumble, t/a tackle).
+const DEF = {
+  sacks: ['sacks', (c) => (c.includes('s') ? 1 : c.includes('h') ? 0.5 : 0)], pressures: ['sacks and QB hits', (c) => (c.includes('s') ? 1 : c.includes('h') ? 0.5 : 0) + (c.includes('q') ? 1 : 0)],
+  tfl: ['tackles for loss', (c) => (c.includes('l') ? 1 : 0)], ints: ['interceptions', (c) => (c.includes('i') ? 1 : 0)], pd: ['passes defended', (c) => (c.includes('d') ? 1 : 0)],
+  ff: ['forced fumbles', (c) => (c.includes('f') ? 1 : 0)], tackles: ['tackles', (c) => (c.includes('t') || c.includes('a') ? 1 : 0)],
+};
+export function runDefenderBuilder(args, { plays: all, teams, followed, teamCode }) {
+  const plays = restrict(all, args);
+  const [label, score] = DEF[args.stat] || DEF.sacks;
+  const keys = filterKeys(args.filters);
+  const tests = testsFor(keys, plays, teams, 'defense');
+  if (!plays.some((p) => p.defenders)) return none('Defender-by-play data is still being built. Try again after tonight’s data update.');
+  const acc = new Map();
+  for (const p of plays) {
+    if (!p.defenders || !tests.every((f) => f(p))) continue;
+    for (const d of p.defenders) { const v = score(d.code || ''); if (!v) continue; const e = acc.get(d.id) || { id: d.id, name: d.name, team: p.defense, n: 0 }; e.n += v; acc.set(d.id, e); }
+  }
+  const t = teamCode(args.team);
+  let rows = [...acc.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)); rows.forEach((r, i) => { r.rank = i + 1; });
+  if (t) rows = rows.filter((r) => r.team === t);
+  const cond = keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
+  if (!rows.length) return none(`No one has any ${label}${cond}.`);
+  const top = rows.slice(0, 8); const fmtN = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+  return { headline: `${top[0].name} has the most ${label}${cond}${t ? ` on the ${teamName(t)}` : ' in the league'}: ${fmtN(top[0].n)}.`, line: `${top[1] ? `Next: ${top.slice(1, 4).map((r) => `${r.name} ${fmtN(r.n)}`).join(', ')}.` : ''}`,
+    table: { head: ['#', 'Player', 'Team', label], rows: top.map((r) => [r.rank, r.name, r.team, fmtN(r.n)]) },
+    notes: ['Counted from the defenders listed on each play this season. These are totals, not rates, so players who play more snaps have an edge. Half sacks count as 0.5.'], plays: [] };
+}
