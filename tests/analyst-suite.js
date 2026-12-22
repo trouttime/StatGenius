@@ -346,6 +346,12 @@ export async function runAnalyst() {
   t('tier: two names is hard', tierFor('goff or burrow on third down', { names: 2 }), 'big');
   t('tier: short tools keep the matching ones', Object.keys(shortTools('who is injured on defense', { injury_impact: 'injuries impact on defense', havoc: 'tackles for loss', team_rank: 'rank teams' }, 1))[0], 'injury_impact');
   t('route: first and ten reads ten as a distance, not the Titans', r('how do we do on first and ten in the first quarter at home')?.[0].args.other, undefined);
+  t('route: games scoring 30+', r('how many games have we scored 30 or more points')?.[0].name, 'game_q');
+  t('route: record when rushing 150', r('what is our record when we rush for 150 yards')?.[0].args.th[0].key, 'rushyards');
+  t('route: toughest opponent', r('who is the toughest opponent we have faced')?.[0].args.op, 'opp');
+  t('route: comebacks', r('how many comebacks do we have')?.[0].args.conds[0], 'comeback');
+  t('route: gibbs 100 yard games', r('how many games has gibbs rushed for 100 yards', { hasPlayer: true, playerName: 'Jahmyr Gibbs', playerPos: 'RB' })?.[0].name, 'player_q');
+  t('route: most consistent receiver', r('who is our most consistent receiver week to week')?.[0].args.role, 'receiver');
   t('route: first and ten sets down and distance', r('how do we do on first and ten in the first quarter at home')?.[0].args.filters.includes('togo_10'), true);
   t('route: run rate is its own measure', r('what is our run rate on second and short when leading by 7 or more')?.[0].args.metric, 'runrate');
   t('route: most yards in the red zone is a sum by receiver', r('which receiver has the most yards inside the red zone for us')?.[0].args.metric, 'yardsum');

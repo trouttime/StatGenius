@@ -5,6 +5,8 @@ import { parseDrive, parseDriveLong } from './drives.js';
 import { parseGameSplit, parseGameRank, parseGameMargin, parseLeagueRecord, parsePlayerGame } from './gamesplit.js';
 import { parseCount, parseShare } from './counts.js';
 import { parseRatio, parseGamePoints } from './ratio.js';
+import { parseGameQ } from './gameq.js';
+import { parsePlayerQ } from './playerq.js';
 import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
@@ -49,12 +51,16 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const gp = !hasPlayer ? parseGamePoints(lc) : null;
   if (gp) return [{ name: 'game_points', args: { ...gp, team: OURS.test(lc) || !teamsIn(lc).length ? followed : teamsIn(lc)[0] } }];
+  const pq = parsePlayerQ(lc, { hasPlayer, playerPos });
+  if (pq) return [{ name: 'player_q', args: { ...pq, player: hasPlayer ? playerName : undefined, team: pq.op === 'steady' ? followed : undefined } }];
   const pg = parsePlayerGame(lc, { hasPlayer, playerPos });
   if (pg) return [{ name: 'player_game', args: { ...pg, player: hasPlayer ? playerName : undefined, team: !hasPlayer && OURS.test(lc) ? followed : undefined } }];
   const lr = !hasPlayer ? parseLeagueRecord(lc) : null;
   if (lr) return [{ name: 'league_record', args: lr }];
   const gm = !hasPlayer ? parseGameMargin(lc) : null;
   if (gm) return [{ name: 'game_margin', args: { ...gm, team: OURS.test(lc) ? followed : teamsIn(lc).length === 1 ? teamsIn(lc)[0] : followed } }];
+  const gq = !hasPlayer && !WHICHTEAM.test(lc) ? parseGameQ(lc) : null;
+  if (gq) return [{ name: 'game_q', args: { ...gq, team: OURS.test(lc) || !teamsIn(lc).length ? followed : teamsIn(lc)[0] } }];
   const gr = !hasPlayer ? parseGameRank(lc) : null;
   if (gr && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_rank', args: { ...gr, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const rt = !hasPlayer ? parseRatio(lc) : null;

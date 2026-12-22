@@ -356,3 +356,8 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 ## Round 13
 - ratio.js: generic 'A per B' (ratio_stat, now the 32nd visible AI tool): counts over plays/dropbacks/carries/first downs/drives under any conditions; game_points (most points against us / highest scoring game). Cache v84.
 - Workflow cleanup only deletes artifacts from this or older runs (a newer run's artifact was getting deleted, failing deploys). Cache v85.
+
+## Round 14 — game table + player log building blocks
+- gametable.js: one row per team per game (pf/pa, yards, turnovers, sacks, possession, maxlead/maxdeficit, halftime diff, opponent win rate).
+- gameq.js (tool game_q): counts/averages/records under any mix of conditions + thresholds; toughest/best-beaten opponent.
+- playerlog.js + playerq.js (tool player_q): per-player game log; "how many games 100 yards / 3 TD" (this season), consistency / boom-or-bust among team players.

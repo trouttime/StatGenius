@@ -1,0 +1,47 @@
+// Questions over the player game log: games above a threshold, and who is steadiest or most boom-or-bust.
+import { teamName } from '../describe.js';
+import { logOf } from './playerlog.js';
+
+const MEAS = [
+  ['rushyds', 'rushing yards', /\brush(ed|ing)?( for)? ?(\d+)?\s*(yards)?|\byards on the ground\b|\brushing yards\b/, 'rusher'], ['recyds', 'receiving yards', /\breceiving yards\b|\b(catch|caught|receive|received)\b.*\byards\b|\breceiving\b/, 'receiver'],
+  ['passyds', 'passing yards', /\bpassing yards\b|\b(throw|threw|pass|passed)( for)?\b.*\byards\b/, 'passer'], ['rec', 'catches', /\b(receptions?|catches|catch(ed)?)\b/, 'receiver'], ['tgt', 'targets', /\btargets?\b/, 'receiver'],
+  ['rushatt', 'carries', /\b(carries|rushing attempts|rushes)\b/, 'rusher'], ['passtd', 'touchdown passes', /\btouchdown passes\b|\bthrow\w* \d+ touchdowns?\b|\bpassing touchdowns?\b/, 'passer'], ['rushtd', 'rushing touchdowns', /\brushing touchdowns?\b/, 'rusher'], ['rectd', 'receiving touchdowns', /\breceiving touchdowns?\b/, 'receiver'],
+  ['td', 'touchdowns', /\btouchdowns?\b|\btds?\b/, null], ['scrimyds', 'yards from scrimmage', /\byards from scrimmage\b|\bscrimmage yards\b|\btotal yards\b/, 'rusher'],
+];
+const ROLEKEY = { rusher: 'rushyds', receiver: 'recyds', passer: 'passyds' };
+export function parsePlayerQ(lc, { hasPlayer, playerPos } = {}) {
+  if (/\b(career|since 20\d\d|all.time|ever|history|last year)\b/.test(lc)) return null;
+  const cons = /\b(consistent|consistency|steady|reliable|boom.or.bust|boom.and.bust|volatile|inconsistent|up and down|week to week|week.to.week)\b/.test(lc);
+  const role = /\bwide receivers?|receivers?|wrs?|tight ends?|pass catchers?\b/.test(lc) ? 'receiver' : /\b(running backs?|backs|rbs?|rushers?)\b/.test(lc) ? 'rusher' : /\b(quarterbacks?|qbs?)\b/.test(lc) ? 'passer' : null;
+  if (!hasPlayer && cons && role) return { op: 'steady', role, bust: /\b(boom|bust|volatile|inconsistent|up and down)\b/.test(lc) || undefined };
+  if (!hasPlayer) return null;
+  if (!/\bhow many (games|times)\b|\bin how many games\b/.test(lc)) return null;
+  const m = lc.match(/(?:(over|more than|at least|under|fewer than|less than|exactly)\s+)?(\d{1,3})(\+| or more| or fewer| or less)?\s+(rushing yards|receiving yards|passing yards|yards|receptions?|catches|targets?|carries|touchdowns?|touchdown passes|rushing touchdowns?|receiving touchdowns?)\b/);
+  const posRole = { QB: 'passer', RB: 'rusher', FB: 'rusher', WR: 'receiver', TE: 'receiver' }[playerPos];
+  if (!m) { if (/\b(score[sd]?|had|have|has|get|got) (a|at least one|an?) (touchdown|td)\b|\bscored\b|\bfound the end zone\b/.test(lc)) return { op: 'count', key: 'td', n: 1, cmp: 'ge' }; return null; }
+  const w = m[1] || ''; const suf = m[3] || ''; const cmp = /under|fewer|less/.test(w) || /or fewer|or less/.test(suf) ? 'lt' : /over|more than/.test(w) ? 'gt' : /exactly/.test(w) ? 'eq' : 'ge';
+  const phrase = m[4]; let key = /rushing yards/.test(phrase) ? 'rushyds' : /receiving yards/.test(phrase) ? 'recyds' : /passing yards/.test(phrase) ? 'passyds' : /yards/.test(phrase) ? (/\brush/.test(lc) ? 'rushyds' : /\b(catch|caught|receiv)/.test(lc) ? 'recyds' : /\b(throw|threw|pass)/.test(lc) ? 'passyds' : ROLEKEY[posRole] || 'rushyds')
+    : /receptions?|catches/.test(phrase) ? 'rec' : /targets?/.test(phrase) ? 'tgt' : /carries/.test(phrase) ? 'rushatt' : /touchdown passes/.test(phrase) ? 'passtd' : /rushing touchdown/.test(phrase) ? 'rushtd' : /receiving touchdown/.test(phrase) ? 'rectd' : (/\b(throw|threw|pass)\w*\b/.test(lc) && posRole === 'passer' ? 'passtd' : 'td');
+  return { op: 'count', key, n: Number(m[2]), cmp };
+}
+const CMP = { ge: (a, n) => a >= n, gt: (a, n) => a > n, lt: (a, n) => a < n, eq: (a, n) => a === n };
+const LABEL = Object.fromEntries(MEAS.map((m) => [m[0], m[1]]));
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z ]/g, '');
+export function runPlayerQ(args, { teamCode, plays, followed }) {
+  const log = logOf(plays);
+  if (args.op === 'steady') {
+    const team = teamCode(args.team) || followed; const key = ROLEKEY[args.role]; const by = new Map();
+    for (const r of log) { if (r.team !== team) continue; const a = by.get(r.id) || { name: r.name, v: [] }; a.v.push(r[key]); by.set(r.id, a); }
+    const total = Math.max(...[...by.values()].map((a) => a.v.length)); const rows = [...by.values()].filter((a) => a.v.length >= Math.max(5, total * 0.5)).map((a) => { const m = a.v.reduce((x, y) => x + y, 0) / a.v.length; const sd = Math.sqrt(a.v.reduce((x, y) => x + (y - m) ** 2, 0) / a.v.length); return { ...a, m, sd, cv: m > 0 ? sd / m : 9, n: a.v.length, lo: Math.min(...a.v), hi: Math.max(...a.v) }; }).filter((a) => a.m >= (args.role === 'passer' ? 100 : 20));
+    if (rows.length < 2) return { headline: 'There aren’t enough games to compare steadiness yet.', notes: [], plays: [], empty: true };
+    rows.sort((a, b) => (args.bust ? b.cv - a.cv : a.cv - b.cv)); const t = rows[0]; const lab = key === 'recyds' ? 'receiving' : key === 'rushyds' ? 'rushing' : 'passing';
+    return { headline: `${t.name} is ${teamName(team)}’s ${args.bust ? 'most boom-or-bust' : 'most consistent'} ${args.role} week to week: ${t.m.toFixed(0)} ${lab} yards a game, ranging from ${t.lo} to ${t.hi}.`, line: `Next: ${rows.slice(1, 4).map((a) => `${a.name} (${a.m.toFixed(0)} avg, ${a.lo} to ${a.hi})`).join('; ')}.`,
+      table: { head: ['Player', 'Games', 'Avg yards', 'Low', 'High', 'Spread vs avg'], rows: rows.slice(0, 6).map((a) => [a.name, a.n, a.m.toFixed(0), a.lo, a.hi, `${(a.cv * 100).toFixed(0)}%`]) }, notes: ['Steadiness is how far a player’s weekly yards swing around his own average (smaller % is steadier). Players need at least half the team’s games and a real role.'], plays: [] };
+  }
+  const want = norm(args.player).split(/\s+/).filter((w) => w.length > 2).pop(); const ini = norm(args.player).replace(/ /g, '')[0];
+  const mine = log.filter((r) => norm(r.name).includes(want) && norm(r.name).replace(/ /g, '')[0] === ini && (!args.team || r.team === args.team));
+  if (!mine.length) return { headline: 'I couldn’t find that player’s games.', notes: [], plays: [], empty: true };
+  const f = CMP[args.cmp] || CMP.ge; const hits = mine.filter((r) => f(r[args.key], args.n)); const word = { ge: 'at least', gt: 'more than', lt: 'fewer than', eq: 'exactly' }[args.cmp];
+  return { headline: `${mine[0].name} had ${word} ${args.n} ${LABEL[args.key]} in ${hits.length} of ${mine.length} games this season.`, line: hits.length ? `${hits.sort((a, b) => a.week - b.week).slice(0, 8).map((r) => `Week ${r.week} vs ${r.opp} (${r[args.key]})`).join('; ')}.` : '',
+    notes: ['Built from this season’s plays. Games only count if he had at least one play in them.'], plays: [] };
+}
