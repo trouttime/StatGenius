@@ -32,16 +32,17 @@ export function runPlayerQ(args, { teamCode, plays, followed }) {
   if (args.op === 'steady') {
     const team = teamCode(args.team) || followed; const key = ROLEKEY[args.role]; const by = new Map();
     for (const r of log) { if (r.team !== team) continue; const a = by.get(r.id) || { name: r.name, v: [] }; a.v.push(r[key]); by.set(r.id, a); }
-    const total = Math.max(...[...by.values()].map((a) => a.v.length)); const rows = [...by.values()].filter((a) => a.v.length >= Math.max(5, total * 0.5)).map((a) => { const m = a.v.reduce((x, y) => x + y, 0) / a.v.length; const sd = Math.sqrt(a.v.reduce((x, y) => x + (y - m) ** 2, 0) / a.v.length); return { ...a, m, sd, cv: m > 0 ? sd / m : 9, n: a.v.length, lo: Math.min(...a.v), hi: Math.max(...a.v) }; }).filter((a) => a.m >= (args.role === 'passer' ? 100 : 20));
+    const total = Math.max(...[...by.values()].map((a) => a.v.length)); const rows = [...by.values()].filter((a) => a.v.length >= Math.max(5, total * 0.5)).map((a) => { const m = a.v.reduce((x, y) => x + y, 0) / a.v.length; const sd = Math.sqrt(a.v.reduce((x, y) => x + (y - m) ** 2, 0) / a.v.length); return { ...a, m, sd, cv: m > 0 ? sd / m : 9, n: a.v.length, lo: Math.min(...a.v), hi: Math.max(...a.v) }; }).filter((a) => a.m >= (args.role === 'passer' ? 100 : 30));
     if (rows.length < 2) return { headline: 'There aren’t enough games to compare steadiness yet.', notes: [], plays: [], empty: true };
     rows.sort((a, b) => (args.bust ? b.cv - a.cv : a.cv - b.cv)); const t = rows[0]; const lab = key === 'recyds' ? 'receiving' : key === 'rushyds' ? 'rushing' : 'passing';
     return { headline: `${t.name} is ${teamName(team)}’s ${args.bust ? 'most boom-or-bust' : 'most consistent'} ${args.role} week to week: ${t.m.toFixed(0)} ${lab} yards a game, ranging from ${t.lo} to ${t.hi}.`, line: `Next: ${rows.slice(1, 4).map((a) => `${a.name} (${a.m.toFixed(0)} avg, ${a.lo} to ${a.hi})`).join('; ')}.`,
       table: { head: ['Player', 'Games', 'Avg yards', 'Low', 'High', 'Spread vs avg'], rows: rows.slice(0, 6).map((a) => [a.name, a.n, a.m.toFixed(0), a.lo, a.hi, `${(a.cv * 100).toFixed(0)}%`]) }, notes: ['Steadiness is how far a player’s weekly yards swing around his own average (smaller % is steadier). Players need at least half the team’s games and a real role.'], plays: [] };
   }
   const want = norm(args.player).split(/\s+/).filter((w) => w.length > 2).pop(); const ini = norm(args.player).replace(/ /g, '')[0];
-  const mine = log.filter((r) => norm(r.name).includes(want) && norm(r.name).replace(/ /g, '')[0] === ini && (!args.team || r.team === args.team));
+  let mine = log.filter((r) => norm(r.name).includes(want) && norm(r.name).replace(/ /g, '')[0] === ini && (!args.team || r.team === args.team));
+  if (new Set(mine.map((r) => r.id)).size > 1) { const cnt = new Map(); for (const r of mine) cnt.set(r.id, (cnt.get(r.id) || 0) + (r.team === followed ? 1000 : 1)); const best = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0][0]; mine = mine.filter((r) => r.id === best); }
   if (!mine.length) return { headline: 'I couldn’t find that player’s games.', notes: [], plays: [], empty: true };
   const f = CMP[args.cmp] || CMP.ge; const hits = mine.filter((r) => f(r[args.key], args.n)); const word = { ge: 'at least', gt: 'more than', lt: 'fewer than', eq: 'exactly' }[args.cmp];
-  return { headline: `${mine[0].name} had ${word} ${args.n} ${LABEL[args.key]} in ${hits.length} of ${mine.length} games this season.`, line: hits.length ? `${hits.sort((a, b) => a.week - b.week).slice(0, 8).map((r) => `Week ${r.week} vs ${r.opp} (${r[args.key]})`).join('; ')}.` : '',
+  return { headline: `${mine[0].name} had ${word} ${args.n} ${args.n === 1 ? LABEL[args.key].replace(/s$/, '') : LABEL[args.key]} in ${hits.length} of ${mine.length} games this season.`, line: hits.length ? `${hits.sort((a, b) => a.week - b.week).slice(0, 8).map((r) => `Week ${r.week} vs ${r.opp} (${r[args.key]})`).join('; ')}.` : '',
     notes: ['Built from this season’s plays. Games only count if he had at least one play in them.'], plays: [] };
 }

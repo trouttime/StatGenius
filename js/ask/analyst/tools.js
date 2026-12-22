@@ -18,6 +18,7 @@ import { runGameSplit, runGameRank, runGameMargin, runLeagueRecord, runPlayerGam
 import { runCount, runShare } from './counts.js';
 import { runGameQ } from './gameq.js';
 import { runPlayerQ } from './playerq.js';
+import { runCompose } from './compose.js';
 import { runRatio, runGamePoints, RATIO_TOOLS } from './ratio.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
@@ -63,6 +64,7 @@ export async function runTool(name, args, ctx) {
   const { teams, values, plays } = await base(env, meta, season);
   if (name === 'custom_index') return runIndex(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'defender_leaders') return runDefenderBuilder(args, { plays, teams, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
+  if (name === 'compose') return runCompose(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'player_q') return runPlayerQ(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_q') return runGameQ(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_points') return runGamePoints(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
