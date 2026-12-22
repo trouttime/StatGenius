@@ -24,6 +24,8 @@ const CONDS = [
   ['badD', 'we face a below-average defense', (r) => r.oppdef != null && r.oppdef > r.lgpa, /\b(below.average|bad|weak|poor|worse than average|worst|soft) defenses?\b/],
   ['goodO', 'we face an above-average offense', (r) => r.oppoff != null && r.oppoff > r.lgpf, /\b(above.average|good|top|elite|strong|best) offenses?\b/],
   ['badO', 'we face a below-average offense', (r) => r.oppoff != null && r.oppoff < r.lgpf, /\b(below.average|bad|weak|poor|worst) offenses?\b/],
+  ['shut1h', 'we are shut out in the first half', (r) => r.pf1h === 0, /\bshut ?out\b.*\b(first half|1st half|at half|at halftime)\b|\b(no|zero|0) points in the first half\b|\bscoreless first half\b|\bfail\w* to score in the first half\b/],
+  ['shutout', 'we are shut out', (r) => r.pf === 0, /\bshut ?out\b|\bscoreless games?\b/],
   ['first', 'we score first', (r) => r.scoredfirst === true, /\b(score|scored|scores) first\b|\bscoring first\b/], ['hlead', 'we lead at halftime', (r) => r.halfdiff != null && r.halfdiff > 0, /\b(lead|led|leading|ahead)( at| by) (the )?half(time)?\b/],
   ['htrail', 'we trail at halftime', (r) => r.halfdiff != null && r.halfdiff < 0, /\b(trail|trailed|trailing|behind|down) at (the )?half(time)?\b/], ['close', 'the game is within one score', (r) => Math.abs(r.margin) <= 8, /\bone.score games?\b|\bclose games?\b|\bdecided by (one score|8 points or fewer)\b/],
   ['blow', 'the game is decided by 17+', (r) => Math.abs(r.margin) >= 17, /\bblowouts?\b/], ['blown', 'we blow a lead of 7+', (r) => !r.win && r.maxlead >= 7, /\bblow\w* (a |the |our )?leads?\b|\bblown leads?\b|\blost after leading\b|\bgave away a lead\b/],
@@ -55,7 +57,7 @@ export function parseGameQ(lc) {
   const opq0 = /\b(toughest|hardest|strongest|best|worst|weakest|easiest)\b.*\b(opponent|team)s?\b.*\b(faced|played|beat|beaten|lost to)\b|\b(best|worst) (team|opponent) we (have )?(beat|beaten|lost to|faced|played)\b|\bstrength of (our )?schedule\b/.test(lc);
   if (/\b(career|since 20\d\d|all.time|ever|history|playoffs?|super bowl|last year|vs the|against the)\b/.test(lc) && !/\bagainst the (winning|good|playoff)\b/.test(lc)) return null;
   if (!opq0 && /\b(who|which player)\b|\b(he|his|goff|gibbs|st\.? brown|laporta)\b/.test(lc)) return null;
-  const conds = CONDS.filter((c) => c[3].test(lc)).map((c) => c[0]); const th = thresholds(lc);
+  let conds = CONDS.filter((c) => c[3].test(lc)).map((c) => c[0]); if (conds.includes('shut1h')) conds = conds.filter((c) => c !== 'shutout' && c !== 'hlead' && c !== 'htrail'); const th = thresholds(lc);
   if (/\bhow many wins\b|\bmargin of victory\b|\bwon\b.*\bby\b/.test(lc) && !conds.includes('won')) conds.push('won'); if (/\bhow many (losses|defeats)\b/.test(lc) && !conds.includes('lost')) conds.push('lost');
   const opq = lc.match(/\b(toughest|hardest|strongest|best|worst|weakest|easiest)\b.*\b(opponent|team)s?\b.*\b(faced|played|beat|beaten|lost to)\b|\b(best|worst) (team|opponent) we (have )?(beat|beaten|lost to|faced|played)\b|\bstrength of (our )?schedule\b/);
   if (opq) return { op: 'opp', kind: /\bbeat|beaten\b/.test(lc) ? 'beat' : /\blost to\b/.test(lc) ? 'lostto' : /\b(worst|weakest|easiest)\b/.test(lc) ? 'easiest' : 'toughest' };

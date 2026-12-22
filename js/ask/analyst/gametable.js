@@ -29,6 +29,7 @@ export function buildGameTable(plays) {
         plays: sc.length, turnovers: mine.filter(lost).length, takeaways: theirs.filter(lost).length, sacks: mine.filter((p) => p.playType === 'sack').length, sacksmade: theirs.filter((p) => p.playType === 'sack').length,
         explosive: mine.filter((p) => (p.playType === 'pass' && p.complete && p.yards >= 20) || (p.playType === 'run' && p.yards >= 10)).length, thirdrate: third.length >= 6 ? third.filter((p) => p.firstDown || p.touchdown).length / third.length * 100 : null,
         top: [...drives.values()].reduce((a, d) => a + (d.a - d.b) + 5, 0) / 60, maxlead: Math.max(0, ...diffs), maxdeficit: Math.max(0, ...diffs.map((d) => -d)),
+        pf1h: pts(mine.filter((p) => p.quarter <= 2)), pa1h: pts(theirs.filter((p) => p.quarter <= 2)),
         halfdiff: half ? view(half) : null, scoredfirst: first ? view(first) > 0 : null });
     }
   }

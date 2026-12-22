@@ -48,6 +48,7 @@ const GROUP = /\b(match ?ups?|matches up|stack up|power rank\w*|havoc|wopr|(runn
 const GROUPQ = /\b(which|who|top|best|worst|leaders?|rank\w*|all|every|most|least)\b.*\b(running ?backs|backs|rbs|receivers|wideouts|quarterbacks|qbs)\b/;
 export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName, playerPos, moreNames } = {}) {
   const lc = String(question || '').toLowerCase();
+  if (/\b(pressured|under pressure|against the blitz|vs the blitz|when blitzed|against pressure|man coverage|zone coverage|cover 2|cover 3|play.?action)\b/.test(lc)) return null;
   const gs = parseGameSplit(lc);
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const gp = !hasPlayer ? parseGamePoints(lc) : null;

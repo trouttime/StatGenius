@@ -128,7 +128,7 @@ export function runGameMargin(args, { teamCode, plays, followed }) {
 export function parseGameMargin(lc) {
   if (!/\bhow many (games|times)\b/.test(lc) || !/\b(won|win|lost|lose|played|decided)\b/.test(lc)) return null;
   const result = /\b(won|win)\b/.test(lc) ? 'win' : /\b(lost|lose)\b/.test(lc) ? 'loss' : undefined;
-  if (/\bone.score\b|\bone possession\b|\bclose games?\b|\bby a (field goal|touchdown)\b/.test(lc)) return { result, min: 1, max: /\bfield goal\b/.test(lc) ? 3 : 8, label: 'one score (8 points or fewer)' };
+  if (/\bone.score\b|\bone possession\b|\bclose games?\b|\bby a (field goal|touchdown)\b/.test(lc)) return { result, min: 1, max: /\bfield goal\b/.test(lc) ? 3 : 8, label: /\bfield goal\b/.test(lc) ? 'a field goal or less (3 points or fewer)' : 'one score (8 points or fewer)' };
   const m = lc.match(/\bby (\d{1,2})( points?)?( or (more|less|fewer)|\+)?\b/); if (!m) return null;
   const n = Number(m[1]); const more = /more|\+/.test(m[3] || ''); const less = /less|fewer/.test(m[3] || '');
   return less ? { result, min: 1, max: n } : more ? { result, min: n } : { result, min: n, max: n };
