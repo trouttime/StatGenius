@@ -355,3 +355,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - player_game matches the first initial too (St. Brown vs C.Brown). Cache v83.
 ## Round 13
 - ratio.js: generic 'A per B' (ratio_stat, now the 32nd visible AI tool): counts over plays/dropbacks/carries/first downs/drives under any conditions; game_points (most points against us / highest scoring game). Cache v84.
+- Workflow cleanup only deletes artifacts from this or older runs (a newer run's artifact was getting deleted, failing deploys). Cache v85.
