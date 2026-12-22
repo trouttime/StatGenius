@@ -16,6 +16,7 @@ import { runIndex } from './builder.js';
 import { runDrives, runDriveLong, DRIVE_TOOLS } from './drives.js';
 import { runGameSplit, runGameRank, runGameMargin, runLeagueRecord, runPlayerGame, GAME_TOOLS } from './gamesplit.js';
 import { runCount, runShare } from './counts.js';
+import { runRatio, runGamePoints, RATIO_TOOLS } from './ratio.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
@@ -27,7 +28,7 @@ const BUILD_TOOLS = {
 const ALL = {
   injury_impact: 'Rank all 32 teams by how much their injured players hurt them right now, or explain one team. args: { team?: "DET", n?: 10, side?: "offense"|"defense" }',
   player_impact: 'How much one player matters to his team: usage, production, and what a replacement would cost. args: { player: "Jahmyr Gibbs" }',
-  ...MORE_TOOLS, ...TRACKED_TOOLS, ...SHIFT_TOOLS, ...SITU_TOOLS, ...ADV_TEAM_TOOLS, ...ADV_PLAYER_TOOLS, ...BUILD_TOOLS, ...DRIVE_TOOLS, ...GAME_TOOLS,
+  ...MORE_TOOLS, ...TRACKED_TOOLS, ...SHIFT_TOOLS, ...SITU_TOOLS, ...ADV_TEAM_TOOLS, ...ADV_PLAYER_TOOLS, ...BUILD_TOOLS, ...DRIVE_TOOLS, ...GAME_TOOLS, ...RATIO_TOOLS,
 };
 // The Worker reads at most 8 tools, so the model is offered these; the rest are reached by the rules in route.js.
 // Everything the model may pick from, each description cut short so the Worker's prompt stays small.
@@ -60,6 +61,8 @@ export async function runTool(name, args, ctx) {
   const { teams, values, plays } = await base(env, meta, season);
   if (name === 'custom_index') return runIndex(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'defender_leaders') return runDefenderBuilder(args, { plays, teams, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
+  if (name === 'game_points') return runGamePoints(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
+  if (name === 'ratio_stat') return runRatio(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'share_stat') return runShare(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'count_stat') return runCount(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'player_game') return runPlayerGame(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });

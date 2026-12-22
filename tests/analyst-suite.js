@@ -383,6 +383,10 @@ export async function runAnalyst() {
   t('route: team single game receiving', r('who had the most receiving yards in a single game for us')?.[0].args.role, 'receiver');
   t('route: deep rate is passer', r('what percent of goffs passes travel 20 or more air yards', { hasPlayer: true, playerName: 'x' })?.[0].args.role, 'passer');
   t('route: lowest rating allowed is best defense', r('which defense allows the lowest passer rating in the red zone')?.[0].args.worst, undefined);
+  t('route: ratio touchdowns per red zone play', r('how many touchdowns do we score per red zone play')?.[0].name, 'ratio_stat');
+  t('route: ratio sacks per dropback', r('sacks per dropback on third down')?.[0].args.den, 'dropbacks');
+  t('route: points per drive stays a drive stat', r('points per drive in the second half')?.[0].name, 'drive_stat');
+  t('route: opponent scored most', r('which opponent has scored the most points against us')?.[0].args.dir, 'against');
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');

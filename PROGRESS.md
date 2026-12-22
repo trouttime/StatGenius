@@ -353,3 +353,5 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Team passer rating (allowed/by situation) via aggregated attempts; total points on drives after turnovers. Cache v81.
 - player_game (best/worst single game, single-game team leaders), deep-pass share, big-run share, lowest-allowed ordering for defenses. Cache v82.
 - player_game matches the first initial too (St. Brown vs C.Brown). Cache v83.
+## Round 13
+- ratio.js: generic 'A per B' (ratio_stat, now the 32nd visible AI tool): counts over plays/dropbacks/carries/first downs/drives under any conditions; game_points (most points against us / highest scoring game). Cache v84.
