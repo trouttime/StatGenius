@@ -25,6 +25,7 @@ const VALS = {
   yac: { label: 'yards after the catch', unit: 'yds', val: (p) => p.yac, ok: (p) => p.playType === 'pass' && p.complete && p.yac != null },
   rating: { label: 'passer rating', unit: 'rating', val: () => 0, ok: (p) => p.playType === 'pass', agg: (a) => { const [att, comp, yds, td, ints] = a; const c = (x) => Math.max(0, Math.min(2.375, x)); return ((c((comp / att - 0.3) * 5) + c((yds / att - 3) * 0.25) + c((td / att) * 20) + c(2.375 - (ints / att) * 25)) / 6) * 100; } },
   count: { label: 'plays', unit: 'count', val: () => 1, ok: () => true },
+  yacsum: { label: 'yards after the catch', word: 'yards after the catch', unit: 'count', val: (p) => p.yac || 0, ok: (p) => p.playType === 'pass' && !!p.complete && p.yac != null },
   yardsum: { label: 'yards', word: 'yards', unit: 'count', val: (p) => p.yards || 0, ok: (p) => p.yards != null },
   tdsum: { label: 'touchdowns', word: 'touchdowns', unit: 'count', val: (p) => (p.touchdown ? 1 : 0), ok: () => true },
   conversion: { label: 'conversion rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: (p) => p.down === 3 || p.down === 4 },
