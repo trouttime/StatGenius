@@ -44,6 +44,10 @@ function thresholds(lc) {
 export function parseGameQ(lc) {
   if (/\b(1st|2nd|3rd|4th|first|second|third|fourth) (and \w+|down|quarter)\b|\bred.?zone\b|\bgoal.?line\b|\bshotgun\b|\bdeep\b|\bplay action\b|\bper (play|drive|carry|attempt|dropback)\b|\binside the \d+|\b(two.minute|fourth.quarter)\b/.test(lc)) return null;
   if (/\b(vs\.?|versus|compare\w*)\b/.test(lc)) return null;
+  if (/\b(prime ?time|night|sunday|monday|thursday|saturday|1pm|4pm|cold|hot|warm|dome|domes|indoors?|outdoors?|grass|turf|wind\w*|rain\w*|snow\w*|weather|late in the sea\w*|early in the sea\w*|early season|late season|after (a|the) bye|rest|divisional|division|conference|primetime|in (january|december|november|october|september)|(19|20)\d\d)\b/.test(lc)) return null;
+  if (!/\b(we|our|us|we've|lions|team|offense|offensive|defense|defensive|opponents?)\b/.test(lc)) return null;
+  if (/\bwhen (was|did|is)\b|\blast time\b|\bhow many games (did|does|do|has|had) (?!we\b|our\b|the\b|us\b)\w+/.test(lc)) return null;
+  if (/\b(catches|carries|targets|receptions|completions|attempts)\b/.test(lc)) return null;
   const opq0 = /\b(toughest|hardest|strongest|best|worst|weakest|easiest)\b.*\b(opponent|team)s?\b.*\b(faced|played|beat|beaten|lost to)\b|\b(best|worst) (team|opponent) we (have )?(beat|beaten|lost to|faced|played)\b|\bstrength of (our )?schedule\b/.test(lc);
   if (/\b(career|since 20\d\d|all.time|ever|history|playoffs?|super bowl|last year|vs the|against the)\b/.test(lc) && !/\bagainst the (winning|good|playoff)\b/.test(lc)) return null;
   if (!opq0 && /\b(who|which player)\b|\b(he|his|goff|gibbs|st\.? brown|laporta)\b/.test(lc)) return null;

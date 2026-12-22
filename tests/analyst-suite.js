@@ -352,6 +352,11 @@ export async function runAnalyst() {
   t('route: comebacks', r('how many comebacks do we have')?.[0].args.conds[0], 'comeback');
   t('route: gibbs 100 yard games', r('how many games has gibbs rushed for 100 yards', { hasPlayer: true, playerName: 'Jahmyr Gibbs', playerPos: 'RB' })?.[0].name, 'player_q');
   t('route: most consistent receiver', r('who is our most consistent receiver week to week')?.[0].args.role, 'receiver');
+  t('guard: prime time sacks stays off game_q', r('how many games have the lions had 3+ sacks in prime time')?.[0]?.name !== 'game_q', true);
+  t('guard: who has most rushing per game not compose', r('who has the most rushing yards per game')?.[0]?.name !== 'compose', true);
+  t('guard: last time not game_q', r('when was the last time the lions scored 40 points on the road')?.[0]?.name !== 'game_q', true);
+  t('route: quarter defense points', r('which quarter does our defense allow the most points')?.[0].args.side, 'defense');
+  t('route: gibbs third down first downs', r('how many first downs does gibbs have on third down', { hasPlayer: true, playerName: 'Jahmyr Gibbs', playerPos: 'RB' })?.[0].args.down, 3);
   t('route: first and ten sets down and distance', r('how do we do on first and ten in the first quarter at home')?.[0].args.filters.includes('togo_10'), true);
   t('route: run rate is its own measure', r('what is our run rate on second and short when leading by 7 or more')?.[0].args.metric, 'runrate');
   t('route: most yards in the red zone is a sum by receiver', r('which receiver has the most yards inside the red zone for us')?.[0].args.metric, 'yardsum');

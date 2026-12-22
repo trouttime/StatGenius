@@ -362,3 +362,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - gameq.js (tool game_q): counts/averages/records under any mix of conditions + thresholds; toughest/best-beaten opponent.
 - playerlog.js + playerq.js (tool player_q): per-player game log; "how many games 100 yards / 3 TD" (this season), consistency / boom-or-bust among team players.
 - compose.js (tool compose): share of yards/TDs from run vs pass (offense or allowed), ground vs air per game.
+- Regression: compared analyst routes old (97668da) vs new over 8.5k golden questions; tightened game_q/compose guards (prime time, weather, player names, 'last time') until only intended routes changed.

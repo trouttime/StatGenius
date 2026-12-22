@@ -62,7 +62,7 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   if (gm) return [{ name: 'game_margin', args: { ...gm, team: OURS.test(lc) ? followed : teamsIn(lc).length === 1 ? teamsIn(lc)[0] : followed } }];
   const cp = !hasPlayer ? parseCompose(lc) : null;
   if (cp) return [{ name: 'compose', args: { ...cp, team: followed } }];
-  const gq0 = !hasPlayer ? parseGameQ(lc) : null; const gq = gq0 && (gq0.op === 'opp' || !WHICHTEAM.test(lc)) ? gq0 : null;
+  const gq0 = !hasPlayer && !(teamsIn(lc) || []).some((t) => t !== followed) ? parseGameQ(lc) : null; const gq = gq0 && (gq0.op === 'opp' || !WHICHTEAM.test(lc)) ? gq0 : null;
   if (gq) return [{ name: 'game_q', args: { ...gq, team: OURS.test(lc) || !teamsIn(lc).length ? followed : teamsIn(lc)[0] } }];
   const gr = !hasPlayer ? parseGameRank(lc) : null;
   if (gr && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_rank', args: { ...gr, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }

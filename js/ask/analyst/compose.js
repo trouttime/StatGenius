@@ -3,6 +3,9 @@ import { teamName } from '../describe.js';
 import { gamesOf } from './gametable.js';
 
 export function parseCompose(lc) {
+  if (/^(who|which player|which (rb|wr|qb|te|running|receiver|quarterback))\b|\b(who has|which player|which team)\b/.test(lc) && !/\bwhich quarter\b/.test(lc)) return null;
+  const qm = lc.match(/\bwhich quarter\b.*\b(score|scores|scored|allow|allows|allowed|give up|gives up)\b.*\b(most|fewest|least|best|worst)\b|\bwhich quarter\b.*\b(most|fewest|least)\b.*\bpoints?\b/);
+  if (qm && !/\b(he|his|goff|gibbs|brown)\b/.test(lc)) { const defn = /\b(allow\w*|give\w* up|gave up|defense|opponents?)\b/.test(lc); return { mode: 'quarter', side: defn ? 'defense' : 'offense', fewest: /\b(fewest|least|worst)\b/.test(lc) !== defn && /\b(fewest|least|worst)\b/.test(lc) ? true : /\b(fewest|least)\b/.test(lc) }; }
   if (/\b(career|since 20\d\d|all.time|ever|history|last year|league|nfl)\b|\b(he|his|goff|gibbs|brown)\b/.test(lc)) return null;
   const side = /\b(allow\w*|against us|opponents?|defense|give up|gave up)\b/.test(lc) ? 'defense' : 'offense';
   let what = /\btouchdowns?\b|\btds?\b/.test(lc) ? 'td' : /\byards\b/.test(lc) ? 'yards' : null; if (!what) return null;
@@ -14,6 +17,11 @@ export function parseCompose(lc) {
 }
 export function runCompose(args, { teamCode, plays, followed }) {
   const team = teamCode(args.team) || followed; const tn = teamName(team); const defn = args.side === 'defense';
+  if (args.mode === 'quarter') { const defn = args.side === 'defense'; const seen = new Set(); const by = { 1: 0, 2: 0, 3: 0, 4: 0 }; const games = new Set();
+    for (const p of plays) { if ((defn ? p.defense : p.offense) !== team) continue; games.add(p.gameId); const k = `${p.gameId}|${p.quarter}|${p.clockSec}|${p.down}|${p.yardline100}|${p.playType}|${p.yards}`; if (seen.has(k)) continue; seen.add(k); if (!by[p.quarter]) continue;
+      if (p.touchdown && !p.interception && !p.fumbleLost && (p.playType === 'run' || p.playType === 'pass' || p.playType === 'scramble')) by[p.quarter] += 7; else if (p.playType === 'fg' && /\bis good\b/i.test(p.desc || '')) by[p.quarter] += 3; }
+    const g = games.size || 1; const rows = [1, 2, 3, 4].map((q) => [q, by[q] / g]).sort((a, b) => (args.fewest ? a[1] - b[1] : b[1] - a[1])); const lab = defn ? 'allow' : 'score';
+    return { headline: `${tn} ${lab} ${args.fewest ? 'the fewest' : 'the most'} points in the ${['', '1st', '2nd', '3rd', '4th'][rows[0][0]]} quarter: ${rows[0][1].toFixed(1)} per game.`, line: [1, 2, 3, 4].map((q) => `Q${q} ${(by[q] / g).toFixed(1)}`).join(' · '), table: { head: ['Quarter', `Points ${defn ? 'allowed' : 'scored'} per game`], rows: [1, 2, 3, 4].map((q) => [`Q${q}`, (by[q] / g).toFixed(1)]) }, notes: ['Points are 7 per touchdown and 3 per made field goal in regulation, so they can differ slightly from the final score (extra points, safeties, return scores are not counted).'], plays: [] }; }
   if (args.mode === 'pergame') { const gs = gamesOf(plays).filter((g) => g.team === (defn ? g.team : team)); const mine = gs.filter((g) => g.team === team); if (!mine.length) return { headline: 'I don’t have those games.', notes: [], plays: [], empty: true };
     const key = (k) => mine.reduce((a, g) => a + g[k], 0) / mine.length; const rv = key('rushyards'); const pv = key('passyards');
     return { headline: `${tn} average ${rv.toFixed(1)} rushing yards and ${pv.toFixed(1)} passing yards per game (${mine.length} games): ${((rv / (rv + pv)) * 100).toFixed(0)}% on the ground.`, line: 'Passing yards are completed-pass yards (sack yards not subtracted).', notes: [], plays: [] }; }
