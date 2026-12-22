@@ -7,7 +7,7 @@
 
 const ORIGINS = ['https://trouttime.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const WORKERS_AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const SMALL_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8';
+const SMALL_MODEL = '@cf/ibm-granite/granite-4.0-h-micro';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const LIMIT_PER_MIN = 30;
 const hits = new Map(); // best effort per instance; Cloudflare's own free-tier cap is the real backstop
