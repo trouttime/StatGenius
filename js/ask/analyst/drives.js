@@ -46,8 +46,8 @@ export function runDrives(args, { teamCode, plays: all, teams, followed }) {
   const rows = teams.filter((t) => acc.get(t)?.n >= min).map((t) => ({ team: t, value: acc.get(t).s / acc.get(t).n, n: acc.get(t).n }));
   const goodHigh = side === 'offense' ? m.high : !m.high;
   rows.sort((a, b) => (goodHigh ? b.value - a.value : a.value - b.value)); rows.forEach((r, i) => { r.rank = i + 1; });
-  const cond = keys.length ? ` on drives that start ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
-  const name = `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${side === 'defense' ? ' allowed' : ''}${cond}`.replace(/\s+/g, ' ');
+  const cond = keys.length ? ` on drives that start ${keys.map((k) => FILTERS[k][0].replace(/^on drives after/, 'after')).join(', ')}` : '';
+  const name = `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}${side === 'defense' ? (['threeout', 'turnover'].includes(args.metric) ? ' forced' : ' allowed') : ''}${cond}`.replace(/\s+/g, ' ');
   const me = rows.find((r) => r.team === team);
   const mine = acc.get(team);
   if (!me) return { headline: `${teamName(team)} only have ${mine?.n || 0} drive${mine?.n === 1 ? '' : 's'} that fit ${m.label}${cond}, which is too few to rank.`, notes: ['Too few drives fit to say anything reliable. Try fewer conditions.'], plays: [] };
