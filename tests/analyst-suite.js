@@ -356,6 +356,8 @@ export async function runAnalyst() {
   t('route: which team best in the fourth quarter', r('which team is best in the fourth quarter')?.[0].args.filters, 'q4');
   t('route: which team throws the deepest', r('which team throws the deepest')?.[0].args.metric, 'adot');
   t('route: worst loss only losses', r('what was our worst loss')?.[0].args.only, 'loss');
+  t('route: drives ending in a touchdown', r('what percent of our drives end in a touchdown')?.[0].args.metric, 'tdrate');
+  t('route: drives ending in a punt', r('how many drives end in a punt')?.[0].args.metric, 'puntrate');
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');

@@ -11,10 +11,13 @@ export const DRIVE_METRICS = {
   threeout: { label: 'three-and-out rate', unit: '%', high: false, val: (d) => (d.threeOut ? 100 : 0) },
   turnover: { label: 'turnover-per-drive rate', unit: '%', high: false, val: (d) => (d.turnover ? 100 : 0) },
   start: { label: 'average starting field position', unit: 'yl', high: true, val: (d) => d.start },
+  tdrate: { label: 'touchdown-drive rate', unit: '%', high: true, val: (d) => (d.tdd ? 100 : 0) },
+  fgrate: { label: 'field-goal-drive rate', unit: '%', high: true, val: (d) => (d.fgd ? 100 : 0) },
+  puntrate: { label: 'punting-drive rate', unit: '%', high: false, val: (d) => (d.punt ? 100 : 0) },
   plays: { label: 'plays per drive', unit: 'plays', high: true, val: (d) => d.n },
 };
 export const DRIVE_TOOLS = {
-  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|threeout|turnover|plays, filters: conditions at the start of the drive (same words as custom_stat), last?: N games, by?: game (trend) }',
+  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|tdrate|fgrate|puntrate|threeout|turnover|plays, filters: conditions at the start of the drive (same words as custom_stat), last?: N games, by?: game (trend) }',
 };
 const fmt = (m, v) => (m.unit === 'yl' ? `their own ${v.toFixed(1)} yard line` : m.unit === '%' ? `${v.toFixed(1)}%` : m.unit === 'pts' ? `${v.toFixed(2)} points` : m.unit === 'yds' ? `${v.toFixed(1)} yards` : `${v.toFixed(1)} plays`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
@@ -30,6 +33,7 @@ export function buildDrives(plays) {
     const last = [...list].reverse().find((p) => p.playType !== 'kneel' && p.playType !== 'spike');
     const td = list.some((p) => p.touchdown); const fg = list.some((p) => p.playType === 'fg' && /good/i.test(p.desc || ''));
     out.push({ first: scrim[0], start: scrim[0].yardline100 != null ? 100 - scrim[0].yardline100 : null, offense: scrim[0].offense, defense: scrim[0].defense, week: scrim[0].week, n: scrim.length, yds: scrim.reduce((a, p) => a + (p.yards || 0), 0), pts: td ? 7 : fg ? 3 : 0,
+      tdd: td, fgd: fg, punt: last?.playType === 'punt',
       turnover: list.some((p) => p.interception || p.fumbleLost), threeOut: last?.playType === 'punt' && scrim.length <= 3 });
   }
   return out;
@@ -71,6 +75,7 @@ export function runDrives(args, { teamCode, plays: all, teams, followed }) {
 }
 
 const DWORDS = [
+  ['tdrate', /\b(drives?|possessions?|series)\b.*\b(end|ends|ended|finish|result)\w* (in|with) (a )?(touchdowns?|tds?)\b|\btouchdown.drive (rate|percentage)\b/], ['fgrate', /\b(drives?|possessions?|series)\b.*\b(end|ends|ended|finish|result)\w* (in|with) (a )?(field goals?|fgs?)\b|\bfield.goal.drive (rate|percentage)\b/], ['puntrate', /\b(drives?|possessions?|series)\b.*\b(end|ends|ended|finish|result)\w* (in|with) (a )?punts?\b|\bpunt(ing)?.drive (rate|percentage)\b/],
   ['points', /\bpoints per drive\b|\bscor\w+ (average )?per drive\b|\bppd\b|\bper (possession|series)\b/], ['yards', /\byards per drive\b/], ['threeout', /\b(three|3).?and.?outs?\b/], ['scoring', /\b(scored|score|scoring) on (our |their |the )?(opening|first|every|each|\w+) drives?\b|\bscoring drives?\b|\bdrive (scoring|success) rate\b|\bdrives? (end|ending) in (a )?(score|points|touchdown)\b/],
   ['start', /\b(starting|start) (field )?position\b|\bwhere (do )?(our |their |the )?drives? (start|begin)\b|\baverage (drive )?start\b|\bstart(ing)? spot\b|\bstart (our|their) drives?\b/], ['turnover', /\bturnovers? per drive\b|\bdrives? (end|ending) in (a )?turnover\b/], ['plays', /\bplays per drive\b|\bdrive length\b|\blong drives\b/],
 ];
