@@ -27,7 +27,7 @@ const CONDS = [
   ['shut1h', 'we are shut out in the first half', (r) => r.pf1h === 0, /\bshut ?out\b.*\b(first half|1st half|at half|at halftime)\b|\b(no|zero|0) points in the first half\b|\bscoreless first half\b|\bfail\w* to score in the first half\b/],
   ['shutout', 'we are shut out', (r) => r.pf === 0, /\bshut ?out\b|\bscoreless games?\b/],
   ['first', 'we score first', (r) => r.scoredfirst === true, /\b(score|scored|scores) first\b|\bscoring first\b/], ['hlead', 'we lead at halftime', (r) => r.halfdiff != null && r.halfdiff > 0, /\b(lead|led|leading|ahead)( at| by) (the )?half(time)?\b/],
-  ['htrail', 'we trail at halftime', (r) => r.halfdiff != null && r.halfdiff < 0, /\b(trail|trailed|trailing|behind|down) at (the )?half(time)?\b/], ['close', 'the game is within one score', (r) => Math.abs(r.margin) <= 8, /\bone.score games?\b|\bclose games?\b|\bdecided by (one score|8 points or fewer)\b/],
+  ['htrail', 'we trail at halftime', (r) => r.halfdiff != null && r.halfdiff < 0, /\b(trail|trailed|trailing|behind|down) at (the )?half(time)?\b/], ['close', 'the game is within one score', (r) => Math.abs(r.margin) <= 8, /\bone.score games?\b|\bclose games?\b|\bdecided by (one score|8 points or fewer|a (touchdown|score) or less)\b|\bby a (touchdown|score) or less\b/],
   ['blow', 'the game is decided by 17+', (r) => Math.abs(r.margin) >= 17, /\bblowouts?\b/], ['blown', 'we blow a lead of 7+', (r) => !r.win && r.maxlead >= 7, /\bblow\w* (a |the |our )?leads?\b|\bblown leads?\b|\blost after leading\b|\bgave away a lead\b/],
   ['comeback', 'we come back from 7+ down', (r) => r.win && r.maxdeficit >= 7, /\bcomebacks?\b|\bcame back\b|\bcome back\b|\bwon after trailing\b/],
 ];

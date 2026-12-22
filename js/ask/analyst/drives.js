@@ -123,6 +123,7 @@ export function parseDriveLong(lc) {
   if (!/\bdrives?\b/.test(lc)) return null;
   const side = /\b(defense|defence|allow\w*|against us|opponents?)\b/.test(lc) ? 'defense' : undefined; const by = /\byards?\b/.test(lc) && !/\bplays?\b/.test(lc) ? 'yards' : undefined;
   const m = lc.match(/\bdrives? of (\d{1,2})\+? (plays?|yards?)\b(?: or (?:more|longer))?|\b(\d{1,2})\+?[- ](play|yard) drives?\b/);
+  const my = lc.match(/\b(?:went|gained|covered|of|with)\s+(\d{2,3})\+?\s+yards?(?: or more)?\b/); if (!m && my && /\bhow many|number of|count\b/.test(lc)) return { side, by: 'yards', minPlays: Number(my[1]) };
   if (m && /\bhow many|number of|count\b/.test(lc)) return { side, by: (m[2] || m[4] || '').startsWith('y') ? 'yards' : undefined, minPlays: Number(m[1] || m[3]) };
   if (/\b(longest|biggest|most (plays|yards))\b/.test(lc)) return { side, by };
   return null;

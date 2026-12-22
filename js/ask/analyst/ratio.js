@@ -73,8 +73,10 @@ export function runGamePoints(args, { teamCode, plays, followed }) {
     table: { head: ['Week', 'Opponent', 'Points for', 'Points against'], rows: rows.slice(0, 6).map((e) => [e.week, e.opp, e.pf, e.pa]) }, notes: ['Points here are 7 per touchdown and 3 per made field goal from the drives, so they can differ by a point or two from final scores (missed extra points, two-point tries, defensive scores).'], plays: [] };
 }
 export function parseGamePoints(lc) {
+  if (/\bwhich team\b/.test(lc) && (/\bper game\b|\bdifferential\b|\bpoint diff\b|\bscoring margin\b/.test(lc) || /\b(allows?|scores?|gives? up) the (most|fewest|least)\b/.test(lc))) return null;
   if (!/\b(which|what) (opponent|team|game)\b|\b(highest|lowest|most|fewest) .*\bin a (single )?game\b|\bhighest.scoring game\b/.test(lc) || !/\bpoints?\b|\bscored?\b|\bscoring\b/.test(lc)) return null;
   if (/\b(league|nfl|every team|each team)\b/.test(lc)) return null;
+  if (/\b(we|lions) (have |has )?scored? the (most|fewest|least) (points )?(against|on)\b/.test(lc)) return { dir: 'for', fewest: /\b(fewest|least)\b/.test(lc) || undefined };
   const against = /\bagainst us\b|\ballow\w*|\bgave up\b|\bgive up\b|\bopponent\w*\b.*\bscored?\b|\b(which|what) (opponent|team) (has |have )?scored\b/.test(lc);
   return { dir: against ? 'against' : 'for', fewest: /\b(fewest|lowest|least)\b/.test(lc) || undefined };
 }

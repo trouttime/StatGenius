@@ -18,6 +18,7 @@ export const COUNTS = {
   points: { name: 'points', on: 'offense', test: (p) => !p.interception && !p.fumbleLost && ((p.touchdown && SCRIM.has(p.playType)) || (p.playType === 'fg' && /\bis good\b/i.test(p.desc || ''))), w: (p) => (p.playType === 'fg' ? 3 : 7) },
   scores: { name: 'scoring plays (touchdowns and made field goals)', on: 'offense', test: (p) => !p.interception && !p.fumbleLost && ((p.touchdown && SCRIM.has(p.playType)) || (p.playType === 'fg' && /\bis good\b/i.test(p.desc || ''))) },
   goforit: { name: 'fourth-down go-for-it plays', on: 'offense', test: (p) => p.down === 4 && SCRIM.has(p.playType) },
+  fgmiss: { name: 'field goals missed', on: 'offense', test: (p) => p.playType === 'fg' && !/\bis good\b/i.test(p.desc || '') },
   fgmade: { name: 'field goals made', on: 'offense', test: (p) => p.playType === 'fg' && /\bis good\b/i.test(p.desc || ''), dist: (p) => Number((/(\d+) yards?/.exec(p.desc || '') || [])[1]) || 0 },
   rushyards: { name: 'rushing yards', on: 'offense', test: (p) => p.playType === 'run' || p.playType === 'scramble', w: (p) => p.yards || 0 },
   passyards: { name: 'passing yards', on: 'offense', test: (p) => p.playType === 'pass' && !!p.complete, w: (p) => p.yards || 0 },
@@ -61,7 +62,7 @@ export function runCount(args, { teamCode, plays: all, teams, followed }) {
 }
 
 const MEASURES = [
-  ['fgmade', /\bfield goals?\b|\bfgs\b/], ['goforit', /\b(gone|go|going|went|goes) for (it|them)\b|\b(gone|go|going|went|goes) for\b(?= in\b)|\bfourth.down attempts?\b|\battempts? on fourth\b/], ['scores', /\bhow many times (have|did|do|has) (we|they|the \w+) (score|scored)\b(?!.*\bdrive)/],
+  ['fgmiss', /\b(field goals?|fgs?) (we |they |has |have |did )?(missed|misses|blocked|no good)\b|\bmissed (field goals?|fgs?)\b|\bmiss\w* (a |any )?(field goals?|fgs?)\b|\bhow many (field goals?|fgs?) (have|did) \w+ (missed|miss)\b/], ['fgmade', /\bfield goals?\b|\bfgs\b/], ['goforit', /\b(gone|go|going|went|goes) for (it|them)\b|\b(gone|go|going|went|goes) for\b(?= in\b)|\bfourth.down attempts?\b|\battempts? on fourth\b/], ['scores', /\bhow many times (have|did|do|has) (we|they|the \w+) (score|scored)\b(?!.*\bdrive)/],
   ['rushyards', /\b(rushing|rush) yards\b|\byards (did we|have we|do we|they) (gain|get|run|rush)\w* on the ground\b|\bon the ground\b/], ['passyards', /\bpassing yards\b|\byards (did we|have we|do we|they) (gain|get|throw)\w* (through the air|passing)\b|\bthrough the air\b/], ['points', /\bpoints\b/],
   ['explosive', /\b(explosive|big) plays?\b|\b\d+\+? yards? (plays?|runs?|passes|gains?|completions?)\b|\bplays? of \d+\+? yards?\b/], ['conversions', /\bconversions?\b|\bconverted\b|\bconvert\b/], ['firstdowns', /\bfirst downs?\b(?! (and|or))/],
   ['plays', /\bhow many (offensive |total )?plays\b(?! of)/], ['touchdowns', /\b(touchdowns?|tds)\b/], ['sacks', /\bsacks?\b|\bsacked\b/], ['interceptions', /\b(interceptions?|picks)\b/], ['fumbles', /\bfumbles?\b/], ['turnovers', /\b(turnovers?|giveaways?|takeaways?)\b|\bturn(s|ed|ing)? (it|the ball) over\b/], ['runs', /\b(runs|rushes|rushing attempts|carries)\b/], ['passes', /\b(passes|pass attempts|throws|dropbacks)\b/], ['plays', /\bplays\b/],
@@ -73,7 +74,7 @@ export function parseCount(lc, opt = {}) {
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc)).map(([k]) => k).filter((k) => !(measure === 'plays' && k === 'run' && /\bplays\b.*\b(we|they) run\b/.test(lc)) && !(measure === 'goforit' && k === 'fourth') && !(measure === 'runs' && k === 'run') && !(measure === 'passes' && k === 'pass'));
   const my = lc.match(/\b(\d{2})\+? yards?\b|\b(\d{2}) (plus|\+|or more)\b/); const minYards = (measure === 'explosive' || measure === 'fgmade') && my ? Number(my[1] || my[2]) : undefined;
   const defOwn0 = ['interceptions', 'sacks', 'fumbles', 'turnovers'].includes(measure) && /\b(our|the lions'?|their|the) defen[sc]e\b/.test(lc) && /\b(have|has|get|got|record\w*|make|made|come up with|produce\w*)\b/.test(lc) && !/\b(allow\w*|against)\b/.test(lc);
-  if (!filters.length && !minYards && !opt.league && !defOwn0 && !['plays', 'fgmade'].includes(measure)) return null;
+  if (!filters.length && !minYards && !opt.league && !defOwn0 && !['plays', 'fgmade', 'fgmiss'].includes(measure)) return null;
   if (new Set(filters).size < filters.length) return null;
   if (measure === 'points' && filters.includes('afterturnover')) return null;
   const allowSide = /\b(sacks?|sacked|interceptions?|picks|turnovers?|takeaways?|giveaways?|fumbles?)\b/.test(lc);

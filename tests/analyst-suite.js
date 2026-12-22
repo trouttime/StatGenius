@@ -369,6 +369,11 @@ export async function runAnalyst() {
   t('route: offense or defense', r('are we better on offense or defense this year')?.[0].args.mode, 'offdef');
   t('route: shut out first half', r('how many games have we been shut out in the first half')?.[0].args.conds[0], 'shut1h');
   t('guard: pressure splits stay unsupported', r('what is goffs completion percentage when pressured', { hasPlayer: true, playerName: 'Jared Goff', playerPos: 'QB' }), null);
+  t('route: league point differential', r('which team has the best point differential')?.[0].args.mode, 'leaguepts');
+  t('route: top three receivers', r('who are our top 3 receivers by yards')?.[0].args.n, 3);
+  t('route: rushing allowed per game', r('how many rushing yards do we allow per game')?.[0].args.side, 'defense');
+  t('route: field goals missed', r('how many field goals have we missed')?.[0].args.measure, 'fgmiss');
+  t('route: scored most against opponent', r('which opponent have we scored the most against')?.[0].args.dir, 'for');
   t('route: first and ten sets down and distance', r('how do we do on first and ten in the first quarter at home')?.[0].args.filters.includes('togo_10'), true);
   t('route: run rate is its own measure', r('what is our run rate on second and short when leading by 7 or more')?.[0].args.metric, 'runrate');
   t('route: most yards in the red zone is a sum by receiver', r('which receiver has the most yards inside the red zone for us')?.[0].args.metric, 'yardsum');

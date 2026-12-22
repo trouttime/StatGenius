@@ -64,7 +64,7 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
     if (V.agg) { e.a = e.a || [0, 0, 0, 0, 0]; e.a[0] += 1; e.a[1] += p.complete ? 1 : 0; e.a[2] += p.yards || 0; e.a[3] += p.touchdown ? 1 : 0; e.a[4] += p.interception ? 1 : 0; }
   }
   const byId = new Map(meta.players.map((p) => [p.id, p]));
-  const min = V.unit === 'count' ? 1 : keys.length ? (role === 'passer' ? 25 : 15) : 60;
+  const min = V.unit === 'count' ? 1 : keys.length ? (role === 'passer' ? 25 : 15) : role === 'passer' ? 200 : 60;
   const mkRows = (lo) => [...acc.values()].filter((e) => e.n >= lo && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : V.unit === 'count' ? e.s : e.s / e.n }));
   let rows = mkRows(min); let small = false;
   if (!rows.length && keys.length && !args.player && min > 6) { rows = mkRows(6); small = rows.length > 0; }
