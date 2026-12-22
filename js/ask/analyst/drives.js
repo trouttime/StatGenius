@@ -59,11 +59,13 @@ export function runDrives(args, { teamCode, plays: all, teams, followed }) {
 }
 
 const DWORDS = [
-  ['points', /\bpoints per drive\b|\bscor\w+ (average )?per drive\b|\bppd\b/], ['yards', /\byards per drive\b/], ['threeout', /\b(three|3).?and.?outs?\b/], ['scoring', /\bscoring drives?\b|\bdrive (scoring|success) rate\b|\bdrives? (end|ending) in (a )?(score|points|touchdown)\b/],
+  ['points', /\bpoints per drive\b|\bscor\w+ (average )?per drive\b|\bppd\b|\bper (possession|series)\b/], ['yards', /\byards per drive\b/], ['threeout', /\b(three|3).?and.?outs?\b/], ['scoring', /\bscoring drives?\b|\bdrive (scoring|success) rate\b|\bdrives? (end|ending) in (a )?(score|points|touchdown)\b/],
   ['turnover', /\bturnovers? per drive\b|\bdrives? (end|ending) in (a )?turnover\b/], ['plays', /\bplays per drive\b|\bdrive length\b|\blong drives\b/],
 ];
 export function parseDrive(lc) {
-  const metric = (DWORDS.find(([, re]) => re.test(lc)) || [])[0]; if (!metric) return null;
+  let metric = (DWORDS.find(([, re]) => re.test(lc)) || [])[0];
+  if (!metric && /\bdrives? (that |which )?(start|begin|started|began)\b|\bon drives\b|\bdrives (after|following)\b/.test(lc)) metric = 'points';
+  if (!metric) return null;
   const filters = FILTER_WORDS.filter(([, re]) => re.test(lc)).map(([k]) => k);
   const side = /\b(defense|defence|allow\w*|they give up|gives? up|forc\w+|opponents?|against us|we (stop|get)|(do )?we force)\b/.test(lc) ? 'defense' : 'offense';
   const last = (lc.match(/\b(?:last|past|previous|recent) (\d{1,2}) games?\b/) || [])[1];

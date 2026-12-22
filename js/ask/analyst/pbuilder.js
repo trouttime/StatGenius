@@ -32,7 +32,7 @@ const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', '
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 const thin = (headline) => ({ headline, notes: ['Too few plays fit to say anything reliable. Try fewer conditions or the whole season.'], plays: [] });
 
-export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
+export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|throwers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
 
 export function runPlayerBuilder(args, { plays: all, teams, meta, followed, teamCode }) {
   const plays = restrict(all, args);

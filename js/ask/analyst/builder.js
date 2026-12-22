@@ -190,7 +190,7 @@ export function runIndex(args, { teamCode, plays, teams, followed }) {
 
 // Read a stat out of plain words: which measure, which stacked conditions, which side. Returns null unless it is a real build.
 const METRIC_WORDS = [
-  ['success', /\bsuccess rate\b/], ['explosive', /\bexplosive( play)?s?( rate)?\b|\bbig plays?\b/], ['conversion', /\bconversion( rate)?\b|\bconvert\w*\b/], ['turnovers', /\bturnover( rate)?s?\b|\bgiveaways?\b/], ['sacks', /\bsack rate\b|\bsacks? (we |they )?(allow|take|give up|surrender)\w*\b|\bsacks? (do )?(we|they) (allow|take|give up|surrender)\b|\bget sacked\b|\bsacked\b/], ['pressure', /\bpass rush\b/], ['interceptions', /\binterception rate\b|\bint rate\b/],
+  ['success', /\bsuccess rate\b/], ['explosive', /\bexplosive( play)?s?( rate)?\b|\bbig plays?\b/], ['conversion', /\bconversion( rate)?\b|\bconvert\w*\b/], ['turnovers', /\bturn(s|ing)? it over\b|\bturnover( rate)?s?\b|\bgiveaways?\b/], ['sacks', /\bsack rate\b|\bsacks? (we |they )?(allow|take|give up|surrender)\w*\b|\bsacks? (do )?(we|they) (allow|take|give up|surrender)\b|\bget sacked\b|\bsacked\b/], ['pressure', /\bpass rush\b/], ['interceptions', /\binterception rate\b|\bint rate\b/],
   ['points', /\btouchdown rate\b|\btd rate\b|\bscoring rate\b|\bscore more\b|\bscores? (more )?touchdowns\b/], ['rating', /\bpasser rating\b|\bqb rating\b|\bquarterback rating\b/], ['ypa', /\byards per (pass )?attempt\b|\bypa\b/], ['ypc', /\byards per (carry|rush)\b|\bypc\b/], ['comp', /\bcompletion (rate|percentage|pct)\b|\bcomp(letion)? ?%/], ['negative', /\bnegative (play|yardage)s?( rate)?\b|\bloss(es)? of yards? rate\b/], ['stuff', /\bstuff(ed)? rate\b|\bstuffed rate\b|\bget stuffed\b|\bgets stuffed\b|\bstuffed\b/], ['adot', /\badot\b|\baverage depth of target\b|\bair yards per (attempt|throw)\b/], ['yac', /\byac\b|\byards after (the )?catch\b/], ['pressure', /\bpressure rate\b|\bhow often (do )?(we|they) (pressure|get pressure)\b/], ['ypp', /\byards per (play|try)\b|\bypp\b/], ['passrate', /\bpass rate\b|\bhow often (do )?(we|they) (pass|throw)\b|\brun rate\b|\bpass(ing)? percentage\b/], ['firstdown', /\bfirst.?down rate\b/],
   ['rush', /\bepa (per|on|for) (rush|run|carry)\b|\brushing epa\b|\brun(ning)? epa\b/], ['pass', /\bepa (per|on|for) (pass|dropback|throw)\b|\bpassing epa\b/], ['epa', /\bepa\b|\bexpected points\b|\befficien\w+\b/],
 ];
@@ -200,7 +200,7 @@ export function parseBuild(lc) {
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !(metric === 'passrate' && (k === 'run' || k === 'pass'))).map(([k]) => k);
   if (filters.includes('deep') || filters.includes('shortpass')) { const i = filters.indexOf('pass'); if (i >= 0) filters.splice(i, 1); }
   // "How do we do on third and long when down by a touchdown": no measure named, so use EPA per play (efficiency).
-  const ROLEW = /\b(quarterbacks?|qbs?|running ?backs?|backs|rbs?|receivers?|wideouts?|wrs?|tight ends?)\b/;
+  const ROLEW = /\b(quarterbacks?|qbs?|throwers?|running ?backs?|backs|rbs?|receivers?|wideouts?|wrs?|tight ends?)\b/;
   const CMP = /\b(compare|compared (to|with)|stack up|versus|vs\.?)\b/.test(lc);
   const stat2 = /\b(offen[sc]e|defen[sc]e)\b/.test(lc);
   const guessed = !metric && !/\bhow (many|much|far|long)\b/.test(lc) && filters.length >= 1 && (filters.length >= 2 || ROLEW.test(lc) || CMP || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k))) && (CMP || /\b(how|better|worse|dangerous|stronger|weaker|perform\w*|efficien\w*|good|bad|doing|best|worst|top)\b/.test(lc) || (stat2 && (filters.length >= 2 || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k))))) && (/\b(we|our|us|they|their|offen[sc]e|defen[sc]e|team|teams)\b/.test(lc) || ROLEW.test(lc));
@@ -211,7 +211,7 @@ export function parseBuild(lc) {
   if (!byk && !ROLEW.test(lc) && !CMP && filters.length < 2 && !novel && !lastN(lc) && !/\bsince week \d/.test(lc)) return null;
   if (new Set(filters).size < filters.length) return null; // one common situation is already a team ranking
   const FAM = [['home', 'away'], ['grass', 'turf'], ['cold', 'dome'], ['afterwin', 'afterloss'], ['wins', 'losses'], ['primetime', 'sunday'], ['leading', 'trailing', 'tied', 'close', 'blowout'], ['firsthalf', 'secondhalf', 'q1', 'q2', 'q3', 'q4'], ['first', 'second', 'third', 'fourth', 'early'], ['shotgun', 'undercenter'], ['left', 'middle', 'right'], ['deep', 'shortpass'], ['run', 'pass'], ['vsgood', 'vsbad']];
-  const versus = /\b(or|vs\.?|versus|compared (to|with)|than|against|better|worse|difference)\b/.test(lc.replace(/\bagainst (good|top|elite|strong|tough|great|better|bad|weak|poor|worst|soft|terrible|bottom|worse)\b/g, ''));
+  const versus = (/\bcompare\b.*\band\b/.test(lc) || /\b(or|vs\.?|versus|compared (to|with)|than|against|better|worse|difference)\b/.test(lc.replace(/\bagainst (good|top|elite|strong|tough|great|better|bad|weak|poor|worst|soft|terrible|bottom|worse)\b/g, '')));
   const fam = versus ? FAM.find((f) => f.filter((k) => filters.includes(k)).length === 2) : null;
   const split = fam ? fam.filter((k) => filters.includes(k)).join(',') : null;
   const shared = split ? filters.filter((k) => !split.split(',').includes(k)) : filters;

@@ -308,5 +308,12 @@ export async function runAnalyst() {
   t('route: passer rating when behind is a player stat', r('what is our passer rating when we are behind')?.[0].name, 'custom_player_stat');
   t('route: backs who get stuffed the most is the worst way round', r('which backs get stuffed the most on third and short')?.[0].args.worst, true);
   t('route: ballin on third down is the defender board', r('who on our defense is ballin on third down')?.[0].name, 'defender_leaders');
+  t('route: points per possession is a drive stat', r('how many points do we score per possession')?.[0].name, 'drive_stat');
+  t('route: drives that start inside our own 20', r('our offense on drives that start inside our own 20')?.[0].args.filters, 'backed');
+  t('route: first or second down is a split', r('are we better on first or second down')?.[0].args.split, 'first,second');
+  t('route: fourth and short', r('how do we do on fourth and short')?.[0].args.filters, 'fourth,short');
+  t('route: home and away compare is a split', r('compare our offense at home and away')?.[0].args.split, 'home,away');
+  t('route: yac when we throw short', r('our yards after catch when we throw short')?.[0].args.filters, 'shortpass');
+  t('route: up by a field goal is exactly 3', r('our offense when up by a field goal')?.[0].args.filters, 'upby_3');
   return { count, failures };
 }
