@@ -91,7 +91,9 @@ export function runGameRank(args, { teamCode, plays, followed }) {
   }
   const rows = [...g.values()].filter((e) => e.m != null && e.no >= 20).map((e) => ({ ...e, epa: e.so / e.no, defepa: e.sd / Math.max(1, e.nd) }));
   if (rows.length < 3) return { headline: 'I don’t have enough finished games for that.', notes: [], plays: [], empty: true };
-  const good = by === 'defepa' ? (a, b) => a.defepa - b.defepa : (a, b) => b[by] - a[by];
+  const good = by === 'defepa' ? (a, b) => a.defepa - b.defepa : (a, b) => b[by === 'margin' ? 'm' : by] - a[by === 'margin' ? 'm' : by];
+  if (args.only === 'loss' && rows.some((r) => r.m < 0)) { for (let i = rows.length - 1; i >= 0; i--) if (rows[i].m >= 0) rows.splice(i, 1); }
+  if (args.only === 'win' && rows.some((r) => r.m > 0)) { for (let i = rows.length - 1; i >= 0; i--) if (rows[i].m <= 0) rows.splice(i, 1); }
   rows.sort(args.worst ? (a, b) => good(b, a) : good);
   const f = (r) => (by === 'margin' ? `${r.m > 0 ? 'W' : r.m < 0 ? 'L' : 'T'} by ${Math.abs(r.m)}` : `${r[by] >= 0 ? '+' : ''}${r[by].toFixed(2)} EPA per play`);
   const top = rows[0]; const label = by === 'margin' ? (args.worst ? 'worst result' : 'best result') : by === 'epa' ? (args.worst ? 'worst offensive game' : 'best offensive game') : (args.worst ? 'worst defensive game' : 'best defensive game');
@@ -107,5 +109,6 @@ export function parseGameRank(lc) {
   if (!worst && !best) return null;
   if (!/\b(game|games|loss|win|performance|outing|defeat|blowout)\b/.test(lc)) return null;
   const by = /\b(loss|win|defeat|blowout|result|score)\b/.test(lc) ? 'margin' : /\b(defen[sc]e|defensive)\b/.test(lc) ? 'defepa' : /\b(offen[sc]e|offensive|scoring)\b/.test(lc) ? 'epa' : 'margin';
-  return { by, worst: worst && !best ? true : undefined };
+  const only = /\b(loss(es)?|defeats?)\b/.test(lc) ? 'loss' : /\b(wins?|victor\w+)\b/.test(lc) ? 'win' : undefined;
+  return { by, worst: worst && !best ? true : undefined, only };
 }
