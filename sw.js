@@ -46,6 +46,7 @@ const SHELL = [
   'js/ask/thresholdanswer.js',
   'js/ask/smartmode.js',
   'js/ask/llm.js',
+  'js/ask/tier.js',
   'js/ask/instance.js',
   'js/ask/trackprompt.js',
   'js/live/tracked.js',
