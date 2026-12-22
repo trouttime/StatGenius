@@ -2,7 +2,7 @@
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
 import { parseBuild, parseIndex, parseDefender, metricOf } from './builder.js';
 import { parseDrive } from './drives.js';
-import { parseGameSplit, parseGameRank } from './gamesplit.js';
+import { parseGameSplit, parseGameRank, parseGameMargin } from './gamesplit.js';
 import { parseCount, parseShare } from './counts.js';
 import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
@@ -46,6 +46,8 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   const lc = String(question || '').toLowerCase();
   const gs = parseGameSplit(lc);
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
+  const gm = !hasPlayer ? parseGameMargin(lc) : null;
+  if (gm) return [{ name: 'game_margin', args: { ...gm, team: OURS.test(lc) ? followed : teamsIn(lc).length === 1 ? teamsIn(lc)[0] : followed } }];
   const gr = !hasPlayer ? parseGameRank(lc) : null;
   if (gr && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_rank', args: { ...gr, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const sh = !hasPlayer ? parseShare(lc) : null;

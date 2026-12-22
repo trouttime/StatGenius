@@ -341,3 +341,5 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - League questions without a metric word (best in the fourth quarter, throws the deepest). Cache v72.
 - Fixed game_rank sorting by margin (sorted on wrong field); worst loss/biggest win filter. Cache v73.
 - Drive end results: tdrate, fgrate, puntrate. Cache v74.
+## Round 9
+- count_stat measures points/rushyards/passyards (points = 7 per TD, 3 per FG, no defensive scores); sacked wording; game_margin (hidden tool): games won/lost by one score or N points. Cache v75.

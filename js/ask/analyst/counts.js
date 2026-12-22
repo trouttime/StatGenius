@@ -15,6 +15,9 @@ export const COUNTS = {
   turnovers: { name: 'turnovers', on: 'offense', test: (p) => !!(p.interception || p.fumbleLost) },
   interceptions: { name: 'interceptions', on: 'defense', test: (p) => !!p.interception },
   fumbles: { name: 'fumbles lost', on: 'offense', test: (p) => !!p.fumbleLost },
+  points: { name: 'points', on: 'offense', test: (p) => !p.interception && !p.fumbleLost && ((p.touchdown && SCRIM.has(p.playType)) || (p.playType === 'fg' && /good/i.test(p.desc || ''))), w: (p) => (p.playType === 'fg' ? 3 : 7) },
+  rushyards: { name: 'rushing yards', on: 'offense', test: (p) => p.playType === 'run' || p.playType === 'scramble', w: (p) => p.yards || 0 },
+  passyards: { name: 'passing yards', on: 'offense', test: (p) => p.playType === 'pass' && !!p.complete, w: (p) => p.yards || 0 },
   runs: { name: 'runs', on: 'offense', test: (p) => p.playType === 'run' },
   passes: { name: 'passes', on: 'offense', test: (p) => p.playType === 'pass' },
 };
@@ -33,7 +36,7 @@ export function runCount(args, { teamCode, plays: all, teams, followed }) {
     const t = side === 'offense' ? p.offense : p.defense; if (!t) continue;
     const g = games.get(t) || new Set(); g.add(p.gameId); games.set(t, g);
     if (!c.test(p) || (min && !big(min)(p)) || !tests.every((f) => f(p))) continue;
-    tot.set(t, (tot.get(t) || 0) + 1);
+    tot.set(t, (tot.get(t) || 0) + (c.w ? c.w(p) : 1));
   }
   const rows = teams.filter((t) => games.get(t)?.size).map((t) => ({ team: t, n: tot.get(t) || 0, g: games.get(t).size })).map((r) => ({ ...r, per: r.n / r.g }));
   rows.sort((a, b) => b.per - a.per); rows.forEach((r, i) => { r.rank = i + 1; });
@@ -55,18 +58,19 @@ export function runCount(args, { teamCode, plays: all, teams, followed }) {
 }
 
 const MEASURES = [
+  ['rushyards', /\b(rushing|rush) yards\b|\byards (did we|have we|do we|they) (gain|get|run|rush)\w* on the ground\b|\bon the ground\b/], ['passyards', /\bpassing yards\b|\byards (did we|have we|do we|they) (gain|get|throw)\w* (through the air|passing)\b|\bthrough the air\b/], ['points', /\bpoints\b/],
   ['explosive', /\b(explosive|big) plays?\b|\b\d+\+? yards? (plays?|runs?|passes|gains?|completions?)\b/], ['conversions', /\bconversions?\b|\bconverted\b|\bconvert\b/], ['firstdowns', /\bfirst downs?\b(?! (and|or))/],
-  ['touchdowns', /\b(touchdowns?|tds)\b/], ['sacks', /\bsacks?\b/], ['interceptions', /\b(interceptions?|picks)\b/], ['fumbles', /\bfumbles?\b/], ['turnovers', /\b(turnovers?|giveaways?|takeaways?)\b|\bturn(s|ed|ing)? (it|the ball) over\b/], ['runs', /\b(runs|rushes|rushing attempts|carries)\b/], ['passes', /\b(passes|pass attempts|throws|dropbacks)\b/], ['plays', /\bplays\b/],
+  ['touchdowns', /\b(touchdowns?|tds)\b/], ['sacks', /\bsacks?\b|\bsacked\b/], ['interceptions', /\b(interceptions?|picks)\b/], ['fumbles', /\bfumbles?\b/], ['turnovers', /\b(turnovers?|giveaways?|takeaways?)\b|\bturn(s|ed|ing)? (it|the ball) over\b/], ['runs', /\b(runs|rushes|rushing attempts|carries)\b/], ['passes', /\b(passes|pass attempts|throws|dropbacks)\b/], ['plays', /\bplays\b/],
 ];
 export function parseCount(lc, opt = {}) {
   const lg = opt.league && /\b(most|fewest|least|lowest|highest)\b/.test(lc);
-  if (!(lg || /\b(how many|number of|total|count)\b/.test(lc)) || /\b(vs\.?|versus|compare\w*|or)\b/.test(lc) || /\bper (drive|possession|series)\b/.test(lc)) return null;
+  if (!(lg || /\b(how many|number of|total|count)\b/.test(lc) || (/\bper game\b/.test(lc) && /\b(points|yards)\b/.test(lc))) || /\b(vs\.?|versus|compare\w*|or)\b/.test(lc) || /\bper (drive|possession|series)\b/.test(lc)) return null;
   const measure = (lg && /\bruns? the (most|least)\b/.test(lc) ? 'runs' : lg && /\b(throws?|passes) the (most|least)\b/.test(lc) ? 'passes' : (MEASURES.find(([, re]) => re.test(lc)) || [])[0]); if (!measure) return null;
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc)).map(([k]) => k).filter((k) => !(measure === 'runs' && k === 'run') && !(measure === 'passes' && k === 'pass'));
   const my = lc.match(/\b(\d{2})\+? yards?\b/); const minYards = measure === 'explosive' && my ? Number(my[1]) : undefined;
   if (!filters.length && !minYards && !opt.league) return null;
   if (new Set(filters).size < filters.length) return null;
-  const allowSide = /\b(sacks?|interceptions?|picks|turnovers?|takeaways?|giveaways?|fumbles?)\b/.test(lc);
+  const allowSide = /\b(sacks?|sacked|interceptions?|picks|turnovers?|takeaways?|giveaways?|fumbles?)\b/.test(lc);
   const off = allowSide && /\b(we|they|us|our)\b.*\b(allow\w*|take|taken|throw|threw|thrown|give|gave|lose|lost|commit\w*|suffer\w*)\b|\bsacked\b|\bgiveaways?\b/.test(lc);
   const defw = /\b(allow\w*|give up|gave up|gives up|against us|opponents?|defen[sc]e)\b/.test(lc) && !allowSide;
   const side = defw ? 'defense' : off ? 'offense' : /\b(takeaways?)\b/.test(lc) ? 'defense' : undefined;

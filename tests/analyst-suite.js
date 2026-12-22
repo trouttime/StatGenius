@@ -358,6 +358,10 @@ export async function runAnalyst() {
   t('route: worst loss only losses', r('what was our worst loss')?.[0].args.only, 'loss');
   t('route: drives ending in a touchdown', r('what percent of our drives end in a touchdown')?.[0].args.metric, 'tdrate');
   t('route: drives ending in a punt', r('how many drives end in a punt')?.[0].args.metric, 'puntrate');
+  t('route: points in second half', r('how many points do we score in the second half per game')?.[0].args.measure, 'points');
+  t('route: rushing yards second half', r('how many yards did we gain on the ground in the second half')?.[0].args.measure, 'rushyards');
+  t('route: sacked on third', r('how many times have we been sacked on third down')?.[0].args.side, 'offense');
+  t('route: one score games', r('how many games have we won by one score')?.[0].name, 'game_margin');
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');

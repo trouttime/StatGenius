@@ -112,3 +112,24 @@ export function parseGameRank(lc) {
   const only = /\b(loss(es)?|defeats?)\b/.test(lc) ? 'loss' : /\b(wins?|victor\w+)\b/.test(lc) ? 'win' : undefined;
   return { by, worst: worst && !best ? true : undefined, only };
 }
+
+// "How many games have we won by one score / by 10+ points": counts finished games by final margin.
+export function runGameMargin(args, { teamCode, plays, followed }) {
+  const team = teamCode(args.team) || followed; const g = new Map();
+  for (const p of plays) { if (p.offense !== team && p.defense !== team) continue; if (!g.has(p.gameId) && p.margin?.[team] != null) g.set(p.gameId, { week: p.week, opp: p.offense === team ? p.defense : p.offense, m: p.margin[team] }); }
+  const all = [...g.values()].sort((a, b) => a.week - b.week); if (all.length < 3) return { headline: 'I don’t have enough finished games for that.', notes: [], plays: [], empty: true };
+  const lo = Number(args.min) || 1; const hi = args.max ? Number(args.max) : 999;
+  const want = args.result === 'loss' ? (m) => m < 0 && -m >= lo && -m <= hi : args.result === 'win' ? (m) => m > 0 && m >= lo && m <= hi : (m) => Math.abs(m) >= lo && Math.abs(m) <= hi && m !== 0;
+  const hit = all.filter((e) => want(e.m)); const word = args.result === 'loss' ? 'lost' : args.result === 'win' ? 'won' : 'played';
+  const range = hi === 999 ? `${lo}+ points` : lo === 1 ? `${hi} points or fewer` : `${lo} to ${hi} points`;
+  return { headline: `${teamName(team)} have ${word} ${hit.length} of ${all.length} games by ${args.label || range}.`, line: hit.length ? hit.map((e) => `Week ${e.week} vs ${e.opp} (${e.m > 0 ? 'W' : 'L'} ${Math.abs(e.m)})`).join('; ') + '.' : '',
+    notes: ['Margin is the final score difference. One score means 8 points or fewer.'], plays: [] };
+}
+export function parseGameMargin(lc) {
+  if (!/\bhow many (games|times)\b/.test(lc) || !/\b(won|win|lost|lose|played|decided)\b/.test(lc)) return null;
+  const result = /\b(won|win)\b/.test(lc) ? 'win' : /\b(lost|lose)\b/.test(lc) ? 'loss' : undefined;
+  if (/\bone.score\b|\bone possession\b|\bclose games?\b|\bby a (field goal|touchdown)\b/.test(lc)) return { result, min: 1, max: /\bfield goal\b/.test(lc) ? 3 : 8, label: 'one score (8 points or fewer)' };
+  const m = lc.match(/\bby (\d{1,2})( points?)?( or (more|less|fewer)|\+)?\b/); if (!m) return null;
+  const n = Number(m[1]); const more = /more|\+/.test(m[3] || ''); const less = /less|fewer/.test(m[3] || '');
+  return less ? { result, min: 1, max: n } : more ? { result, min: n } : { result, min: n, max: n };
+}
