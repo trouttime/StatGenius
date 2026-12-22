@@ -52,7 +52,7 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
   const byId = new Map(meta.players.map((p) => [p.id, p]));
   const min = keys.length ? (role === 'passer' ? 25 : 15) : 60;
   const rows = [...acc.values()].filter((e) => e.n >= min && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : e.s / e.n }));
-  rows.sort((a, b) => (V.lowGood ? a.value - b.value : b.value - a.value)); rows.forEach((r, i) => { r.rank = i + 1; });
+  rows.sort((a, b) => ((!!V.lowGood !== !!args.worst) ? a.value - b.value : b.value - a.value)); rows.forEach((r, i) => { r.rank = i + 1; });
   const cond = keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
   const stat = `${V.label}${cond}`;
   const notes = [`Built from this season’s regular-season plays; ${R.who} need at least ${min} ${R.unit}${keys.length ? ' in that situation' : ''} to be ranked. ${V.lowGood ? 'Rank 1 is the lowest.' : 'Rank 1 is the highest.'}`, ...(V.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];

@@ -303,5 +303,10 @@ export async function runAnalyst() {
   t('three-and-outs: 5 of 20 drives is 25%', /25\.0% over 20 drives/.test(to1.headline), true);
   t('parse: points per drive when trailing', parseDrive('our points per drive when trailing')?.filters, 'trailing');
   t('route: three and outs we force is the defense', r('how many three and outs do we force')?.[0].args.side, 'defense');
+  t('route: early or late in games is a half split', r('are we more dangerous early or late in games')?.[0].args.split, 'firsthalf,secondhalf');
+  t('route: close in the 4th', r('how do we do when the game is close in the 4th')?.[0].args.filters, 'q4,close');
+  t('route: passer rating when behind is a player stat', r('what is our passer rating when we are behind')?.[0].name, 'custom_player_stat');
+  t('route: backs who get stuffed the most is the worst way round', r('which backs get stuffed the most on third and short')?.[0].args.worst, true);
+  t('route: ballin on third down is the defender board', r('who on our defense is ballin on third down')?.[0].name, 'defender_leaders');
   return { count, failures };
 }
