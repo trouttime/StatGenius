@@ -345,5 +345,12 @@ export async function runAnalyst() {
   t('tier: why questions are big', tierFor('why did the offense stall in the fourth quarter'), 'big');
   t('tier: two names is hard', tierFor('goff or burrow on third down', { names: 2 }), 'big');
   t('tier: short tools keep the matching ones', Object.keys(shortTools('who is injured on defense', { injury_impact: 'injuries impact on defense', havoc: 'tackles for loss', team_rank: 'rank teams' }, 1))[0], 'injury_impact');
+  t('route: first and ten reads ten as a distance, not the Titans', r('how do we do on first and ten in the first quarter at home')?.[0].args.other, undefined);
+  t('route: first and ten sets down and distance', r('how do we do on first and ten in the first quarter at home')?.[0].args.filters.includes('togo_10'), true);
+  t('route: run rate is its own measure', r('what is our run rate on second and short when leading by 7 or more')?.[0].args.metric, 'runrate');
+  t('route: most yards in the red zone is a sum by receiver', r('which receiver has the most yards inside the red zone for us')?.[0].args.metric, 'yardsum');
+  t('route: throw deeper is average depth of target', r('do we throw deeper when we are trailing than when leading')?.[0].args.metric, 'adot');
+  t('route: rushing attempts picks the rusher role', r('who has the most rushing attempts for us on first down when leading')?.[0].args.role, 'rusher');
+  t('route: after a defensive turnover is a condition, not the turnovers metric', r('how does our offense do after a defensive turnover')?.[0].args.metric, 'epa');
   return { count, failures };
 }

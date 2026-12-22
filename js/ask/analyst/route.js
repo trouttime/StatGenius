@@ -11,11 +11,13 @@ const OURS = /\b(our|we|us|lions)\b/;
 const EVAL = /\b(best|worst|better|ranked?|ranking|how good|how bad|elite|legit|struggl\w*|strong\w*|weak\w*|good at|bad at|top|bottom|stack up|compare|versus|vs)\b/;
 
 // Teams named in the text, in the order they appear: "lions", "detroit", "DET".
+// Team abbreviations that are also plain words ("first and ten", "he was", "no"): only the full name counts.
+const WORDY = new Set(['ten', 'was', 'no', 'car', 'den', 'pit', 'ne', 'la']);
 export function teamsIn(lc) {
   const hits = [];
   for (const t of TEAMS) {
     const keys = [t.name, t.city, `${t.city} ${t.name}`, t.abbr].map((k) => k.toLowerCase());
-    for (const k of keys) { const i = lc.search(new RegExp(`\\b${k}\\b`)); if (i >= 0) { hits.push([i, toCode(t.abbr)]); break; } }
+    for (const k of keys) { if (k === t.abbr.toLowerCase() && WORDY.has(k)) continue; const i = lc.search(new RegExp(`\\b${k}\\b`)); if (i >= 0) { hits.push([i, toCode(t.abbr)]); break; } }
   }
   return [...new Set(hits.sort((a, b) => a[0] - b[0]).map((h) => h[1]))];
 }
@@ -54,10 +56,10 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   }
   if (pd && !/\b(odds|record|salary|contract)\b/.test(lc) && (!hasPlayer || GROUPQ.test(lc) || /\b(who|which|most|leaders?|leads?)\b/.test(lc))) return [{ name: 'defender_leaders', args: { ...pd, team: OURS.test(lc) ? followed : undefined } }];
   // One named player on a stacked-condition stat ("Gibbs success rate on 3rd down when trailing"), or every back/QB/receiver.
-  if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || pb.metric === 'rating' || (hasPlayer ? playerName : (roleFor(lc) || pb.metric === 'count')))) {
+  if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || pb.metric === 'rating' || (hasPlayer ? playerName : (roleFor(lc) || ['count', 'yardsum', 'tdsum'].includes(pb.metric))))) {
     const grp = GROUPQ.test(lc);
     const posRole = hasPlayer && !grp ? ({ QB: 'passer', WR: 'receiver', TE: 'receiver', RB: 'rusher', FB: 'rusher' }[playerPos] || null) : null;
-    const role = (pb.metric === 'rating' ? 'passer' : null) || posRole || roleFor(lc) || (/\b(sacks?|interceptions?|passer rating|attempts|dropbacks)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*|receptions?)\b/.test(lc) ? 'receiver' : 'rusher');
+    const role = (pb.metric === 'rating' ? 'passer' : null) || posRole || roleFor(lc) || (/\b(carries|rushing (attempts|yards|touchdowns)|rushes|rush attempts)\b/.test(lc) ? 'rusher' : null) || (/\b(receiving (yards|touchdowns)|receptions?)\b/.test(lc) ? 'receiver' : null) || (/\bpassing (yards|touchdowns)\b/.test(lc) ? 'passer' : null) || (/\b(sacks?|interceptions?|passer rating|attempts|dropbacks)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*|receptions?)\b/.test(lc) ? 'receiver' : 'rusher');
     return [{ name: 'custom_player_stat', args: { player: hasPlayer && !grp ? playerName : undefined, other: hasPlayer && !grp ? otherName || undefined : undefined, others: hasPlayer && !grp && moreNames?.length ? moreNames : undefined, last: pb.last, since: pb.since, role, metric: pb.metric, worst: pb.worst, filters: pb.filters, split: hasPlayer && !grp ? pb.split : undefined, team: (!hasPlayer || grp) && OURS.test(lc) ? followed : undefined } }];
   }
   if (!lc || (hasPlayer && !GROUP.test(lc))) return null;

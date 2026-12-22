@@ -25,6 +25,8 @@ const VALS = {
   yac: { label: 'yards after the catch', unit: 'yds', val: (p) => p.yac, ok: (p) => p.playType === 'pass' && p.complete && p.yac != null },
   rating: { label: 'passer rating', unit: 'rating', val: () => 0, ok: (p) => p.playType === 'pass', agg: (a) => { const [att, comp, yds, td, ints] = a; const c = (x) => Math.max(0, Math.min(2.375, x)); return ((c((comp / att - 0.3) * 5) + c((yds / att - 3) * 0.25) + c((td / att) * 20) + c(2.375 - (ints / att) * 25)) / 6) * 100; } },
   count: { label: 'plays', unit: 'count', val: () => 1, ok: () => true },
+  yardsum: { label: 'yards', word: 'yards', unit: 'count', val: (p) => p.yards || 0, ok: (p) => p.yards != null },
+  tdsum: { label: 'touchdowns', word: 'touchdowns', unit: 'count', val: (p) => (p.touchdown ? 1 : 0), ok: () => true },
   conversion: { label: 'conversion rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: (p) => p.down === 3 || p.down === 4 },
 };
 const MAP = { rush: 'epa', pass: 'epa', sacks: 'epa', passrate: 'success', interceptions: 'turnovers' };
@@ -61,12 +63,12 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
   }
   const byId = new Map(meta.players.map((p) => [p.id, p]));
   const min = V.unit === 'count' ? 1 : keys.length ? (role === 'passer' ? 25 : 15) : 60;
-  const mkRows = (lo) => [...acc.values()].filter((e) => e.n >= lo && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : V.unit === 'count' ? e.n : e.s / e.n }));
+  const mkRows = (lo) => [...acc.values()].filter((e) => e.n >= lo && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : V.unit === 'count' ? e.s : e.s / e.n }));
   let rows = mkRows(min); let small = false;
   if (!rows.length && keys.length && !args.player && min > 6) { rows = mkRows(6); small = rows.length > 0; }
   rows.sort((a, b) => ((!!V.lowGood !== !!args.worst) ? a.value - b.value : b.value - a.value)); rows.forEach((r, i) => { r.rank = i + 1; });
   const cond = keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
-  const stat = `${V.unit === 'count' ? R.unit : V.label}${cond}`;
+  const stat = `${V.unit === 'count' ? (V.word || R.unit) : V.label}${cond}`;
   const notes = [...(small ? ['Few players have many plays in this spot, so this uses 6 or more. Small samples swing a lot.'] : []), `Built from this season’s regular-season plays; ${R.who} need at least ${min} ${R.unit}${keys.length ? ' in that situation' : ''} to be ranked. ${V.lowGood ? 'Rank 1 is the lowest.' : 'Rank 1 is the highest.'}`, ...(V.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
   if (!rows.length) return none(`No ${R.who} have ${min}+ ${R.unit}${cond ? ` ${cond.trim()}` : ''} yet, so I can’t rank them.`);
 
