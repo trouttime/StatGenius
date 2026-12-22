@@ -15,7 +15,7 @@ import { runPlayerBuilder, runDefenderBuilder } from './pbuilder.js';
 import { runIndex } from './builder.js';
 import { runDrives, DRIVE_TOOLS } from './drives.js';
 import { runGameSplit, runGameRank, GAME_TOOLS } from './gamesplit.js';
-import { runCount } from './counts.js';
+import { runCount, runShare } from './counts.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
 const BUILD_TOOLS = {
@@ -60,6 +60,7 @@ export async function runTool(name, args, ctx) {
   const { teams, values, plays } = await base(env, meta, season);
   if (name === 'custom_index') return runIndex(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'defender_leaders') return runDefenderBuilder(args, { plays, teams, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
+  if (name === 'share_stat') return runShare(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'count_stat') return runCount(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'game_rank') return runGameRank(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_split') return runGameSplit(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });

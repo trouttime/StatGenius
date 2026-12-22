@@ -37,6 +37,12 @@ export function runCount(args, { teamCode, plays: all, teams, followed }) {
   }
   const rows = teams.filter((t) => games.get(t)?.size).map((t) => ({ team: t, n: tot.get(t) || 0, g: games.get(t).size })).map((r) => ({ ...r, per: r.n / r.g }));
   rows.sort((a, b) => b.per - a.per); rows.forEach((r, i) => { r.rank = i + 1; });
+  if (args.league) {
+    if (args.fewest) rows.reverse(); rows.forEach((r, i) => { r.rank = i + 1; });
+    const top = rows[0]; const lw = `${min ? `${min}+ yard ` : ''}${c.name}${side === 'defense' && c.on === 'offense' ? ' allowed' : ''}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}`;
+    return { headline: `${teamName(top.team)}${side === 'defense' && c.on === 'offense' ? ' defense' : ''} ${args.fewest ? 'have the fewest' : 'have the most'} ${lw}: ${top.n} in ${top.g} games (${top.per.toFixed(2)} per game).`, line: `Next: ${rows.slice(1, 4).map((r) => `${teamName(r.team)} ${r.per.toFixed(2)}`).join(', ')}.`,
+      table: { head: ['#', 'Team', 'Total', 'Per game'], rows: rows.slice(0, 8).map((r) => [r.rank, teamName(r.team), r.n, r.per.toFixed(2)]) }, notes: ['Built from this season’s regular-season plays, per game.'], plays: [] };
+  }
   const me = rows.find((r) => r.team === team); if (!me) return none('Which team? Try a team name.');
   const avg = rows.reduce((a, r) => a + r.per, 0) / rows.length;
   const cond = [min ? `${min}+ yard` : '', keys.length ? keys.map((k) => FILTERS[k][0]).join(', ') : ''].filter(Boolean);
@@ -50,18 +56,53 @@ export function runCount(args, { teamCode, plays: all, teams, followed }) {
 
 const MEASURES = [
   ['explosive', /\b(explosive|big) plays?\b|\b\d+\+? yards? (plays?|runs?|passes|gains?|completions?)\b/], ['conversions', /\bconversions?\b|\bconverted\b|\bconvert\b/], ['firstdowns', /\bfirst downs?\b(?! (and|or))/],
-  ['touchdowns', /\b(touchdowns?|tds)\b/], ['sacks', /\bsacks?\b/], ['interceptions', /\b(interceptions?|picks)\b/], ['fumbles', /\bfumbles?\b/], ['turnovers', /\b(turnovers?|giveaways?|takeaways?)\b/], ['runs', /\b(runs|rushes|rushing attempts|carries)\b/], ['passes', /\b(passes|pass attempts|throws|dropbacks)\b/], ['plays', /\bplays\b/],
+  ['touchdowns', /\b(touchdowns?|tds)\b/], ['sacks', /\bsacks?\b/], ['interceptions', /\b(interceptions?|picks)\b/], ['fumbles', /\bfumbles?\b/], ['turnovers', /\b(turnovers?|giveaways?|takeaways?)\b|\bturn(s|ed|ing)? (it|the ball) over\b/], ['runs', /\b(runs|rushes|rushing attempts|carries)\b/], ['passes', /\b(passes|pass attempts|throws|dropbacks)\b/], ['plays', /\bplays\b/],
 ];
-export function parseCount(lc) {
-  if (!/\b(how many|number of|total|count)\b/.test(lc) || /\b(vs\.?|versus|compare\w*|or)\b/.test(lc)) return null;
-  const measure = (MEASURES.find(([, re]) => re.test(lc)) || [])[0]; if (!measure) return null;
+export function parseCount(lc, opt = {}) {
+  const lg = opt.league && /\b(most|fewest|least|lowest|highest)\b/.test(lc);
+  if (!(lg || /\b(how many|number of|total|count)\b/.test(lc)) || /\b(vs\.?|versus|compare\w*|or)\b/.test(lc) || /\bper (drive|possession|series)\b/.test(lc)) return null;
+  const measure = (lg && /\bruns? the (most|least)\b/.test(lc) ? 'runs' : lg && /\b(throws?|passes) the (most|least)\b/.test(lc) ? 'passes' : (MEASURES.find(([, re]) => re.test(lc)) || [])[0]); if (!measure) return null;
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc)).map(([k]) => k).filter((k) => !(measure === 'runs' && k === 'run') && !(measure === 'passes' && k === 'pass'));
   const my = lc.match(/\b(\d{2})\+? yards?\b/); const minYards = measure === 'explosive' && my ? Number(my[1]) : undefined;
-  if (!filters.length && !minYards) return null;
+  if (!filters.length && !minYards && !opt.league) return null;
   if (new Set(filters).size < filters.length) return null;
   const allowSide = /\b(sacks?|interceptions?|picks|turnovers?|takeaways?|giveaways?|fumbles?)\b/.test(lc);
   const off = allowSide && /\b(we|they|us|our)\b.*\b(allow\w*|take|taken|throw|threw|thrown|give|gave|lose|lost|commit\w*|suffer\w*)\b|\bsacked\b|\bgiveaways?\b/.test(lc);
   const defw = /\b(allow\w*|give up|gave up|gives up|against us|opponents?|defen[sc]e)\b/.test(lc) && !allowSide;
   const side = defw ? 'defense' : off ? 'offense' : /\b(takeaways?)\b/.test(lc) ? 'defense' : undefined;
-  return { measure: measure === 'turnovers' && /\btakeaways?\b/.test(lc) ? 'turnovers' : measure, filters: filters.join(','), minYards, side: measure === 'turnovers' && /\btakeaways?\b/.test(lc) ? 'defense' : side };
+  const fewest = /\b(fewest|least|lowest)\b/.test(lc) || undefined;
+  return { fewest, measure: measure === 'turnovers' && /\btakeaways?\b/.test(lc) ? 'turnovers' : measure, filters: filters.join(','), minYards, side: measure === 'turnovers' && /\btakeaways?\b/.test(lc) ? 'defense' : side };
+}
+
+// "What percent of our third downs are third and long": the share of one set of plays that also fits a second condition.
+export function runShare(args, { teamCode, plays: all, teams, followed }) {
+  const plays = restrict(all, args); const side = args.side === 'defense' ? 'defense' : 'offense'; const team = teamCode(args.team) || followed;
+  const bk = filterKeys(args.base); const nk = filterKeys(args.part);
+  if (!nk.length) return none('I need to know what share you mean, like “what percent of our third downs are third and long”.');
+  const bt = testsFor(bk, plays, teams, side); const nt = testsFor(nk, plays, teams, side);
+  let base = 0; let part = 0; const lg = new Map();
+  for (const p of plays) {
+    const t = side === 'offense' ? p.offense : p.defense; if (!t || !SCRIM.has(p.playType) || !bt.every((f) => f(p))) continue;
+    const e = lg.get(t) || { b: 0, n: 0 }; e.b += 1; if (nt.every((f) => f(p))) e.n += 1; lg.set(t, e);
+  }
+  const rows = teams.filter((t) => lg.get(t)?.b >= 30).map((t) => ({ team: t, v: lg.get(t).n / lg.get(t).b * 100 })).sort((a, b) => b.v - a.v); rows.forEach((r, i) => { r.rank = i + 1; });
+  const me = lg.get(team); const r = rows.find((x) => x.team === team);
+  if (!me || me.b < 10) return none(`${teamName(team)} don’t have enough plays for that.`);
+  const bl = bk.length ? bk.map((k) => FILTERS[k][0]).join(', ') : 'all plays'; const nl = nk.map((k) => FILTERS[k][0]).join(', ');
+  return { headline: `${(me.n / me.b * 100).toFixed(1)}% of ${teamName(team)}${side === 'defense' ? ' defensive' : ''} plays (${bl}) are ${nl} (${me.n} of ${me.b}).`, line: r ? `That is ${ord(r.rank)} highest of ${rows.length} teams; the league average is ${(rows.reduce((a, x) => a + x.v, 0) / rows.length).toFixed(1)}%.` : '',
+    notes: ['Built from this season’s regular-season runs, passes and sacks.'], plays: [] };
+}
+export function parseShare(lc) {
+  const m = lc.match(/\b(what|how much) (percent|percentage|share|fraction|portion|proportion)( of the time)? of (our|their|the|all)? ?(.+?) (are|were|is|come|came|end|go|happen|occur|happens) (on |in |when |at |after )?(.+)$/);
+  if (!m) return null;
+  const A = m[5]; const B = `${m[7] || ''}${m[8]}`;
+  const ka = FILTER_WORDS.filter(([, re]) => re.test(A)).map(([k]) => k); let kb = FILTER_WORDS.filter(([, re]) => re.test(B)).map(([k]) => k);
+  if (/\b(runs?|rushes|rushing plays?|carries)\b/.test(B) && !kb.includes('run')) kb.push('run');
+  if (/\b(passes|pass plays|throws|dropbacks?)\b/.test(B) && !kb.includes('pass')) kb.push('pass');
+  kb = kb.filter((k) => !ka.includes(k));
+  if (!kb.length) return null;
+  const base = ka;
+  if (/\bdrives?\b/.test(A)) return null;
+  const sideDef = /\b(allow\w*|against us|opponents?)\b/.test(lc);
+  return { base: base.join(','), part: kb.join(','), side: sideDef ? 'defense' : undefined };
 }

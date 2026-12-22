@@ -3,7 +3,7 @@
 import { parseBuild, parseIndex, parseDefender, metricOf } from './builder.js';
 import { parseDrive } from './drives.js';
 import { parseGameSplit, parseGameRank } from './gamesplit.js';
-import { parseCount } from './counts.js';
+import { parseCount, parseShare } from './counts.js';
 import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
@@ -48,8 +48,11 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const gr = !hasPlayer ? parseGameRank(lc) : null;
   if (gr && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_rank', args: { ...gr, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
-  const ct = !hasPlayer ? parseCount(lc) : null;
-  if (ct && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'count_stat', args: { ...ct, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
+  const sh = !hasPlayer ? parseShare(lc) : null;
+  if (sh) { const nm = teamsIn(lc); return [{ name: 'share_stat', args: { ...sh, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
+  const league0 = WHICHTEAM.test(lc) && !OURS.test(lc);
+  const ct = !hasPlayer ? parseCount(lc, { league: league0 }) : null;
+  if (ct && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'count_stat', args: { ...ct, league: league0 && !OURS.test(lc) && nm.length === 0 ? true : undefined, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const dv = parseDrive(lc);
   if (dv && !/\b(odds|record|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'drive_stat', args: { ...dv, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const pb = parseBuild(lc, { hasPlayer, force: WHICHTEAM.test(lc) });

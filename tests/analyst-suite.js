@@ -353,6 +353,9 @@ export async function runAnalyst() {
   t('route: rushing attempts picks the rusher role', r('who has the most rushing attempts for us on first down when leading')?.[0].args.role, 'rusher');
   t('route: after a defensive turnover is a condition, not the turnovers metric', r('how does our offense do after a defensive turnover')?.[0].args.metric, 'epa');
   t('route: how many 20 yard plays is a count', r('how many 20 yard plays do we have in the second half')?.[0].args.minYards, 20);
+  t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
+  t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
+  t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');
   t('route: how many sacks on third down is a count by team', r('how many sacks do we have on third down')?.[0].name, 'count_stat');
   t('route: which games were best ranks games', r('which games have been our best offensive games')?.[0].name, 'game_rank');
   t('route: worst loss is a worst-margin game', r('what was our worst loss and why')?.[0].args.worst, true);
