@@ -220,3 +220,8 @@ See PROGRESS.md. Rules for them live in `route.js` (before the live rules); matc
 - Measures: `BUILD_METRICS` in `builder.js` (team) and `VALS` in `pbuilder.js` (player). Breakdowns: `BYG` in `builder.js` (by quarter/down/half/month/distance).
 - Not in the data: blitzes, play action, coverage, formations, penalties. Say so plainly (see `MISSING` in `smart.js`).
 - Also: drives.js (drive_stat) and gamesplit.js (game_split). The Worker shows the model at most 32 tools; there are now 31.
+
+## Analyst building blocks added Dec 22 (read before extending)
+- counts.js (count_stat), ratio.js (ratio_stat, game_points), tier.js (question complexity), gametable.js (one row per team per game), gameq.js (game_q: counts/averages/records/opponent strength), playerlog.js + playerq.js (player_q: per-player game log questions, shares, consistency, explosive leader), compose.js (compose: run/pass splits, quarters, halves, pace, offense-vs-defense, league points, top-N).
+- The model sees only the first 32 tools; everything else (count_stat, game_rank, share_stat, game_margin, league_record, player_game, drive_long, game_points, game_q, player_q, compose) is a hidden tool dispatched by name from route.js.
+- Guards: parsers skip questions with weather/time-slot/other-team/player words so older paths keep them. Verify with an old-vs-new route diff over tests/golden-questions.txt after adding any parser.
