@@ -1,4 +1,5 @@
 // The player-value and injury-impact model on a tiny made-up league, so its arithmetic is checked by hand.
+import { runGameSplit, parseGameSplit } from '../js/ask/analyst/gamesplit.js';
 import { runDrives, buildDrives, parseDrive } from '../js/ask/analyst/drives.js';
 import { playerValues, injuryImpact } from '../js/ask/analyst/impact.js';
 import { rankTeams, teamValue, gameLog, show } from '../js/ask/analyst/teams.js';
@@ -319,5 +320,13 @@ export async function runAnalyst() {
   const drTrend = runDrives({ metric: 'points', side: 'offense', team: 'AAA', by: 'game' }, { teamCode: (x) => x, plays: dpw, teams: ['AAA', 'BBB'], followed: 'AAA' });
   t('drive trend: five weeks of drives show a week-by-week table', drTrend.table?.rows?.length, 5);
   t('route: drives getting longer is a plays-per-drive trend', r('are our drives getting longer')?.[0].args.metric + '/' + r('are our drives getting longer')?.[0].args.by, 'plays/game');
+  const gmk = (gid, off, i, extra) => ({ gameId: gid, week: gid === 'ga' ? 1 : gid === 'gb' ? 2 : 3, offense: off, defense: off === 'AAA' ? 'BBB' : 'AAA', quarter: 1, clockSec: 900 - i * 10, gameSecLeft: 3600 - i * 10, down: 1, playType: 'run', yards: 4, scoreDiff: 0, margin: { AAA: gid === 'gc' ? -3 : 7, BBB: gid === 'gc' ? 3 : -7 }, ...extra });
+  const gsp = [];
+  for (const gid of ['ga', 'gb', 'gc']) { for (let i = 0; i < 6; i++) gsp.push(gmk(gid, i % 2 ? 'AAA' : 'BBB', i, gid === 'gc' && i === 1 ? { playType: 'pass', interception: true } : {})); gsp.push(gmk(gid, 'BBB', 7, gid !== 'gc' ? { playType: 'pass', interception: true } : {})); }
+  const gres = runGameSplit({ cond: 'turnover_win', team: 'AAA' }, { teamCode: (x) => x, plays: gsp, followed: 'AAA' });
+  t('game split: AAA wins the turnover battle in the 2 games they won, 7 points a game', /2-0 \(\+7\.0 points a game\) in the 2 games/.test(gres.headline), true);
+  t('game split: and loses it in the game they lost, 0-1', /0-1 \(-3\.0\)/.test(gres.headline), true);
+  t('parse: record when we win the turnover battle', parseGameSplit('what is our record when we win the turnover battle')?.cond, 'turnover_win');
+  t('route: dont turn it over', r('how often do we win when we dont turn it over')?.[0].args.cond, 'no_turnovers');
   return { count, failures };
 }

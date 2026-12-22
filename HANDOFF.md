@@ -219,3 +219,4 @@ See PROGRESS.md. Rules for them live in `route.js` (before the live rules); matc
 - Families: downs/quarters, score (leading, trailing, upby_N, downby_N, within_N, leadbig), field (redzone, backed, inside_N, fieldgoal), distance (short/long, togo_N), formation (shotgun, nohuddle), direction/gap/depth, previous play (after*), drive (firstdrive, drivestart), game (home/away, wins/losses, afterbye, shortrest), weather/surface, calendar, opponent (vsgood/vsbad, opp_* divisions and conferences).
 - Measures: `BUILD_METRICS` in `builder.js` (team) and `VALS` in `pbuilder.js` (player). Breakdowns: `BYG` in `builder.js` (by quarter/down/half/month/distance).
 - Not in the data: blitzes, play action, coverage, formations, penalties. Say so plainly (see `MISSING` in `smart.js`).
+- Also: drives.js (drive_stat) and gamesplit.js (game_split). The Worker shows the model at most 32 tools; there are now 31.

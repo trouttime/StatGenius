@@ -1,0 +1,79 @@
+// Game-level splits: the team's record and average margin in games where something happened
+// ("when we win the turnover battle", "when we score first", "when we run 25+ times").
+import { teamName } from '../describe.js';
+
+const SCRIM = new Set(['run', 'pass', 'sack', 'scramble']);
+const lost = (p) => !!(p.interception || p.fumbleLost);
+const sec = (p) => p.gameSecLeft ?? 0;
+// Per-game facts for one team, from its plays.
+function facts(list, team) {
+  const mine = list.filter((p) => p.offense === team); const theirs = list.filter((p) => p.defense === team);
+  const view = (p) => (p.offense === team ? p.scoreDiff : -p.scoreDiff);
+  const ordered = [...list].sort((a, b) => sec(b) - sec(a));
+  const firstScore = ordered.find((p) => p.scoreDiff != null && p.scoreDiff !== 0);
+  const half = ordered.find((p) => p.quarter === 3 && p.scoreDiff != null);
+  const give = mine.filter(lost).length; const take = theirs.filter(lost).length;
+  const third = mine.filter((p) => p.down === 3 && SCRIM.has(p.playType));
+  const conv = third.filter((p) => p.firstDown || p.touchdown).length;
+  const explosive = mine.filter((p) => (p.playType === 'pass' && p.complete && p.yards >= 20) || (p.playType === 'run' && p.yards >= 10)).length;
+  return {
+    give, take, runs: mine.filter((p) => p.playType === 'run').length, passes: mine.filter((p) => p.playType === 'pass' || p.playType === 'sack').length,
+    scoredFirst: firstScore ? view(firstScore) > 0 : null, halfDiff: half ? view(half) : null, thirdRate: third.length >= 6 ? conv / third.length : null,
+    sacksMade: theirs.filter((p) => p.playType === 'sack').length, explosive, sacksTaken: mine.filter((p) => p.playType === 'sack').length,
+  };
+}
+export const GAME_CONDS = {
+  turnover_win: ['win the turnover battle', (f) => f.take > f.give], turnover_lose: ['lose the turnover battle', (f) => f.take < f.give], no_turnovers: ['don’t turn it over', (f) => f.give === 0],
+  score_first: ['score first', (f) => f.scoredFirst === true], opp_first: ['let the other team score first', (f) => f.scoredFirst === false],
+  half_lead: ['lead at halftime', (f) => f.halfDiff != null && f.halfDiff > 0], half_trail: ['trail at halftime', (f) => f.halfDiff != null && f.halfDiff < 0],
+  run25: ['run it 25+ times', (f) => f.runs >= 25], run_light: ['run it fewer than 20 times', (f) => f.runs < 20], pass40: ['throw 40+ times', (f) => f.passes >= 40],
+  third50: ['convert half their third downs', (f) => f.thirdRate != null && f.thirdRate >= 0.5], third_low: ['convert fewer than a third of their third downs', (f) => f.thirdRate != null && f.thirdRate < 1 / 3],
+  sacks4: ['get 4+ sacks', (f) => f.sacksMade >= 4], sacked4: ['allow 4+ sacks', (f) => f.sacksTaken >= 4], explosive5: ['have 5+ explosive plays', (f) => f.explosive >= 5],
+};
+export const GAME_TOOLS = {
+  game_split: 'Record and average margin in games where something happened. args: { team?, cond: turnover_win|turnover_lose|no_turnovers|score_first|opp_first|half_lead|half_trail|run25|run_light|pass40|third50|third_low|sacks4|sacked4|explosive5 }',
+};
+const rec = (gs) => `${gs.filter((g) => g.m > 0).length}-${gs.filter((g) => g.m < 0).length}${gs.some((g) => g.m === 0) ? `-${gs.filter((g) => g.m === 0).length}` : ''}`;
+const avg = (gs) => gs.reduce((a, g) => a + g.m, 0) / (gs.length || 1);
+const sgn = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+
+export function runGameSplit(args, { teamCode, plays, followed }) {
+  const team = teamCode(args.team) || followed; const c = GAME_CONDS[args.cond];
+  if (!c) return { headline: 'I can split games by turnovers, scoring first, halftime score, run/pass volume, third downs, sacks and explosive plays.', notes: [], plays: [], empty: true };
+  const by = new Map(); const seen = new Set();
+  for (const p of plays) {
+    if (p.offense !== team && p.defense !== team) continue;
+    const k = `${p.gameId}|${p.quarter}|${p.clockSec}|${p.offense}|${p.down}|${p.yardline100}|${p.playType}|${p.yards}`; if (seen.has(k)) continue; seen.add(k);
+    if (!by.has(p.gameId)) by.set(p.gameId, []); by.get(p.gameId).push(p);
+  }
+  const games = [];
+  for (const [id, list] of by) { const m = list.find((p) => p.margin?.[team] != null)?.margin[team]; if (m == null) continue; games.push({ id, week: list[0].week, m, f: facts(list, team) }); }
+  const yes = games.filter((g) => c[1](g.f)); const no = games.filter((g) => !c[1](g.f) && !(g.f.scoredFirst == null && /first/.test(args.cond)));
+  if (yes.length < 2) return { headline: `${teamName(team)} only have ${yes.length} game${yes.length === 1 ? '' : 's'} where they ${c[0]}, which is too few to say anything.`, notes: [], plays: [] };
+  return { headline: `${teamName(team)} are ${rec(yes)} (${sgn(avg(yes))} points a game) in the ${yes.length} games where they ${c[0]}${no.length ? `, and ${rec(no)} (${sgn(avg(no))}) when they don’t` : ''}.`,
+    line: 'Margin is final score difference from the team’s side.', table: { head: ['Games', 'Record', 'Avg margin', 'Count'], rows: [[`They ${c[0]}`, rec(yes), sgn(avg(yes)), yes.length], ...(no.length ? [['Otherwise', rec(no), sgn(avg(no)), no.length]] : [])] },
+    notes: ['Built from this season’s completed regular-season games. Turnovers are interceptions and lost fumbles. Explosive plays are runs of 10+ and completions of 20+ yards. Third-down rates need at least 6 attempts.', 'These are patterns in a few games, not proof that one thing caused the other.'], plays: [] };
+}
+
+const WORDS = [
+  ['turnover_win', /\b(win|won|winning|ahead in|edge in|come out ahead in) the (turnover|takeaway|giveaway) (battle|margin|game)\b|\bplus (in )?(the )?turnovers?\b|\bpositive turnover (margin|differential)\b|\bwhen we (force|create|get) more turnovers\b/],
+  ['turnover_lose', /\b(lose|lost|losing) the (turnover|takeaway|giveaway) (battle|margin|game)\b|\bnegative turnover (margin|differential)\b|\bminus (in )?(the )?turnovers?\b/],
+  ['no_turnovers', /\bwithout (a |any )?turnovers?\b|\b(don.?t|do not|never|doesn.?t) turn (it|the ball) over\b|\bno turnovers?\b|\bturnover.?free\b|\bprotect the ball\b/],
+  ['score_first', /\b(score|scores|scored|get|gets|got) (the )?first\b|\bscoring first\b|\bfirst to score\b|\bopen the scoring\b|\bget on the board first\b/],
+  ['opp_first', /\b(they|opponents?|other team) (score|scores|scored) first\b|\bgive up the first score\b|\bfall behind early\b/],
+  ['half_lead', /\b(lead|leading|ahead|up) (at|by|going into|heading into) (the )?(half|halftime|the break|the half)\b|\bhalftime lead\b/],
+  ['half_trail', /\b(trail|trailing|behind|down) (at|going into|heading into) (the )?(half|halftime|the break)\b|\bhalftime (deficit)\b/],
+  ['run25', /\b(run|rush|carry)( the ball| it)? (more than |over |at least )?(25|26|27|28|29|30|thirty|twenty.?five)\+?( times| carries)?\b|\b25\+? (carries|rushes|rushing attempts)\b/],
+  ['run_light', /\b(run|rush)( the ball| it)? (fewer|less) than (20|twenty)\b|\bfewer than (20|twenty) (carries|rushes)\b/],
+  ['pass40', /\b(throw|pass)( the ball| it)? (more than |over |at least )?(40|41|42|forty)\+?( times)?\b|\b40\+? (pass attempts|dropbacks|throws)\b/],
+  ['third50', /\bconvert (half|50%|more than half|over 50%|at least half)( of)?( our| their)? third downs?\b|\bthird down (rate|conversion)( is)? (above|over) (50|half)\b|\bwin (the )?third downs?\b/],
+  ['third_low', /\bstruggle on third downs?\b|\bconvert (fewer|less) than (a )?(third|1\/3|33%)( of)?( our| their)? third downs?\b|\blose (the )?third downs?\b/],
+  ['sacks4', /\b(get|record|have|rack up|notch) (four|4|five|5|at least four|at least 4)\+? sacks?\b|\b4\+? sacks?\b/],
+  ['sacked4', /\b(allow|give up|take|surrender) (four|4|five|5)\+? sacks?\b|\bget sacked (4|four|five|5)\+? times\b/],
+  ['explosive5', /\b(five|5|six|6)\+? (explosive|big) plays?\b|\b(have|hit|get) (five|5)\+? explosives?\b/],
+];
+export function parseGameSplit(lc) {
+  if (!/\b(record|undefeated|unbeaten|win|won|lose|lost|winning|losing|how often|are we|do we win|odds|chance|go \d+-\d+|margin|what happens|how do we (do|fare)|how are we|results?)\b/.test(lc)) return null;
+  const cond = (WORDS.find(([, re]) => re.test(lc)) || [])[0];
+  return cond ? { cond } : null;
+}

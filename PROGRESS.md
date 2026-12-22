@@ -328,3 +328,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Phrasing fixes from a live batch: close in the 4th, early or late in games, passer rating when behind, who is balling on defense, who gets stuffed the most (worst-first), weather note when no cold games exist in the data.
 - Phrasing batch 3: points per possession, drives that start..., first or second down, fourth and short, home and away compare, throw short, up by a field goal, deep ball thrower.
 - Drive trends (are our drives getting longer/better, three-and-outs lately): drive_stat with by=game.
+- Game-level splits (gamesplit.js, tool game_split): record and average margin in games where we win the turnover battle, score first, lead/trail at halftime, run 25+, throw 40+, convert half our third downs, get 4+ sacks, allow 4+ sacks, have 5+ explosive plays.
