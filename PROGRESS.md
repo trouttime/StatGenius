@@ -338,3 +338,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 
 ## Round 8
 - share_stat ("what percent of our third downs are third and long"), league-wide count rankings ("which team has the most/fewest explosive plays"), "turn it over" count wording. Cache v71.
+- League questions without a metric word (best in the fourth quarter, throws the deepest). Cache v72.

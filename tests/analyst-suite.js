@@ -353,6 +353,8 @@ export async function runAnalyst() {
   t('route: rushing attempts picks the rusher role', r('who has the most rushing attempts for us on first down when leading')?.[0].args.role, 'rusher');
   t('route: after a defensive turnover is a condition, not the turnovers metric', r('how does our offense do after a defensive turnover')?.[0].args.metric, 'epa');
   t('route: how many 20 yard plays is a count', r('how many 20 yard plays do we have in the second half')?.[0].args.minYards, 20);
+  t('route: which team best in the fourth quarter', r('which team is best in the fourth quarter')?.[0].args.filters, 'q4');
+  t('route: which team throws the deepest', r('which team throws the deepest')?.[0].args.metric, 'adot');
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');
