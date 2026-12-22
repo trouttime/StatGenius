@@ -13,7 +13,7 @@ export const DRIVE_METRICS = {
   plays: { label: 'plays per drive', unit: 'plays', high: true, val: (d) => d.n },
 };
 export const DRIVE_TOOLS = {
-  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|threeout|turnover|plays, filters: conditions at the start of the drive (same words as custom_stat), last?: N games }',
+  drive_stat: 'Drive-level stat ranked across the league. args: { team?, side: offense|defense, metric: points|yards|scoring|threeout|turnover|plays, filters: conditions at the start of the drive (same words as custom_stat), last?: N games, by?: game (trend) }',
 };
 const fmt = (m, v) => (m.unit === '%' ? `${v.toFixed(1)}%` : m.unit === 'pts' ? `${v.toFixed(2)} points` : m.unit === 'yds' ? `${v.toFixed(1)} yards` : `${v.toFixed(1)} plays`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
@@ -40,6 +40,17 @@ export function runDrives(args, { teamCode, plays: all, teams, followed }) {
   const team = teamCode(args.team) || followed;
   const tests = testsFor(keys, plays, teams, side);
   const drives = buildDrives(plays).filter((d) => tests.every((f) => f(d.first)));
+  if (args.by === 'game') {
+    const g = new Map();
+    for (const d of drives) { if ((side === 'offense' ? d.offense : d.defense) !== team) continue; const e = g.get(d.week) || { week: d.week, opp: side === 'offense' ? d.defense : d.offense, s: 0, n: 0 }; e.s += m.val(d); e.n += 1; g.set(d.week, e); }
+    const games = [...g.values()].filter((e) => e.n >= 3).sort((a, b) => a.week - b.week);
+    if (games.length < 4) return { headline: `${teamName(team)} don’t have enough games to show a drive trend.`, notes: [], plays: [], empty: true };
+    const vals = games.map((e) => e.s / e.n); const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const rec = avg(vals.slice(-3)); const early = avg(vals.slice(0, -3)); const d = rec - early;
+    const small = m.unit === '%' ? 3 : m.unit === 'pts' ? 0.25 : 0.4; const up = (side === 'offense' ? m.high : !m.high) ? d > 0 : d < 0;
+    return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}: ${fmt(m, rec)} over the last 3 games against ${fmt(m, early)} before that${Math.abs(d) < small ? ', so basically steady' : up ? ', so it is getting better' : ', so it is getting worse'}.`,
+      line: `Based on ${games.length} games.`, table: { head: ['Week', 'Opponent', m.label, 'Drives'], rows: games.map((e) => [e.week, e.opp, fmt(m, e.s / e.n), e.n]) }, notes: ['Single games have only a handful of drives; look at the pattern, not one week.'], plays: [] };
+  }
   const acc = new Map();
   for (const d of drives) { const t = side === 'offense' ? d.offense : d.defense; const e = acc.get(t) || { s: 0, n: 0 }; e.s += m.val(d); e.n += 1; acc.set(t, e); }
   const min = keys.length ? 8 : 20;
@@ -64,10 +75,12 @@ const DWORDS = [
 ];
 export function parseDrive(lc) {
   let metric = (DWORDS.find(([, re]) => re.test(lc)) || [])[0];
+  if (!metric && /\bdrives? (are |is )?(getting|got|gotten) (longer|shorter)\b/.test(lc)) metric = 'plays';
   if (!metric && /\bdrives? (that |which )?(start|begin|started|began)\b|\bon drives\b|\bdrives (after|following)\b/.test(lc)) metric = 'points';
   if (!metric) return null;
   const filters = FILTER_WORDS.filter(([, re]) => re.test(lc)).map(([k]) => k);
   const side = /\b(defense|defence|allow\w*|they give up|gives? up|forc\w+|opponents?|against us|we (stop|get)|(do )?we force)\b/.test(lc) ? 'defense' : 'offense';
   const last = (lc.match(/\b(?:last|past|previous|recent) (\d{1,2}) games?\b/) || [])[1];
-  return { metric, filters: filters.join(','), side, last: last ? Number(last) : undefined };
+  const by = /\b(getting|got|gotten) (better|worse|longer|shorter)\b|\btrend\w*\b|\blately\b|\brecently\b|\bgame by game\b|\bweek by week\b/.test(lc) ? 'game' : undefined;
+  return { metric, filters: filters.join(','), side, last: last ? Number(last) : undefined, by };
 }

@@ -327,3 +327,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Drive stats (`drives.js`, tool drive_stat): points per drive, yards per drive, scoring-drive rate, three-and-out rate, turnover rate, plays per drive. Conditions apply to the drive's first play (drives that start after a turnover, when trailing, on the road...). Ranked across the league; defense side = drives allowed/forced.
 - Phrasing fixes from a live batch: close in the 4th, early or late in games, passer rating when behind, who is balling on defense, who gets stuffed the most (worst-first), weather note when no cold games exist in the data.
 - Phrasing batch 3: points per possession, drives that start..., first or second down, fourth and short, home and away compare, throw short, up by a field goal, deep ball thrower.
+- Drive trends (are our drives getting longer/better, three-and-outs lately): drive_stat with by=game.

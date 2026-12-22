@@ -315,5 +315,9 @@ export async function runAnalyst() {
   t('route: home and away compare is a split', r('compare our offense at home and away')?.[0].args.split, 'home,away');
   t('route: yac when we throw short', r('our yards after catch when we throw short')?.[0].args.filters, 'shortpass');
   t('route: up by a field goal is exactly 3', r('our offense when up by a field goal')?.[0].args.filters, 'upby_3');
+  const dpw = dp1.map((p) => ({ ...p, week: 1 + Math.floor((p.drive - 1) / 4) }));
+  const drTrend = runDrives({ metric: 'points', side: 'offense', team: 'AAA', by: 'game' }, { teamCode: (x) => x, plays: dpw, teams: ['AAA', 'BBB'], followed: 'AAA' });
+  t('drive trend: five weeks of drives show a week-by-week table', drTrend.table?.rows?.length, 5);
+  t('route: drives getting longer is a plays-per-drive trend', r('are our drives getting longer')?.[0].args.metric + '/' + r('are our drives getting longer')?.[0].args.by, 'plays/game');
   return { count, failures };
 }
