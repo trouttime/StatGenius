@@ -31,7 +31,7 @@ export function buildDrives(plays) {
     list.sort((a, b) => (b.gameSecLeft ?? 0) - (a.gameSecLeft ?? 0));
     const scrim = list.filter((p) => SCRIM.has(p.playType)); if (!scrim.length) continue;
     const last = [...list].reverse().find((p) => p.playType !== 'kneel' && p.playType !== 'spike');
-    const td = list.some((p) => p.touchdown); const fg = list.some((p) => p.playType === 'fg' && /good/i.test(p.desc || ''));
+    const td = list.some((p) => p.touchdown); const fg = list.some((p) => p.playType === 'fg' && /\bis good\b/i.test(p.desc || ''));
     out.push({ first: scrim[0], start: scrim[0].yardline100 != null ? 100 - scrim[0].yardline100 : null, offense: scrim[0].offense, defense: scrim[0].defense, week: scrim[0].week, n: scrim.length, yds: scrim.reduce((a, p) => a + (p.yards || 0), 0), pts: td ? 7 : fg ? 3 : 0,
       tdd: td, fgd: fg, punt: last?.playType === 'punt',
       turnover: list.some((p) => p.interception || p.fumbleLost), threeOut: last?.playType === 'punt' && scrim.length <= 3 });
