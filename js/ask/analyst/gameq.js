@@ -20,6 +20,10 @@ const CONDS = [
   ['home', 'we play at home', (r) => r.home, /\bat home\b|\bhome games?\b/], ['away', 'we are on the road', (r) => !r.home, /\bon the road\b|\baway games?\b|\broad games?\b/],
   ['good', 'we face a winning team', (r) => r.oppwin != null && r.oppwin > 0.5, /\bagainst (teams|opponents) (over|above) \.?500\b|\bagainst (winning|good|playoff|top) (teams|opponents)\b|\bvs\.? (winning|good|playoff) teams\b|\bwinning records?\b/],
   ['bad', 'we face a losing team', (r) => r.oppwin != null && r.oppwin < 0.5, /\bagainst (teams|opponents) (under|below) \.?500\b|\bagainst (losing|bad|weak) (teams|opponents)\b|\blosing records?\b/],
+  ['goodD', 'we face an above-average defense', (r) => r.oppdef != null && r.oppdef < r.lgpa, /\b(above.average|good|top|elite|strong|better than average|best) defenses?\b/],
+  ['badD', 'we face a below-average defense', (r) => r.oppdef != null && r.oppdef > r.lgpa, /\b(below.average|bad|weak|poor|worse than average|worst|soft) defenses?\b/],
+  ['goodO', 'we face an above-average offense', (r) => r.oppoff != null && r.oppoff > r.lgpf, /\b(above.average|good|top|elite|strong|best) offenses?\b/],
+  ['badO', 'we face a below-average offense', (r) => r.oppoff != null && r.oppoff < r.lgpf, /\b(below.average|bad|weak|poor|worst) offenses?\b/],
   ['first', 'we score first', (r) => r.scoredfirst === true, /\b(score|scored|scores) first\b|\bscoring first\b/], ['hlead', 'we lead at halftime', (r) => r.halfdiff != null && r.halfdiff > 0, /\b(lead|led|leading|ahead)( at| by) (the )?half(time)?\b/],
   ['htrail', 'we trail at halftime', (r) => r.halfdiff != null && r.halfdiff < 0, /\b(trail|trailed|trailing|behind|down) at (the )?half(time)?\b/], ['close', 'the game is within one score', (r) => Math.abs(r.margin) <= 8, /\bone.score games?\b|\bclose games?\b|\bdecided by (one score|8 points or fewer)\b/],
   ['blow', 'the game is decided by 17+', (r) => Math.abs(r.margin) >= 17, /\bblowouts?\b/], ['blown', 'we blow a lead of 7+', (r) => !r.win && r.maxlead >= 7, /\bblow\w* (a |the |our )?leads?\b|\bblown leads?\b|\blost after leading\b|\bgave away a lead\b/],
@@ -68,7 +72,9 @@ const rec = (gs) => `${gs.filter((g) => g.win).length}-${gs.filter((g) => g.marg
 const mean = (gs, f) => gs.reduce((a, g) => a + f(g), 0) / (gs.length || 1); const sgn = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
 const phrase = (conds, th) => [...conds.map((k) => CONDS.find((c) => c[0] === k)[1]), ...th.map((t) => `${M[t.key][0]} ${{ under: 'under', over: 'over', ge: 'at least', le: 'at most', eq: 'exactly' }[t.op]} ${t.n}`)].join(' and ');
 export function runGameQ(args, { teamCode, plays, followed }) {
-  const team = teamCode(args.team) || followed; const all = gamesOf(plays); const mine = all.filter((r) => r.team === team).sort((a, b) => a.week - b.week);
+  const team = teamCode(args.team) || followed; const all0 = gamesOf(plays); const tp = new Map(); for (const r of all0) { const e = tp.get(r.team) || { pf: 0, pa: 0, n: 0 }; e.pf += r.pf; e.pa += r.pa; e.n += 1; tp.set(r.team, e); }
+  const lgpf = [...tp.values()].reduce((a, e) => a + e.pf, 0) / [...tp.values()].reduce((a, e) => a + e.n, 0);
+  const all = all0.map((r) => { const o = tp.get(r.opp); return o ? { ...r, oppdef: o.pa / o.n, oppoff: o.pf / o.n, lgpa: lgpf, lgpf } : r; }); const mine = all.filter((r) => r.team === team).sort((a, b) => a.week - b.week);
   if (mine.length < 4) return { headline: 'I don’t have enough finished games for that.', notes: [], plays: [], empty: true };
   const tn = teamName(team);
   if (args.op === 'opp') {

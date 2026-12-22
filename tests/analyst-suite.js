@@ -357,6 +357,9 @@ export async function runAnalyst() {
   t('guard: last time not game_q', r('when was the last time the lions scored 40 points on the road')?.[0]?.name !== 'game_q', true);
   t('route: quarter defense points', r('which quarter does our defense allow the most points')?.[0].args.side, 'defense');
   t('route: gibbs third down first downs', r('how many first downs does gibbs have on third down', { hasPlayer: true, playerName: 'Jahmyr Gibbs', playerPos: 'RB' })?.[0].args.down, 3);
+  t('route: points vs good defenses', r('how many points per game do we score against above average defenses')?.[0].args.conds[0], 'goodD');
+  t('route: explosive leader', r('which of our players has the most explosive plays')?.[0].args.op, 'explead');
+  t('route: target share', r('what is st. browns target share', { hasPlayer: true, playerName: 'Amon-Ra St. Brown' })?.[0].args.op, 'tshare');
   t('route: first and ten sets down and distance', r('how do we do on first and ten in the first quarter at home')?.[0].args.filters.includes('togo_10'), true);
   t('route: run rate is its own measure', r('what is our run rate on second and short when leading by 7 or more')?.[0].args.metric, 'runrate');
   t('route: most yards in the red zone is a sum by receiver', r('which receiver has the most yards inside the red zone for us')?.[0].args.metric, 'yardsum');
