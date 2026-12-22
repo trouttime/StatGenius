@@ -161,3 +161,34 @@ export function parseLeagueRecord(lc) {
   if (!/\bwhich teams? (has|have|is|are|got|owns)\b.*\b(best|worst|top|better)\b.*\b(record|win(ning)? (percentage|rate))\b/.test(lc) && !/\b(best|worst) (road|home) (record|team)\b/.test(lc)) return null;
   return { worst: /\bworst\b/.test(lc) || undefined, venue: /\b(road|away)\b/.test(lc) ? 'away' : /\bhome\b/.test(lc) ? 'home' : undefined, close: /\b(one.score|close)\b/.test(lc) || undefined };
 }
+
+// A player's best or worst single game, or the best single game by anyone on the team ("who had the most receiving yards in a game").
+const ROLE_FIELD = { passer: 'passer', rusher: 'rusher', receiver: 'receiver' };
+const ROLE_WORD = { passer: 'passing', rusher: 'rushing', receiver: 'receiving' };
+export function runPlayerGame(args, { teamCode, plays, followed }) {
+  const role = ROLE_FIELD[args.role] || 'rusher'; const f = role; const by = args.by === 'tds' ? 'tds' : args.by === 'epa' ? 'epa' : 'yards';
+  const team = teamCode(args.team) || (args.player ? undefined : followed); const want = args.player ? String(args.player).toLowerCase().replace(/[^a-z ]/g, '').split(/\s+/).filter((w) => w.length > 2).pop() : null;
+  const g = new Map();
+  for (const p of plays) {
+    const who = p[f]; if (!who || (team && p.offense !== team)) continue; if (want && !String(who.name || '').toLowerCase().replace(/[^a-z ]/g, '').includes(want)) continue;
+    if (role === 'rusher' ? !(p.playType === 'run' || p.playType === 'scramble') : p.playType !== 'pass') continue; if (role !== 'passer' && role === 'receiver' && !p.complete && by === 'yards') continue;
+    const k = `${who.id}|${p.gameId}`; const e = g.get(k) || { name: who.name, team: p.offense, week: p.week, opp: p.defense, y: 0, td: 0, epa: 0, n: 0 };
+    e.y += (role === 'passer' ? (p.complete ? p.yards || 0 : 0) : p.yards || 0); if (p.touchdown && !p.interception) e.td += 1; e.epa += p.epa || 0; e.n += 1; g.set(k, e);
+  }
+  const rows = [...g.values()].filter((e) => e.n >= (role === 'passer' ? 10 : 1)); if (!rows.length) return { headline: 'I couldn’t find that player’s games.', notes: [], plays: [], empty: true };
+  const key = by === 'tds' ? 'td' : by === 'epa' ? 'epa' : 'y'; rows.sort((a, b) => (args.worst ? a[key] - b[key] : b[key] - a[key]) || b.y - a.y);
+  const fmtv = (e) => (by === 'tds' ? `${e.td} touchdown${e.td === 1 ? '' : 's'}` : by === 'epa' ? `${e.epa >= 0 ? '+' : ''}${e.epa.toFixed(1)} EPA` : `${e.y} ${ROLE_WORD[role]} yards, ${e.td} TD`);
+  const top = rows[0];
+  return { headline: `${args.player ? `${top.name}’s` : `${teamName(top.team)}’s`} ${args.worst ? 'worst' : 'best'} ${ROLE_WORD[role]} game${args.player ? '' : ' by a player'}: ${args.player ? '' : `${top.name}, `}Week ${top.week} against ${top.opp}, ${fmtv(top)}.`,
+    line: `Next: ${rows.slice(1, 4).map((e) => `${args.player ? '' : `${e.name} `}Week ${e.week} vs ${e.opp} (${fmtv(e)})`).join('; ')}.`,
+    table: { head: ['Player', 'Week', 'Opponent', 'Yards', 'TD', 'EPA'], rows: rows.slice(0, 6).map((e) => [e.name, e.week, e.opp, e.y, e.td, `${e.epa >= 0 ? '+' : ''}${e.epa.toFixed(1)}`]) }, notes: ['Built from this season’s regular-season plays. Receiving counts completed catches.'], plays: [] };
+}
+export function parsePlayerGame(lc, { hasPlayer, playerPos } = {}) {
+  const worst = /\b(worst|lowest|fewest)\b/.test(lc) || undefined;
+  const wordRole = /\b(rushing|rush|carries)\b/.test(lc) ? 'rusher' : /\b(receiving|catches|receptions)\b/.test(lc) ? 'receiver' : /\b(passing|throwing)\b/.test(lc) ? 'passer' : undefined;
+  const by = /\btouchdowns?\b|\btds\b/.test(lc) ? 'tds' : /\bepa\b/.test(lc) ? 'epa' : 'yards';
+  const posRole = { QB: 'passer', RB: 'rusher', FB: 'rusher', WR: 'receiver', TE: 'receiver' }[playerPos];
+  if (hasPlayer && /\b(best|worst|biggest|top|greatest) (single )?(game|performance|outing)\b|\bwhich game\b.*\b(most|best|fewest|worst)\b|\bbest (rushing|receiving|passing) game\b/.test(lc)) return { role: wordRole || posRole || 'rusher', by, worst };
+  if (!hasPlayer && /\b(who|which player)\b.*\b(most|fewest)\b.*\b(rushing|receiving|passing) (yards|touchdowns)\b.*\b(single|one|a) game\b|\b(single|one)[- ]game\b.*\b(rushing|receiving|passing)\b/.test(lc) && wordRole) return { role: wordRole, by, worst };
+  return null;
+}

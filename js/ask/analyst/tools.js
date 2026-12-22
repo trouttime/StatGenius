@@ -14,7 +14,7 @@ import { ADV_PLAYER_TOOLS, runPlayers } from './players.js';
 import { runPlayerBuilder, runDefenderBuilder } from './pbuilder.js';
 import { runIndex } from './builder.js';
 import { runDrives, runDriveLong, DRIVE_TOOLS } from './drives.js';
-import { runGameSplit, runGameRank, runGameMargin, runLeagueRecord, GAME_TOOLS } from './gamesplit.js';
+import { runGameSplit, runGameRank, runGameMargin, runLeagueRecord, runPlayerGame, GAME_TOOLS } from './gamesplit.js';
 import { runCount, runShare } from './counts.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
 
@@ -62,6 +62,7 @@ export async function runTool(name, args, ctx) {
   if (name === 'defender_leaders') return runDefenderBuilder(args, { plays, teams, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
   if (name === 'share_stat') return runShare(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'count_stat') return runCount(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
+  if (name === 'player_game') return runPlayerGame(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'league_record') return runLeagueRecord(args, { plays, teams });
   if (name === 'game_margin') return runGameMargin(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_rank') return runGameRank(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });

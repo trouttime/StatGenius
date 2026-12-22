@@ -379,6 +379,10 @@ export async function runAnalyst() {
   t('route: any defender ints', r('which defender has the most interceptions')?.[0].name, 'defender_leaders');
   t('route: how many forced fumbles', r('how many forced fumbles do we have')?.[0].name, 'defender_leaders');
   t('route: points off turnovers total', r('how many points do we score off turnovers')?.[0].args.total, true);
+  t('route: player best game', r('what was goffs best game this season', { hasPlayer: true, playerName: 'Jared Goff', playerPos: 'QB' })?.[0].name, 'player_game');
+  t('route: team single game receiving', r('who had the most receiving yards in a single game for us')?.[0].args.role, 'receiver');
+  t('route: deep rate is passer', r('what percent of goffs passes travel 20 or more air yards', { hasPlayer: true, playerName: 'x' })?.[0].args.role, 'passer');
+  t('route: lowest rating allowed is best defense', r('which defense allows the lowest passer rating in the red zone')?.[0].args.worst, undefined);
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');
