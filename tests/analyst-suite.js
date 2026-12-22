@@ -122,7 +122,10 @@ export async function runAnalyst() {
   const tn = runShifts('tendencies', { team: 'AAA' }, { teamCode: (x) => x, plays: td, meta: { players: [] } });
   t('tendency: pass rate 70% vs league 40%', tn.table.rows.some((x) => x[1] === '70%' && x[2] === '40%'), true);
   t('route: usage', r('whose carries are going up for us lately')?.[0].name, 'usage_shift');
-  t('route: tendencies', r('how often do we pass on first down')?.[0].name, 'tendencies');
+  t('route: tendencies', r('how often do we pass or run overall')?.[0].name, 'tendencies');
+  t('route: situational pass rate', r('how often do we pass on first down')?.[0].args.metric, 'passrate');
+  t('route: defense interceptions', r('how many interceptions does our defense have')?.[0].args.side, 'defense');
+  t('route: player share of rushing', r('what is gibbs share of our rushing yards', { hasPlayer: true, playerName: 'Jahmyr Gibbs', playerPos: 'RB' })?.[0].args.op, 'pshare');
 
   // Situation reports: AAA turns it over twice a game and BBB never does; AAA's offense also has one three-and-out per three drives.
   const sp2 = [];

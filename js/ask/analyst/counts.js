@@ -72,13 +72,15 @@ export function parseCount(lc, opt = {}) {
   const measure = (lg && /\bruns? the (most|least)\b/.test(lc) ? 'runs' : lg && /\b(throws?|passes) the (most|least)\b/.test(lc) ? 'passes' : (MEASURES.find(([, re]) => re.test(lc)) || [])[0]); if (!measure) return null;
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc)).map(([k]) => k).filter((k) => !(measure === 'plays' && k === 'run' && /\bplays\b.*\b(we|they) run\b/.test(lc)) && !(measure === 'goforit' && k === 'fourth') && !(measure === 'runs' && k === 'run') && !(measure === 'passes' && k === 'pass'));
   const my = lc.match(/\b(\d{2})\+? yards?\b|\b(\d{2}) (plus|\+|or more)\b/); const minYards = (measure === 'explosive' || measure === 'fgmade') && my ? Number(my[1] || my[2]) : undefined;
-  if (!filters.length && !minYards && !opt.league && !['plays', 'fgmade'].includes(measure)) return null;
+  const defOwn0 = ['interceptions', 'sacks', 'fumbles', 'turnovers'].includes(measure) && /\b(our|the lions'?|their|the) defen[sc]e\b/.test(lc) && /\b(have|has|get|got|record\w*|make|made|come up with|produce\w*)\b/.test(lc) && !/\b(allow\w*|against)\b/.test(lc);
+  if (!filters.length && !minYards && !opt.league && !defOwn0 && !['plays', 'fgmade'].includes(measure)) return null;
   if (new Set(filters).size < filters.length) return null;
   if (measure === 'points' && filters.includes('afterturnover')) return null;
   const allowSide = /\b(sacks?|sacked|interceptions?|picks|turnovers?|takeaways?|giveaways?|fumbles?)\b/.test(lc);
   const off = allowSide && /\b(we|they|us|our)\b.*\b(allow\w*|take|taken|throw|threw|thrown|give|gave|lose|lost|commit\w*|suffer\w*)\b|\bsacked\b|\bgiveaways?\b/.test(lc);
   const defw = /\b(forc\w+|allow\w*|give up|gave up|gives up|against us|opponents?|defen[sc]e)\b/.test(lc) && !allowSide;
-  const side = /\bforc\w+\b/.test(lc) ? 'defense' : defw ? 'defense' : off ? 'offense' : /\b(takeaways?)\b/.test(lc) ? 'defense' : undefined;
+  const defOwn = allowSide && /\b(our|the lions'?|their|the) defen[sc]e\b/.test(lc) && /\b(have|has|get|got|record\w*|make|made|come up with|produce\w*)\b/.test(lc);
+  const side = /\bforc\w+\b/.test(lc) || defOwn ? 'defense' : defw ? 'defense' : off ? 'offense' : /\b(takeaways?)\b/.test(lc) ? 'defense' : undefined;
   const fewest = /\b(fewest|least|lowest)\b/.test(lc) || undefined;
   return { fewest, measure: measure === 'turnovers' && /\btakeaways?\b/.test(lc) ? 'turnovers' : measure, filters: filters.join(','), minYards, side: measure === 'turnovers' && /\btakeaways?\b/.test(lc) ? 'defense' : side };
 }

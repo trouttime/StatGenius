@@ -364,3 +364,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - compose.js (tool compose): share of yards/TDs from run vs pass (offense or allowed), ground vs air per game.
 - Regression: compared analyst routes old (97668da) vs new over 8.5k golden questions; tightened game_q/compose guards (prime time, weather, player names, 'last time') until only intended routes changed.
 - Round 15: defense/offense-strength conditions, explosive-play leader, target share, quarter points, pace.
+- Round 16: player share of team totals, 'which games' lists, defense own counts, situational pass/run rate via builder, 'how are we doing on Nth down'.
