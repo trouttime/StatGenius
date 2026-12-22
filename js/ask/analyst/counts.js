@@ -74,6 +74,7 @@ export function parseCount(lc, opt = {}) {
   const my = lc.match(/\b(\d{2})\+? yards?\b|\b(\d{2}) (plus|\+|or more)\b/); const minYards = (measure === 'explosive' || measure === 'fgmade') && my ? Number(my[1] || my[2]) : undefined;
   if (!filters.length && !minYards && !opt.league && !['plays', 'fgmade'].includes(measure)) return null;
   if (new Set(filters).size < filters.length) return null;
+  if (measure === 'points' && filters.includes('afterturnover')) return null;
   const allowSide = /\b(sacks?|sacked|interceptions?|picks|turnovers?|takeaways?|giveaways?|fumbles?)\b/.test(lc);
   const off = allowSide && /\b(we|they|us|our)\b.*\b(allow\w*|take|taken|throw|threw|thrown|give|gave|lose|lost|commit\w*|suffer\w*)\b|\bsacked\b|\bgiveaways?\b/.test(lc);
   const defw = /\b(forc\w+|allow\w*|give up|gave up|gives up|against us|opponents?|defen[sc]e)\b/.test(lc) && !allowSide;

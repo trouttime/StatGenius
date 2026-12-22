@@ -23,13 +23,14 @@ export const BUILD_METRICS = {
   adot: { label: 'average depth of target', unit: 'yds', pick: (p) => p.playType === 'pass' && p.airYards != null, val: (p) => p.airYards, min: 30, neutral: true },
   yac: { label: 'yards after the catch per completion', unit: 'yds', pick: (p) => p.playType === 'pass' && p.complete && p.yac != null, val: (p) => p.yac, min: 25 },
   pressure: { label: 'pressure rate', unit: '%', pick: (p) => p.playType === 'pass' || p.playType === 'sack', val: (p) => ((p.defenders || []).some((d) => 'shq'.includes(d.code)) || p.playType === 'sack' ? 100 : 0), min: 30, flip: true },
+  rating: { label: 'passer rating', unit: 'rating', rating: true, pick: (p) => p.playType === 'pass', val: () => 0, min: 40 },
   goforit: { label: 'go-for-it rate', unit: '%', pick: (p) => p.down === 4 && (SCRIM.has(p.playType) || p.playType === 'punt' || p.playType === 'fg'), val: (p) => (SCRIM.has(p.playType) ? 100 : 0), min: 10, neutral: true },
   interceptions: { label: 'interception rate', unit: '%', pick: (p) => p.playType === 'pass' || p.playType === 'sack', val: (p) => (p.interception ? 100 : 0), min: 30, flip: true },
 };
 const METRIC_SYN = { rush: 'rush', run: 'rush', rushing: 'rush', passing: 'pass', yards: 'ypp', yardage: 'ypp', 'yards per play': 'ypp', 'completion rate': 'comp', 'completion percentage': 'comp', 'yards per attempt': 'ypa', 'yards per carry': 'ypc', 'negative plays': 'negative', stuffs: 'stuff', 'pressure rate': 'pressure', 'pass rate': 'passrate', 'run rate': 'passrate', tds: 'points', touchdowns: 'points', convert: 'conversion', conversions: 'conversion', 'success rate': 'success', explosives: 'explosive', 'explosive plays': 'explosive', giveaways: 'turnovers', 'first downs': 'firstdown', ints: 'interceptions' };
 export const metricKey = (m) => { const s = String(m || '').toLowerCase().trim(); return BUILD_METRICS[s] ? s : METRIC_SYN[s] || 'epa'; };
 
-const fmt = (m, v) => (m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
+const fmt = (m, v) => (m.unit === 'rating' ? v.toFixed(1) : m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 // A real answer that says the sample is too small: it should be shown, not fall through to a different reading.
@@ -45,12 +46,16 @@ const BYG = {
 };
 const labelOf = (keys) => keys.map((k) => FILTERS[k][0]).join(', ');
 
+const RATE = (a) => { const [att, comp, yds, td, ints] = a; const c = (x) => Math.max(0, Math.min(2.375, x)); return ((c((comp / att - 0.3) * 5) + c((yds / att - 3) * 0.25) + c((td / att) * 20) + c(2.375 - (ints / att) * 25)) / 6) * 100; };
+const addA = (a, p) => { a[0] += 1; a[1] += p.complete ? 1 : 0; a[2] += p.yards || 0; a[3] += p.touchdown ? 1 : 0; a[4] += p.interception ? 1 : 0; };
+const avgOf = (m, ps) => { if (m.rating) { const a = [0, 0, 0, 0, 0]; ps.forEach((p) => addA(a, p)); return RATE(a); } return ps.reduce((x, p) => x + m.val(p), 0) / ps.length; };
+const accV = (m, e) => (m.rating ? RATE(e.a) : e.s / e.n);
 function perTeam(plays, side, m, tests) {
   const acc = new Map();
   for (const p of plays) {
     const t = side === 'offense' ? p.offense : p.defense;
     if (!t || !m.pick(p) || !tests.every((f) => f(p))) continue;
-    const e = acc.get(t) || { s: 0, n: 0 }; e.s += m.val(p); e.n += 1; acc.set(t, e);
+    const e = acc.get(t) || { s: 0, n: 0, a: [0, 0, 0, 0, 0] }; e.s += m.val(p); e.n += 1; if (m.rating) addA(e.a, p); acc.set(t, e);
   }
   return acc;
 }
@@ -76,7 +81,7 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
   const mine = (side === 'offense' ? (p) => p.offense === team : (p) => p.defense === team);
   const own = !team ? [] : plays.filter(mine).filter((p) => m.pick(p) && tests.every((f) => f(p)));
   const acc = perTeam(plays, side, m, tests);
-  const rows = teams.map((t) => ({ team: t, ...(acc.get(t) ? { value: acc.get(t).s / acc.get(t).n, n: acc.get(t).n } : {}) })).filter((r) => r.value != null && r.n >= MIN_RANK);
+  const rows = teams.map((t) => ({ team: t, ...(acc.get(t) ? { value: accV(m, acc.get(t)), n: acc.get(t).n } : {}) })).filter((r) => r.value != null && r.n >= MIN_RANK);
   const goodHigh = m.neutral ? true : metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip;
   rows.sort((a, b) => (goodHigh ? b.value - a.value : a.value - b.value)); rows.forEach((r, i) => { r.rank = i + 1; });
   const lgAvg = rows.length ? rows.reduce((a, r) => a + r.value, 0) / rows.length : null;
@@ -87,7 +92,7 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
     const lp = (live?.plays || []).filter((p) => (side === 'offense' ? p.offense : p.defense) === team && m.pick(p) && tests.every((f) => f(p)));
     if (!live || !live.plays?.length) return none('There’s no live game for that team right now.');
     if (lp.length < 3) return thin(`Only ${lp.length} play${lp.length === 1 ? '' : 's'} so far fit ${title}, which is too few to say anything.`);
-    const v = lp.reduce((a, p) => a + m.val(p), 0) / lp.length; const season = rows.find((r) => r.team === team);
+    const v = avgOf(m, lp); const season = rows.find((r) => r.team === team);
     return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}today: ${m.label} ${keys.map((k) => FILTERS[k][0]).join(', ')} is ${fmt(m, v)} over ${lp.length} plays${season ? `, against ${fmt(m, season.value)} for the season (${ord(season.rank)} of ${rows.length})` : ''}.`,
       line: 'A handful of plays can swing this a lot.', table: { head: ['', 'Value', 'Plays'], rows: [['Today', fmt(m, v), lp.length], ...(season ? [['Season', fmt(m, season.value), season.n]] : [])] }, notes, plays: [] };
   }
@@ -97,6 +102,7 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
     return { headline: `${teamName(rows[0].team)} ${m.neutral ? 'are highest' : 'lead the league'} in ${title}: ${fmt(m, rows[0].value)} over ${rows[0].n} plays.`, line: `${rows.length} teams ranked.${lgAvg == null ? '' : ` League average ${fmt(m, lgAvg)}.`}`,
       table: { head: ['#', 'Team', m.label, 'Plays'], rows: rows.slice(0, 10).map((r) => [r.rank, teamName(r.team), fmt(m, r.value), r.n]) }, notes, plays: [] };
   }
+  if (args.by === 'game' && team && m.rating) return none('I can’t show passer rating game by game yet; try EPA or yards per attempt.');
   if (args.by === 'game' && team) {
     const g = new Map();
     for (const p of own) { const e = g.get(p.week) || { week: p.week, opp: side === 'offense' ? p.defense : p.offense, s: 0, n: 0 }; e.s += m.val(p); e.n += 1; g.set(p.week, e); }
@@ -114,8 +120,8 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
     for (const [label, k] of BYG[args.by]) {
       const f = FILTERS[k][1]; const mine2 = own.filter(f);
       if (mine2.length < MIN_TEAM) continue;
-      const v2 = mine2.reduce((a, p) => a + m.val(p), 0) / mine2.length;
-      const a2 = perTeam(plays, side, m, [...tests, f]); const lg = teams.filter((t) => a2.get(t) && a2.get(t).n >= MIN_RANK).map((t) => ({ t, v: a2.get(t).s / a2.get(t).n }));
+      const v2 = avgOf(m, mine2);
+      const a2 = perTeam(plays, side, m, [...tests, f]); const lg = teams.filter((t) => a2.get(t) && a2.get(t).n >= MIN_RANK).map((t) => ({ t, v: accV(m, a2.get(t)) }));
       lg.sort((a, b) => (goodHigh ? b.v - a.v : a.v - b.v)); const rk = lg.findIndex((x) => x.t === team) + 1;
       rowsBy.push({ label, v: v2, n: mine2.length, rk: rk ? `${ord(rk)} of ${lg.length}` : '-' });
     }
@@ -125,10 +131,10 @@ export function runBuilder(args, { teamCode, plays: all, teams, followed, live }
       line: 'Rank is against every team in that same spot.', table: { head: [args.by[0].toUpperCase() + args.by.slice(1), m.label, 'Plays', 'League rank'], rows: rowsBy.map((r) => [r.label, fmt(m, r.v), r.n, r.rk]) }, notes, plays: [] };
   }
   const me = rows.find((r) => r.team === team);
-  const v = own.length >= MIN_TEAM ? own.reduce((a, p) => a + m.val(p), 0) / own.length : null;
+  const v = own.length >= MIN_TEAM ? avgOf(m, own) : null;
   if (v == null) return thin(`${teamName(team)} only have ${own.length} play${own.length === 1 ? '' : 's'} that fit ${title}, which is too few to rank.${keys.some((k) => ['cold', 'wind', 'hot'].includes(k)) ? ' Weather readings are only in the data for some games, and none of them fit yet.' : ''}`);
   const weeks = [...new Set(own.map((p) => p.week))].sort((a, b) => a - b); const from = weeks[Math.max(0, weeks.length - 3)];
-  const rc = own.filter((p) => p.week >= from); const rv = rc.length >= MIN_TEAM && weeks.length >= 4 ? rc.reduce((a, p) => a + m.val(p), 0) / rc.length : null;
+  const rc = own.filter((p) => p.week >= from); const rv = rc.length >= MIN_TEAM && weeks.length >= 4 ? avgOf(m, rc) : null;
   const near = me ? rows.slice(Math.max(0, me.rank - 3), me.rank + 2) : rows.slice(0, 5);
   const oc = teamCode(args.other); const oth = oc && oc !== team ? rows.find((r) => r.team === oc) : null;
   const delta = `${lgAvg == null ? '' : ` The league average is ${fmt(m, lgAvg)}.`}${oth ? ` ${teamName(oc)}: ${fmt(m, oth.value)} over ${oth.n} plays (${ord(oth.rank)}).` : oc ? ` ${teamName(oc)} don’t have enough plays there.` : ''}`;
@@ -145,7 +151,7 @@ function runVersus(args, { m, metric, side, keys, plays, teams, team }) {
   if (!a || !b) return none('I need two situations to compare.');
   const one = (k) => {
     const ks = [...new Set([...keys, k])]; const tests = testsFor(ks, plays, teams, side); const acc = perTeam(plays, side, m, tests);
-    const rows = teams.map((t) => ({ team: t, ...(acc.get(t) ? { value: acc.get(t).s / acc.get(t).n, n: acc.get(t).n } : {}) })).filter((r) => r.value != null && r.n >= MIN_RANK);
+    const rows = teams.map((t) => ({ team: t, ...(acc.get(t) ? { value: accV(m, acc.get(t)), n: acc.get(t).n } : {}) })).filter((r) => r.value != null && r.n >= MIN_RANK);
     const good = m.neutral ? true : metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip;
     rows.sort((x, y) => (good ? y.value - x.value : x.value - y.value)); rows.forEach((r, i) => { r.rank = i + 1; });
     const me = rows.find((r) => r.team === team); const avg = rows.length ? rows.reduce((t, r) => t + r.value, 0) / rows.length : null;
@@ -173,7 +179,7 @@ export function runIndex(args, { teamCode, plays, teams, followed }) {
   const team = teamCode(args.team) || followed;
   const cols = parts.map(({ metric, keys }) => {
     const m = BUILD_METRICS[metric]; const acc = perTeam(plays, side, m, testsFor(keys, plays, teams, side));
-    const vals = new Map(teams.filter((t) => acc.get(t) && acc.get(t).n >= MIN_RANK).map((t) => [t, acc.get(t).s / acc.get(t).n]));
+    const vals = new Map(teams.filter((t) => acc.get(t) && acc.get(t).n >= MIN_RANK).map((t) => [t, accV(m, acc.get(t))]));
     const xs = [...vals.values()]; const mean = xs.reduce((a, b) => a + b, 0) / (xs.length || 1); const sd = Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (xs.length || 1)) || 1;
     const good = m.neutral ? true : metric in METRICS ? goodWhenHigh(metric, side) : (side === 'offense') !== !!m.flip;
     return { metric, keys, m, vals, mean, sd, sign: good ? 1 : -1 };

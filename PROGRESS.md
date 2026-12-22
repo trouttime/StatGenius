@@ -350,3 +350,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Engine: a guessed player (name not in the question) no longer blocks team questions that say we/our (field goals made by the Lions). Forced-turnover labels. Cache v79.
 - (redeploy trigger after a transient Pages artifact failure)
 - Fixed made-field-goal check ("No Good" was counted as good) in counts.js and drives.js, which affects drive points and fg counts. Cache v80.
+- Team passer rating (allowed/by situation) via aggregated attempts; total points on drives after turnovers. Cache v81.

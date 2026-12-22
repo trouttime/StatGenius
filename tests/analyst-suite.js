@@ -378,6 +378,7 @@ export async function runAnalyst() {
   t('route: red zone targets leaderboard', r('who has the most red zone targets')?.[0].args.metric, 'count');
   t('route: any defender ints', r('which defender has the most interceptions')?.[0].name, 'defender_leaders');
   t('route: how many forced fumbles', r('how many forced fumbles do we have')?.[0].name, 'defender_leaders');
+  t('route: points off turnovers total', r('how many points do we score off turnovers')?.[0].args.total, true);
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');

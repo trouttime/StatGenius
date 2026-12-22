@@ -56,6 +56,15 @@ export function runDrives(args, { teamCode, plays: all, teams, followed }) {
     return { headline: `${teamName(team)} ${side === 'defense' ? 'defense ' : ''}${m.label}: ${fmt(m, rec)} over the last 3 games against ${fmt(m, early)} before that${Math.abs(d) < small ? ', so basically steady' : up ? ', so it is getting better' : ', so it is getting worse'}.`,
       line: `Based on ${games.length} games.`, table: { head: ['Week', 'Opponent', m.label, 'Drives'], rows: games.map((e) => [e.week, e.opp, fmt(m, e.s / e.n), e.n]) }, notes: ['Single games have only a handful of drives; look at the pattern, not one week.'], plays: [] };
   }
+  if (args.total) {
+    const tot = new Map(); const gm = new Map(); for (const d of buildDrives(plays)) { const t = side === 'offense' ? d.offense : d.defense; const s = gm.get(t) || new Set(); s.add(d.week); gm.set(t, s); }
+    for (const d of drives) { const t = side === 'offense' ? d.offense : d.defense; tot.set(t, (tot.get(t) || 0) + m.val(d)); }
+    const rows = teams.filter((t) => gm.get(t)?.size).map((t) => ({ team: t, v: tot.get(t) || 0, g: gm.get(t).size })).map((r) => ({ ...r, per: r.v / r.g })).sort((a, b) => b.per - a.per); rows.forEach((r, i) => { r.rank = i + 1; });
+    const me = rows.find((r) => r.team === team); if (!me) return { headline: 'Which team? Try a team name.', notes: [], plays: [], empty: true };
+    const cond = keys.length ? ` on drives that start ${keys.map((k) => FILTERS[k][0].replace(/^on drives after/, 'after')).join(', ')}` : '';
+    return { headline: `${teamName(team)}${side === 'defense' ? ' defense' : ''}: ${me.v} ${m.unit === 'pts' ? 'points' : m.label}${side === 'defense' ? ' allowed' : ''}${cond}, ${me.per.toFixed(2)} per game over ${me.g} games.`, line: `That is ${ord(me.rank)} most of ${rows.length} teams per game; the league average is ${(rows.reduce((a, r) => a + r.per, 0) / rows.length).toFixed(2)}.`,
+      table: { head: ['#', 'Team', 'Total', 'Per game'], rows: rows.filter((r) => Math.abs(r.rank - me.rank) <= 2 || r.rank === 1).map((r) => [r.rank, teamName(r.team), r.v, r.per.toFixed(2)]) }, notes: ['Points are 7 for a touchdown and 3 for a made field goal; defensive scores aren’t counted. A drive counts for a condition when its first play fits it.'], plays: [] };
+  }
   const acc = new Map();
   for (const d of drives) { const t = side === 'offense' ? d.offense : d.defense; const e = acc.get(t) || { s: 0, n: 0 }; e.s += m.val(d); e.n += 1; acc.set(t, e); }
   const min = keys.length ? 8 : 20;
@@ -83,13 +92,15 @@ export function parseDrive(lc) {
   let metric = (DWORDS.find(([, re]) => re.test(lc)) || [])[0];
   if (!metric && /\b(drives?|possessions?|series)\b/.test(lc) && /\bturnover (rate|percentage)\b|\bturn(s|ing)? it over\b/.test(lc)) metric = 'turnover';
   if (!metric && /\bdrives? (are |is )?(getting|got|gotten) (longer|shorter)\b/.test(lc)) metric = 'plays';
+  if (!metric && /\bpoints\b/.test(lc) && /\b(off|after) (a |an |of |our |their )?(turnovers?|takeaways?|giveaways?)\b/.test(lc)) metric = 'points';
   if (!metric && /\bdrives? (that |which )?(start|begin|started|began)\b|\bon drives\b|\bdrives (after|following)\b/.test(lc)) metric = 'points';
   if (!metric) return null;
   const filters = FILTER_WORDS.filter(([, re]) => re.test(lc)).map(([k]) => k);
   const side = /\b(defense|defence|allow\w*|they give up|gives? up|forc\w+|opponents?|against us|we (stop|get)|(do )?we force)\b/.test(lc) ? 'defense' : 'offense';
   const last = (lc.match(/\b(?:last|past|previous|recent) (\d{1,2}) games?\b/) || [])[1];
   const by = /\b(getting|got|gotten) (better|worse|longer|shorter)\b|\btrend\w*\b|\blately\b|\brecently\b|\bgame by game\b|\bweek by week\b/.test(lc) ? 'game' : undefined;
-  return { metric, filters: filters.join(','), side, last: last ? Number(last) : undefined, by };
+  const total = /\bhow many points\b|\btotal points\b/.test(lc) && metric === 'points' ? true : undefined;
+  return { total, metric, filters: filters.join(','), side, last: last ? Number(last) : undefined, by };
 }
 
 // "How many drives of 10 plays or more do we have", "what is our longest drive": counts and the longest drives, by plays or by yards.
