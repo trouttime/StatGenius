@@ -110,6 +110,7 @@ export async function playAnswer(q, { store, meta, season, firstSeason, live, fa
   if (q.compare?.by === 'subject') {
     const other = q.compare.subject;
     data.playsFor = { [q.subject.id]: plays, [other.id]: await playsFor(store, other, needed, season, meta) };
+    for (const m of q.compare.more || []) data.playsFor[m.id] = await playsFor(store, m, needed, season, meta);
     if (hasLive) data.playsFor[other.id] = [...data.playsFor[other.id].filter((p) => !(fresh && p.gameId === live.gameId)),
       ...(fresh || !data.playsFor[other.id].some((p) => p.gameId === live.gameId) ? live.plays : [])];
   }

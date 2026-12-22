@@ -103,7 +103,7 @@ export function parseQuestion(question, ctx) {
     }
     if (first.ambiguous) q.confidence = 0.5;
     if (first.typo) q.confidence = Math.min(q.confidence, 0.7);
-    if (second) q.compare = { by: 'subject', subject: playerSubject(second.player) };
+    if (second) q.compare = { by: 'subject', subject: playerSubject(second.player), more: found.players.slice(2, 6).map((x) => playerSubject(x.player)) };
     // "When the Cardinals played the Rams, how did McBride do": his own team is named too; only the one after "played" is the opponent.
     const from = teams.findIndex(isOpp);
     const opp = teams.length > 1 && from >= 0 ? teams.slice(from) : teams; // "against the Packers and Bears": every team from the first opponent on
@@ -352,7 +352,7 @@ function custom(q, spec, t, { ctx, first, teams, ours }) {
   q.subject ||= ours || !teams.length ? null : teamSubject(teams[0].code);
   q.role = q.subject ? inferRole(q) : null;
   q.side = q.subject?.kind !== 'player' && /\b(allow\w*|give\w* up|given up|defense|defensive|opponents)\b/.test(t) ? 'defense' : 'offense';
-  if (first && q.compare?.by === 'subject') q.compare.subject.role = posRole(q.compare.subject.pos);
+  if (first && q.compare?.by === 'subject') { q.compare.subject.role = posRole(q.compare.subject.pos); for (const m of q.compare.more || []) m.role = posRole(m.pos); }
   return q;
 }
 

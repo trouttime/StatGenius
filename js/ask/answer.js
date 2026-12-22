@@ -86,6 +86,7 @@ function compareValue(q, line) {
   return { m, name: m === 'avg' ? (q.role === 'rusher' ? 'yards per carry' : 'yards per play') : METRIC_NAMES[m] };
 }
 
+const label0 = (m, name) => (m === 'ypa' ? 'yards per target' : name);
 function splitTable(q, columns) {
   const passing = q.role === 'passer';
   const rows = passing
@@ -105,7 +106,7 @@ export function buildAnswer(q, data) {
   if (q.compare?.by === 'split' || q.compare?.by === 'subject') {
     const columns = q.compare.by === 'split'
       ? q.compare.values.map((v) => ({ label: v.label, ...runQuery(plays, { ...q, filters: { ...q.filters, ...v.filters } }, ctx) }))
-      : [q.subject, q.compare.subject].map((s) => ({ label: s.name, ...runQuery(data.playsFor?.[s.id] || plays, { ...q, subject: s }, ctx) }));
+      : [q.subject, q.compare.subject, ...(q.compare.more || [])].map((s) => ({ label: s.name, ...runQuery(data.playsFor?.[s.id] || plays, { ...q, subject: s }, ctx) }));
     if (q.compare.name === 'breakdown') {
       const bits = columns.map((c) => `${c.label} ${c.line.n} for ${c.line.yards} yards`);
       for (const c of columns) if (c.lowSample) notes.push(`Small sample: only ${plural(c.sample, 'play')} for ${c.label}.`);
@@ -117,6 +118,14 @@ export function buildAnswer(q, data) {
     const val = (c) => (m === 'ypa' && q.role === 'receiver' ? ratio(c.line.yards, c.line.targets) : c.line[m]);
     const show = (c) => (m === 'ypa' && q.role === 'receiver' ? fmt(val(c)) : metricValue(c.line, m));
     const [a, b] = columns;
+    if (columns.length > 2 && q.compare.by === 'subject') {
+      // Three or more players: one sentence in order of the stat asked about, and a table with everyone.
+      const vals = columns.filter((c) => val(c) != null).sort((x, y) => val(y) - val(x));
+      const what = q.metric ? label0(m, name) : 'yards per target';
+      for (const c of columns) if (c.lowSample) notes.push(`Small sample: only ${plural(c.sample, 'play')} for ${c.label}.`);
+      notes.push(basis(a.line));
+      return { headline: join(`${what[0].toUpperCase()}${what.slice(1)}`, filtersPhrase(q.filters), `${when}: ${vals.map((c) => `${c.label} ${m === 'ypa' && q.role === 'receiver' ? fmt(val(c)) : metricValue(c.line, m)}`).join(', ')}`) + '.', table: splitTable(q, columns), notes: notes.filter(Boolean), groups: columns.map((c) => ({ label: c.label, plays: c.plays })), plays: [], lowSample: columns.some((c) => c.lowSample) };
+    }
     const label = m === 'ypa' && q.role === 'receiver' ? 'yards per target' : name;
     // Two players and no particular stat asked ("Vaki vs Pacheco stats"): give each one's whole line.
     const line = (c) => (q.role === 'passer' ? `${c.line.cmp ?? c.line.completions ?? '?'}/${c.line.att ?? c.line.n} for ${c.line.yards} yards, ${c.line.tds ?? 0} TD, ${c.line.ints ?? 0} INT`

@@ -53,7 +53,7 @@ export function interpretation(q, change) {
   }
   if (q.compare) {
     const text = q.compare.by === 'split' ? q.compare.values.map((v) => v.label).join(' vs ')
-      : q.compare.by === 'subject' ? `vs ${q.compare.subject.name}` : `vs ${q.compare.scope.season}`;
+      : q.compare.by === 'subject' ? `vs ${[q.compare.subject, ...(q.compare.more || [])].map((x) => x.name).join(', ')}` : `vs ${q.compare.scope.season}`;
     out.push(remove(text, () => update({ compare: null })));
   }
   return el('div', 'chips read', out);
