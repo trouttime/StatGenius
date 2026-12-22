@@ -352,3 +352,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Fixed made-field-goal check ("No Good" was counted as good) in counts.js and drives.js, which affects drive points and fg counts. Cache v80.
 - Team passer rating (allowed/by situation) via aggregated attempts; total points on drives after turnovers. Cache v81.
 - player_game (best/worst single game, single-game team leaders), deep-pass share, big-run share, lowest-allowed ordering for defenses. Cache v82.
+- player_game matches the first initial too (St. Brown vs C.Brown). Cache v83.

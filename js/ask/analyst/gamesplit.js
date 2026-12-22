@@ -168,9 +168,10 @@ const ROLE_WORD = { passer: 'passing', rusher: 'rushing', receiver: 'receiving' 
 export function runPlayerGame(args, { teamCode, plays, followed }) {
   const role = ROLE_FIELD[args.role] || 'rusher'; const f = role; const by = args.by === 'tds' ? 'tds' : args.by === 'epa' ? 'epa' : 'yards';
   const team = teamCode(args.team) || (args.player ? undefined : followed); const want = args.player ? String(args.player).toLowerCase().replace(/[^a-z ]/g, '').split(/\s+/).filter((w) => w.length > 2).pop() : null;
-  const g = new Map();
+  const ini = args.player ? String(args.player).toLowerCase().replace(/[^a-z]/g, '')[0] : null; const g = new Map();
   for (const p of plays) {
     const who = p[f]; if (!who || (team && p.offense !== team)) continue; if (want && !String(who.name || '').toLowerCase().replace(/[^a-z ]/g, '').includes(want)) continue;
+    if (ini && String(who.name || '').toLowerCase().replace(/[^a-z]/g, '')[0] !== ini) continue;
     if (role === 'rusher' ? !(p.playType === 'run' || p.playType === 'scramble') : p.playType !== 'pass') continue; if (role !== 'passer' && role === 'receiver' && !p.complete && by === 'yards') continue;
     const k = `${who.id}|${p.gameId}`; const e = g.get(k) || { name: who.name, team: p.offense, week: p.week, opp: p.defense, y: 0, td: 0, epa: 0, n: 0 };
     e.y += (role === 'passer' ? (p.complete ? p.yards || 0 : 0) : p.yards || 0); if (p.touchdown && !p.interception) e.td += 1; e.epa += p.epa || 0; e.n += 1; g.set(k, e);
