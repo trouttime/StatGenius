@@ -335,5 +335,9 @@ export async function runAnalyst() {
   t('route: yac leaderboard needs no situation', r('which receiver has the highest yards after catch per reception')?.[0].args.metric, 'yac');
   t('route: under 2 minutes is a two-minute condition', r('what is goff rating when under 2 minutes in the half')?.[0]?.args.filters ?? 'twomin', 'twomin');
   t('route: turnover rate on drives is a drive stat', r('what is our turnover rate on drives that start inside our own 20')?.[0].args.metric, 'turnover');
+  t('route: down by 8 or more is a threshold, not exactly 8', r('what is our completion rate on third and long when trailing by 8 or more')?.[0].args.filters.includes('downge_8'), true);
+  t('route: up by more than 7 means 8 or more', r('what is our yards per play on first down when we are up by more than 7')?.[0].args.filters.includes('upge_8'), true);
+  t('route: best back picks the rusher role', r('who is our best back in the red zone')?.[0]?.args.role ?? 'rusher', 'rusher');
+  t('route: second half than the first is a split', r('how much better is our offense in the second half than the first')?.[0].args.split, 'firsthalf,secondhalf');
   return { count, failures };
 }

@@ -38,7 +38,7 @@ function measure(lc) {
 // Group questions (all backs, every quarterback, the whole league) are never about one player, even when a word looks like a name.
 const GROUP = /\b(match ?ups?|matches up|stack up|power rank\w*|havoc|wopr|(running ?backs?|backs|rbs?|quarterbacks?|qbs?|receivers?|wideouts?|targets?) (get|are|have|is|rank)|(best|top|worst|most \w+|least \w+) (running ?backs?|backs|rbs?|quarterbacks?|qbs?|receivers?|wideouts?)|rank the (quarterbacks?|qbs?|backs|receivers?)|who gets the (targets|carries)|(reliable|top|main|go.?to|best|primary|favorite|underrated|overrated) (target|receiver|wideout|weapon)s?|who (does|do) \w+ (throw|look) to|schedule|opponents?.adjusted|account for (who|the (schedule|opponents?))|secretly|underrated|overrated)\b/;
 const GROUPQ = /\b(which|who|top|best|worst|leaders?|rank\w*|all|every|most|least)\b.*\b(running ?backs|backs|rbs|receivers|wideouts|quarterbacks|qbs)\b/;
-export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName, playerPos } = {}) {
+export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName, playerPos, moreNames } = {}) {
   const lc = String(question || '').toLowerCase();
   const gs = parseGameSplit(lc);
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
@@ -57,8 +57,8 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || pb.metric === 'rating' || (hasPlayer ? playerName : roleFor(lc)))) {
     const grp = GROUPQ.test(lc);
     const posRole = hasPlayer && !grp ? ({ QB: 'passer', WR: 'receiver', TE: 'receiver', RB: 'rusher', FB: 'rusher' }[playerPos] || null) : null;
-    const role = (pb.metric === 'rating' ? 'passer' : null) || posRole || roleFor(lc) || (/\b(sacks?|interceptions?|passer rating|attempts|dropbacks)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*)\b/.test(lc) ? 'receiver' : 'rusher');
-    return [{ name: 'custom_player_stat', args: { player: hasPlayer && !grp ? playerName : undefined, other: hasPlayer && !grp ? otherName || undefined : undefined, last: pb.last, since: pb.since, role, metric: pb.metric, worst: pb.worst, filters: pb.filters, split: hasPlayer && !grp ? pb.split : undefined, team: (!hasPlayer || grp) && OURS.test(lc) ? followed : undefined } }];
+    const role = (pb.metric === 'rating' ? 'passer' : null) || posRole || roleFor(lc) || (/\b(sacks?|interceptions?|passer rating|attempts|dropbacks)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*|receptions?)\b/.test(lc) ? 'receiver' : 'rusher');
+    return [{ name: 'custom_player_stat', args: { player: hasPlayer && !grp ? playerName : undefined, other: hasPlayer && !grp ? otherName || undefined : undefined, others: hasPlayer && !grp && moreNames?.length ? moreNames : undefined, last: pb.last, since: pb.since, role, metric: pb.metric, worst: pb.worst, filters: pb.filters, split: hasPlayer && !grp ? pb.split : undefined, team: (!hasPlayer || grp) && OURS.test(lc) ? followed : undefined } }];
   }
   if (!lc || (hasPlayer && !GROUP.test(lc))) return null;
   const isNfl = (c) => TEAMS.some((t) => toCode(t.abbr) === c);

@@ -203,10 +203,10 @@ export function parseBuild(lc, opt = {}) {
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !(metric === 'passrate' && (k === 'run' || k === 'pass'))).map(([k]) => k);
   if (filters.includes('deep') || filters.includes('shortpass')) { const i = filters.indexOf('pass'); if (i >= 0) filters.splice(i, 1); }
   // "How do we do on third and long when down by a touchdown": no measure named, so use EPA per play (efficiency).
-  const ROLEW = /\b(quarterbacks?|qbs?|throwers?|running ?backs?|backs|rbs?|receivers?|wideouts?|wrs?|tight ends?)\b|\b(who|which)\b.*\b(on our team|on the team|for us|do we have|we have)\b/;
-  const CMP = /\b(compare|compared (to|with)|stack up|versus|vs\.?)\b/.test(lc);
+  const ROLEW = /\b(quarterbacks?|qbs?|throwers?|running ?backs?|backs|rbs?|receivers?|wideouts?|wrs?|tight ends?)\b|\b(best|top|worst|leading) (back|receiver|rb|wr|wideout|tight end|qb)\b|\b(who|which)\b.*\b(on our team|on the team|for us|do we have|we have)\b/;
+  const CMP = /\b(compare|compared (to|with)|stack up|versus|vs\.?)\b|\bhow much (better|worse)\b|\b(better|worse)\b.*\bthan\b/.test(lc);
   const stat2 = /\b(offen[sc]e|defen[sc]e)\b/.test(lc);
-  const guessed = !metric && !/\bhow (many|much|far|long)\b/.test(lc) && filters.length >= 1 && (filters.length >= 2 || ROLEW.test(lc) || CMP || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k))) && (CMP || /\b(how|better|worse|dangerous|stronger|weaker|perform\w*|efficien\w*|good|bad|doing|best|worst|top)\b/.test(lc) || (stat2 && (filters.length >= 2 || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k))))) && (/\b(we|our|us|they|their|offen[sc]e|defen[sc]e|team|teams)\b/.test(lc) || ROLEW.test(lc) || !!opt.hasPlayer);
+  const guessed = !metric && !/\bhow (many|much|far|long)\b(?! (better|worse))/.test(lc) && filters.length >= 1 && (filters.length >= 2 || ROLEW.test(lc) || CMP || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k))) && (CMP || /\b(how|better|worse|dangerous|stronger|weaker|perform\w*|efficien\w*|good|bad|doing|best|worst|top)\b/.test(lc) || (stat2 && (filters.length >= 2 || filters.some((k) => !['first', 'second', 'early', 'third', 'fourth', 'redzone', 'q4', 'close', 'trailing', 'leading'].includes(k))))) && (/\b(we|our|us|they|their|offen[sc]e|defen[sc]e|team|teams)\b/.test(lc) || ROLEW.test(lc) || !!opt.hasPlayer);
   if (guessed) metric = 'epa';
   if (metric === 'count' && !ROLEW.test(lc)) return null;
   const byk = (lc.match(/\b(?:by|each|every|per) (quarter|down|half|month|distance)\b/) || [])[1];

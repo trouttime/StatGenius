@@ -33,7 +33,7 @@ const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', '
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 const thin = (headline) => ({ headline, notes: ['Too few plays fit to say anything reliable. Try fewer conditions or the whole season.'], plays: [] });
 
-export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|throwers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
+export const roleFor = (lc) => (/\b(best|top|worst|leading) (back|rb)\b/.test(lc) ? 'rusher' : /\b(best|top|worst|leading) (receiver|wr|wideout|tight end)\b/.test(lc) ? 'receiver' : /\b(best|top|worst) (qb|quarterback)\b/.test(lc) ? 'passer' : null) || (/\b(quarterbacks?|qbs?|passers?|throwers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
 
 export function runPlayerBuilder(args, { plays: all, teams, meta, followed, teamCode }) {
   if (args.split && args.player && !args._raw) {
@@ -61,11 +61,13 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
   }
   const byId = new Map(meta.players.map((p) => [p.id, p]));
   const min = V.unit === 'count' ? 1 : keys.length ? (role === 'passer' ? 25 : 15) : 60;
-  const rows = [...acc.values()].filter((e) => e.n >= min && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : V.unit === 'count' ? e.n : e.s / e.n }));
+  const mkRows = (lo) => [...acc.values()].filter((e) => e.n >= lo && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : V.unit === 'count' ? e.n : e.s / e.n }));
+  let rows = mkRows(min); let small = false;
+  if (!rows.length && keys.length && !args.player && min > 6) { rows = mkRows(6); small = rows.length > 0; }
   rows.sort((a, b) => ((!!V.lowGood !== !!args.worst) ? a.value - b.value : b.value - a.value)); rows.forEach((r, i) => { r.rank = i + 1; });
   const cond = keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
   const stat = `${V.unit === 'count' ? R.unit : V.label}${cond}`;
-  const notes = [`Built from this season’s regular-season plays; ${R.who} need at least ${min} ${R.unit}${keys.length ? ' in that situation' : ''} to be ranked. ${V.lowGood ? 'Rank 1 is the lowest.' : 'Rank 1 is the highest.'}`, ...(V.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
+  const notes = [...(small ? ['Few players have many plays in this spot, so this uses 6 or more. Small samples swing a lot.'] : []), `Built from this season’s regular-season plays; ${R.who} need at least ${min} ${R.unit}${keys.length ? ' in that situation' : ''} to be ranked. ${V.lowGood ? 'Rank 1 is the lowest.' : 'Rank 1 is the highest.'}`, ...(V.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
   if (!rows.length) return none(`No ${R.who} have ${min}+ ${R.unit}${cond ? ` ${cond.trim()}` : ''} yet, so I can’t rank them.`);
 
   if (args.player) {
@@ -77,6 +79,14 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
       return raw ? thin(`${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit}${cond ? ` ${cond.trim()}` : ''}${raw.n >= 3 ? ` (${fmt(V, raw.s / raw.n)})` : ''}, which is too few to rank.`) : none(`I don’t see any ${R.unit} for that player${cond ? ` ${cond.trim()}` : ''}.`);
     }
     if (args._raw) return { me, V, R, rows, notes };
+    const names = [...new Set([args.other, ...(args.others || [])].filter(Boolean))];
+    if (names.length >= 2) {
+      const find3 = (n) => { const l = String(n).toLowerCase().split(' ').at(-1); return rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === l); };
+      const group = [me, ...names.map(find3).filter((x) => x && x.id !== me.id)].sort((a, b) => (V.lowGood ? a.value - b.value : b.value - a.value));
+      const missing = names.filter((n) => !find3(n));
+      return { headline: `${stat}: ${group.map((r) => `${r.name} ${fmt(V, r.value)} (${r.n})`).join(', ')}.`, line: `${group[0].name} is best of the ${group.length}.${missing.length ? ` ${missing.join(' and ')} ${missing.length > 1 ? 'have' : 'has'} too few ${R.unit} in that spot to count.` : ''}`,
+        table: { head: ['Player', 'Team', V.label, R.unit, 'Rank'], rows: group.map((r) => [r.name, r.team, fmt(V, r.value), r.n, ord(r.rank)]) }, notes, plays: [] };
+    }
     const find = (n) => { const q = String(n || '').toLowerCase(); const l = q.split(' ').at(-1); return rows.find((r) => r.name.toLowerCase() === q) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === l); };
     const two = args.other ? find(args.other) : null;
     if (args.other && !two) { const raw = [...acc.values()].find((e) => (byId.get(e.id)?.name || e.name || '').toLowerCase().split(' ').at(-1) === String(args.other).toLowerCase().split(' ').at(-1)); return thin(`${me.name} ${stat}: ${fmt(V, me.value)} over ${me.n} ${R.unit} (${ord(me.rank)} of ${rows.length}). ${raw ? `${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit} in that spot, too few to compare` : `I don’t see ${args.other} in that spot`}.`); }

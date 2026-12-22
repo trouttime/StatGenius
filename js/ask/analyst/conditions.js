@@ -46,10 +46,12 @@ for (let n = 1; n <= 15; n++) DIST_WORDS.push(['togo_' + n, new RegExp(`\\b(1st|
 for (const n of [10, 15, 25, 30, 35, 40, 45]) DIST_WORDS.push(['inside_' + n, new RegExp(`\\binside (the |their |our |the opponent.?s? )?${n}\\b(?! ?(yards? )?line (of|in) our)(?!.*\\bown\\b)`)]);
 
 // Score margins in points: "up by 7", "down by 3", "within a field goal". Margins are from the asked team's view.
+for (let n = 2; n <= 21; n++) { FILTERS['upge_' + n] = [`when up by ${n}+`, () => true]; FILTERS['downge_' + n] = [`when down by ${n}+`, () => true]; }
 for (let n = 1; n <= 8; n++) { FILTERS['upby_' + n] = [`when up by ${n}`, () => true]; FILTERS['downby_' + n] = [`when down by ${n}`, () => true]; }
 for (const n of [3, 4, 7, 10]) FILTERS['within_' + n] = [`within ${n} points`, (p) => p.scoreDiff != null && Math.abs(p.scoreDiff) <= n];
 const MARGIN_WORDS = [];
-for (let n = 1; n <= 8; n++) { MARGIN_WORDS.push(['upby_' + n, new RegExp(`\\b(up|ahead|leading|winning) by (exactly )?${n}\\b(?!\\d)`)]); MARGIN_WORDS.push(['downby_' + n, new RegExp(`\\b(down|behind|trailing|losing) by (exactly )?${n}\\b(?!\\d)`)]); }
+for (let n = 2; n <= 21; n++) { const ge = `(${n} or more|${n} ?\\+|${n} or higher|at least ${n}|(more than|over|greater than) ${n - 1})\\b`; MARGIN_WORDS.push(['upge_' + n, new RegExp(`\\b(up|ahead|leading|winning) by ${ge}`)]); MARGIN_WORDS.push(['downge_' + n, new RegExp(`\\b(down|behind|trailing|losing) by ${ge}`)]); }
+for (let n = 1; n <= 8; n++) { MARGIN_WORDS.push(['upby_' + n, new RegExp(`\\b(up|ahead|leading|winning) by (exactly )?${n}\\b(?!\\d)(?! or (more|higher)| ?\\+)`)]); MARGIN_WORDS.push(['downby_' + n, new RegExp(`\\b(down|behind|trailing|losing) by (exactly )?${n}\\b(?!\\d)(?! or (more|higher)| ?\\+)`)]); }
 for (const n of [3, 4, 7, 10]) MARGIN_WORDS.push(['within_' + n, new RegExp(`\\bwithin ${n}( points?)?\\b(?!\\d)${n === 3 ? '|\\bwithin a (field goal|fg)\\b' : n === 7 ? '|\\bwithin a (touchdown|score)\\b' : ''}`)]);
 
 const big = (q) => !!q && ((q.playType === 'pass' && q.complete && q.yards >= 20) || (q.playType === 'run' && q.yards >= 10));
@@ -119,6 +121,7 @@ export function testsFor(keys, plays, teams, side) {
     if (k === 'shortrest') return (p) => { const d = p.restDays?.[side === 'offense' ? p.offense : p.defense]; return d != null && d <= 6; };
     if (k === 'afterbye') return (p) => (p.restDays?.[side === 'offense' ? p.offense : p.defense] ?? 0) >= 13;
     if (k === 'wins') return (p) => mg(p) != null && mg(p) > 0; if (k === 'losses') return (p) => mg(p) != null && mg(p) < 0;
+    if (/^(upge|downge)_/.test(k)) { const [d, n] = k.split('_'); return (p) => p.scoreDiff != null && (d === 'upge' ? mine(p) >= +n : mine(p) <= -n); }
     if (/^(upby|downby)_/.test(k)) { const [d, n] = k.split('_'); return (p) => p.scoreDiff != null && (d === 'upby' ? mine(p) === +n : mine(p) === -n); }
     if (k === 'leadbig') return (p) => p.scoreDiff != null && mine(p) >= 9; if (k === 'trailbig') return (p) => p.scoreDiff != null && mine(p) <= -9;
     if (k === 'vsgood') return (p) => (rk.get(side === 'offense' ? p.defense : p.offense) || 99) <= 10;
@@ -142,8 +145,8 @@ export const FILTER_WORDS = [
   ['drivestart', /\b(first|opening) play of (a |the |each |every )?drives?\b|\bdrive.?starters?\b|\bstart(ing)? (a |of a )?drives?\b/], ['shortrest', /\bshort rest\b|\bon a short week\b|\bthursday after\b/], ['hot', /\b(in the )?(heat|hot weather)\b|\b(80|90) degrees\b/], ['first', /\b(1st|first) and (\d|long|short|goal)/], ['second', /\b(2nd|second) and (\d|long|short|goal)/], ['fourth', /\b(4th|fourth) and (\d|long|short|goal|inches)/],
   ['first', /\b(1st|first) downs?\b|\bfirst (or|and|vs\.?|versus) (second|2nd|third|3rd) downs?\b/], ['second', /\b(2nd|second) downs?\b|\b(first|1st) (or|and|vs\.?|versus) (second|2nd)( downs?)?\b/], ['third', /\b(3rd|third)[- ]downs?\b|\bthird and\b|\b3rd and\b/], ['fourth', /\b(4th|fourth) downs?\b/], ['early', /\bearly downs?\b/],
   ['q1', /\b(1st|first) quarter\b|\bin the (1st|first)\b(?! half)/], ['q2', /\b(2nd|second) quarter\b/], ['q3', /\b(3rd|third) quarter\b|\bin the (3rd|third)\b(?! down)/], ['q4', /\b(4th|fourth) quarter\b|\bin the (4th|fourth)\b|\bin the fourth\b|\bcrunch time\b/],
-  ['firsthalf', /\b(1st|first) half\b|\bearly (or|and|vs\.?|versus) late\b|\bearly in (the )?games?\b|\bstart(s|ing)? (of )?games?\b|\bfast starts?\b/], ['secondhalf', /\b(2nd|second) half\b|\bearly (or|and|vs\.?|versus) late\b|\blate in (the )?games?\b|\bfinish(es|ing)? games?\b/],
-  ['leading', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(leading|ahead|winning|up)\b(?! by (\d|two|2|a |one ))|\bwith (a|the) lead\b|\bopponents? (are|is|were) (trailing|behind|losing)\b/], ['trailing', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(trailing|behind|losing)\b(?! by (\d|two|2|a |one ))|\bor down\b|\bplaying from behind\b|\bopponents? (are|is|were) (leading|ahead|winning)\b/], ['tied', /\bwhen tied\b|\btied game\b/],
+  ['firsthalf', /\bthan (in )?the first\b|\b(vs\.?|versus) (in )?the first\b|\b(1st|first) half\b|\bearly (or|and|vs\.?|versus) late\b|\bearly in (the )?games?\b|\bstart(s|ing)? (of )?games?\b|\bfast starts?\b/], ['secondhalf', /\bthan (in )?the second\b|\b(vs\.?|versus) (in )?the second\b|\b(2nd|second) half\b|\bearly (or|and|vs\.?|versus) late\b|\blate in (the )?games?\b|\bfinish(es|ing)? games?\b/],
+  ['leading', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(leading|ahead|winning|up)\b(?! by (\d|two|2|a |one |more|over|at least))|\bwith (a|the) lead\b|\bopponents? (are|is|were) (trailing|behind|losing)\b/], ['trailing', /\b(when|while|if|or|vs\.?|versus|than|and) (we.re |they.re |we are |they are )?(trailing|behind|losing)\b(?! by (\d|two|2|a |one |more|over|at least))|\bor down\b|\bplaying from behind\b|\bopponents? (are|is|were) (leading|ahead|winning)\b/], ['tied', /\bwhen tied\b|\btied game\b/],
   ['close', /\bgame (is|was|stays?) close\b|\bwhen (it.s|its) close\b|\bclose (in|late)\b|\b(one|1)[- ]score\b|\bclose games?\b|\bwithin (one|a) score\b/], ['blowout', /\bblowouts?\b|\bgarbage time\b/],
   ['goalline', /\bgoal.?line\b|\binside the (5|five)\b/], ['redzone', /\bred.?zone\b/], ['ownhalf', /\b(own|their) (half|side of the field)\b/],
   ['short', /\bshort.yardage\b|\b(third|3rd|2nd|second|fourth|4th) and (short|inches)\b|\b(2|two) (yards )?or (less|fewer)\b/], ['long', /\blong.yardage\b|\b(third|3rd|2nd|second|fourth|4th|first|1st) and long\b|\b(8|eight) (yards )?or more\b/],
