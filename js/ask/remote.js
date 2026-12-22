@@ -6,6 +6,7 @@ import { CONFIG } from '../config.js';
 import { checkRewrite } from './llm.js';
 import { examples, idioms } from './retrieve.js';
 import { TOOLS } from './analyst/tools.js';
+import { tierFor, shortTools } from './tier.js';
 
 const TIMEOUT_MS = 7000;
 let downUntil = 0;
@@ -23,11 +24,13 @@ export async function plan(question, knows, ctx = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    const shots = ctx.shots || (await examples()).similar(question, 18);
-    const pairs = ctx.pairs || (await idioms()).similar(question, 8);
+    const tier = ctx.tier || tierFor(question, { names: ctx.names || 0 });
+    const big = tier === 'big';
+    const shots = ctx.shots || (await examples()).similar(question, big ? 18 : 8);
+    const pairs = ctx.pairs || (await idioms()).similar(question, big ? 8 : 4);
     const res = await doFetch(CONFIG.ASK_URL, {
       method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, examples: shots, idioms: pairs, tools: TOOLS, history: (ctx.history || []).slice(-3), team: ctx.followed || null }),
+      body: JSON.stringify({ question, tier, examples: shots, idioms: pairs, tools: big ? TOOLS : shortTools(question, TOOLS), history: (ctx.history || []).slice(-3), team: ctx.followed || null }),
     });
     if (!res.ok) throw new Error(`ask ${res.status}`);
     const j = await res.json();

@@ -7,6 +7,7 @@
 
 const ORIGINS = ['https://trouttime.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const WORKERS_AI_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+const SMALL_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8';
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const LIMIT_PER_MIN = 30;
 const hits = new Map(); // best effort per instance; Cloudflare's own free-tier cap is the real backstop
@@ -78,8 +79,8 @@ async function viaClaude(env, { system, user }) {
   return j.content?.[0]?.text || '';
 }
 
-async function viaWorkersAI(env, { system, user }) {
-  const out = await env.AI.run(WORKERS_AI_MODEL, { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: 300, temperature: 0 });
+async function viaWorkersAI(env, { system, user }, model = WORKERS_AI_MODEL) {
+  const out = await env.AI.run(model, { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], max_tokens: 300, temperature: 0 });
   // Workers AI hands back an already-parsed object when the model answers with pure JSON.
   const r = out?.response;
   return r && typeof r === 'object' ? JSON.stringify(r) : r || '';
@@ -107,8 +108,17 @@ export default {
     try {
       const narrate = body.mode === 'narrate';
       const prompt = narrate ? narrateBuild(body) : build(body);
-      const text = env.ANTHROPIC_API_KEY ? await viaClaude(env, prompt) : await viaWorkersAI(env, prompt);
-      const out = narrate ? { text: clean(text, 400) } : { ...parsePlan(text), text: parsePlan(text).queries[0] || 'NONE' };
+      let text; let used = 'big';
+      if (env.ANTHROPIC_API_KEY) text = await viaClaude(env, prompt);
+      else if (narrate || body.tier !== 'small') {
+        // The large model first; when its daily allowance is gone the small one still answers.
+        try { text = await viaWorkersAI(env, prompt); } catch (e) { if (narrate) throw e; text = await viaWorkersAI(env, prompt, SMALL_MODEL); used = 'small'; }
+      } else {
+        // Plain questions go to the small model. If it finds nothing, the large model gets one try.
+        text = await viaWorkersAI(env, prompt, SMALL_MODEL); used = 'small';
+        if (parsePlan(text).none) { try { text = await viaWorkersAI(env, prompt); used = 'big'; } catch { /* keep the small answer */ } }
+      }
+      const out = narrate ? { text: clean(text, 400) } : { ...parsePlan(text), text: parsePlan(text).queries[0] || 'NONE', model: used };
       return new Response(JSON.stringify(out), { headers: { ...cors, 'Content-Type': 'application/json' } });
     } catch (e) { return new Response('Model unavailable: ' + clean(e && e.message ? e.message : e, 200), { status: 502, headers: cors }); }
   },

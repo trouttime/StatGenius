@@ -1,4 +1,5 @@
 // The player-value and injury-impact model on a tiny made-up league, so its arithmetic is checked by hand.
+import { tierFor, shortTools } from '../js/ask/tier.js';
 import { runGameSplit, parseGameSplit } from '../js/ask/analyst/gamesplit.js';
 import { runDrives, buildDrives, parseDrive } from '../js/ask/analyst/drives.js';
 import { playerValues, injuryImpact } from '../js/ask/analyst/impact.js';
@@ -339,5 +340,10 @@ export async function runAnalyst() {
   t('route: up by more than 7 means 8 or more', r('what is our yards per play on first down when we are up by more than 7')?.[0].args.filters.includes('upge_8'), true);
   t('route: best back picks the rusher role', r('who is our best back in the red zone')?.[0]?.args.role ?? 'rusher', 'rusher');
   t('route: second half than the first is a split', r('how much better is our offense in the second half than the first')?.[0].args.split, 'firsthalf,secondhalf');
+  t('tier: a plain stat question is small', tierFor('how many yards did gibbs run for'), 'small');
+  t('tier: a compare with conditions is big', tierFor('compare our third down offense at home vs on the road when trailing in the second half'), 'big');
+  t('tier: why questions are big', tierFor('why did the offense stall in the fourth quarter'), 'big');
+  t('tier: two names is hard', tierFor('goff or burrow on third down', { names: 2 }), 'big');
+  t('tier: short tools keep the matching ones', Object.keys(shortTools('who is injured on defense', { injury_impact: 'injuries impact on defense', havoc: 'tackles for loss', team_rank: 'rank teams' }, 1))[0], 'injury_impact');
   return { count, failures };
 }

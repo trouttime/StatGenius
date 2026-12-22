@@ -27,7 +27,7 @@ export const DECLINE = { headline: 'I only know football stats, so I can’t hel
 // Returns { query, readAs, also, clarify, decline } — query is unchanged when the model had nothing better.
 export async function smartRead(question, query, d) {
   const { parse, run, entities, env, remote, knows, recent, stumped } = d;
-  const plan = await remote.plan(question, knows, { followed: env.followed(), history: recent });
+  const plan = await remote.plan(question, knows, { followed: env.followed(), history: recent, names: (entities?.find(normalize(question), { entities, followed: env.followed() })?.players || []).length });
   const out = { query, readAs: null, also: [], clarify: null, decline: false, tools: [] };
   if (!plan) return out;
   const seen = (season) => entities?.find(normalize(question), { entities, followed: env.followed(), season });
