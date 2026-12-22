@@ -13,7 +13,7 @@ import { ADV_TEAM_TOOLS, runAdvanced } from './advanced.js';
 import { ADV_PLAYER_TOOLS, runPlayers } from './players.js';
 import { runPlayerBuilder, runDefenderBuilder } from './pbuilder.js';
 import { runIndex } from './builder.js';
-import { runDrives, DRIVE_TOOLS } from './drives.js';
+import { runDrives, runDriveLong, DRIVE_TOOLS } from './drives.js';
 import { runGameSplit, runGameRank, runGameMargin, runLeagueRecord, GAME_TOOLS } from './gamesplit.js';
 import { runCount, runShare } from './counts.js';
 import { runBuilder, nameOf, metricKey, filterKeys } from './builder.js';
@@ -66,6 +66,7 @@ export async function runTool(name, args, ctx) {
   if (name === 'game_margin') return runGameMargin(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_rank') return runGameRank(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_split') return runGameSplit(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
+  if (name === 'drive_long') return runDriveLong(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'drive_stat') return runDrives(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'custom_player_stat') return runPlayerBuilder(args, { plays, teams, meta, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
   if (BUILD_TOOLS[name]) {

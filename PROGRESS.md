@@ -346,3 +346,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 ## Round 10
 - Filters: togoge_N (7 or more yards to go), oppterr, 'more than a touchdown'. Counts: scores, goforit, fgmade (by distance), plays. league_record (hidden tool), our-defender leaders w/o situation, QB/WR leaderboards on epa, passer rating allowed -> team, pass more/less. Cache v76.
 - yacsum (total yards after catch, player compare), pass rusher -> defender leaders, force turnovers = defense. Cache v77.
+- drive_long (hidden): drives of N plays/yards, longest drive; leaderboard wording (most red zone targets), any-defender leaders. Cache v78.

@@ -91,3 +91,28 @@ export function parseDrive(lc) {
   const by = /\b(getting|got|gotten) (better|worse|longer|shorter)\b|\btrend\w*\b|\blately\b|\brecently\b|\bgame by game\b|\bweek by week\b/.test(lc) ? 'game' : undefined;
   return { metric, filters: filters.join(','), side, last: last ? Number(last) : undefined, by };
 }
+
+// "How many drives of 10 plays or more do we have", "what is our longest drive": counts and the longest drives, by plays or by yards.
+export function runDriveLong(args, { teamCode, plays: all, teams, followed }) {
+  const plays = restrict(all, args); const side = args.side === 'defense' ? 'defense' : 'offense'; const team = teamCode(args.team) || followed;
+  const mine = buildDrives(plays).filter((d) => (side === 'offense' ? d.offense : d.defense) === team); const tn = teamName(team);
+  if (mine.length < 10) return { headline: `${tn} don’t have enough drives for that.`, notes: [], plays: [], empty: true };
+  const by = args.by === 'yards' ? 'yds' : 'n'; const lab = by === 'yds' ? 'yards' : 'plays';
+  const opp = (d) => (side === 'offense' ? d.defense : d.offense);
+  if (args.minPlays) {
+    const hit = mine.filter((d) => d[by] >= args.minPlays); const pts = hit.reduce((a, d) => a + d.pts, 0);
+    return { headline: `${tn}${side === 'defense' ? ' defense' : ''}: ${hit.length} of ${mine.length} drives went ${args.minPlays}+ ${lab}, and they produced ${pts} points.`, line: hit.length ? `${Math.round(hit.filter((d) => d.pts > 0).length / hit.length * 100)}% of them ended in points.` : '',
+      notes: ['Built from this season’s regular-season drives. Points are 7 for a touchdown and 3 for a made field goal.'], plays: [] };
+  }
+  const top = [...mine].sort((a, b) => b[by] - a[by]).slice(0, 5);
+  return { headline: `${tn}${side === 'defense' ? ' defense' : ''} longest drive${side === 'defense' ? ' allowed' : ''} by ${lab}: ${top[0][by]} ${lab} in Week ${top[0].week} against ${opp(top[0])}${top[0].pts ? `, ending in ${top[0].pts} points` : ''}.`,
+    table: { head: ['Week', 'Opponent', 'Plays', 'Yards', 'Points'], rows: top.map((d) => [d.week, opp(d), d.n, d.yds, d.pts]) }, notes: ['Built from this season’s regular-season drives.'], plays: [] };
+}
+export function parseDriveLong(lc) {
+  if (!/\bdrives?\b/.test(lc)) return null;
+  const side = /\b(defense|defence|allow\w*|against us|opponents?)\b/.test(lc) ? 'defense' : undefined; const by = /\byards?\b/.test(lc) && !/\bplays?\b/.test(lc) ? 'yards' : undefined;
+  const m = lc.match(/\bdrives? of (\d{1,2})\+? (plays?|yards?)\b(?: or (?:more|longer))?|\b(\d{1,2})\+?[- ](play|yard) drives?\b/);
+  if (m && /\bhow many|number of|count\b/.test(lc)) return { side, by: (m[2] || m[4] || '').startsWith('y') ? 'yards' : undefined, minPlays: Number(m[1] || m[3]) };
+  if (/\b(longest|biggest|most (plays|yards))\b/.test(lc)) return { side, by };
+  return null;
+}

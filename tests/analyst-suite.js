@@ -373,6 +373,10 @@ export async function runAnalyst() {
   t('route: yac total player', r('how many yards after the catch does laporta have', { hasPlayer: true, playerName: 'x' })?.[0].args.metric, 'yacsum');
   t('route: pass rusher is a defender', r('who is our best pass rusher on third down')?.[0].name, 'defender_leaders');
   t('route: force turnovers is defense', r('how many turnovers do we force per game on the road')?.[0].args.side, 'defense');
+  t('route: long drives count', r('how many drives of 10 plays or more do we have')?.[0].args.minPlays, 10);
+  t('route: longest drive', r('what is our longest drive')?.[0].name, 'drive_long');
+  t('route: red zone targets leaderboard', r('who has the most red zone targets')?.[0].args.metric, 'count');
+  t('route: any defender ints', r('which defender has the most interceptions')?.[0].name, 'defender_leaders');
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');

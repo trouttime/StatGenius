@@ -1,7 +1,7 @@
 // Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
 import { parseBuild, parseIndex, parseDefender, metricOf } from './builder.js';
-import { parseDrive } from './drives.js';
+import { parseDrive, parseDriveLong } from './drives.js';
 import { parseGameSplit, parseGameRank, parseGameMargin, parseLeagueRecord } from './gamesplit.js';
 import { parseCount, parseShare } from './counts.js';
 import { roleFor } from './pbuilder.js';
@@ -57,6 +57,8 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   const league0 = WHICHTEAM.test(lc) && !OURS.test(lc);
   const ct = !hasPlayer ? parseCount(lc, { league: league0 }) : null;
   if (ct && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'count_stat', args: { ...ct, league: league0 && !OURS.test(lc) && nm.length === 0 ? true : undefined, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
+  const dl = !hasPlayer ? parseDriveLong(lc) : null;
+  if (dl) return [{ name: 'drive_long', args: { ...dl, team: OURS.test(lc) ? followed : teamsIn(lc).length === 1 ? teamsIn(lc)[0] : followed } }];
   const dv = parseDrive(lc);
   if (dv && !/\b(odds|record|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'drive_stat', args: { ...dv, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const pb = parseBuild(lc, { hasPlayer, force: WHICHTEAM.test(lc) });
