@@ -35,7 +35,7 @@ function build(body) {
   const earlier = (Array.isArray(body.history) ? body.history : []).slice(-3).map((h) => `- ${clean(h, 200)}`).join('\n');
   const pairs = (Array.isArray(body.idioms) ? body.idioms : []).slice(0, 10).map((e) => clean(e, 260).split(' => ')).filter((p) => p.length === 2)
     .map(([m, p]) => `- "${m}" -> ${p === 'NONE' ? '{"none":true}' : JSON.stringify({ queries: p.split(' ;; ').slice(0, 3) })}`).join('\n');
-  const tools = body.tools && typeof body.tools === 'object' ? Object.entries(body.tools).slice(0, 30).map(([k, v]) => `- ${clean(k, 40)}: ${clean(v, 1000)}`).join('\n') : '';
+  const tools = body.tools && typeof body.tools === 'object' ? Object.entries(body.tools).slice(0, 32).map(([k, v]) => `- ${clean(k, 40)}: ${clean(v, 1000)}`).join('\n') : '';
   const system = `${SYSTEM}${tools ? `\n\nAnalysis tools. Use one whenever the question is about rating, ranking, comparing, impact, injuries, trends, tendencies, matchups, usage, efficiency or "who/what stands out" rather than one plain stat. When the user stacks conditions (for example "success rate on third down when trailing on deep passes") or invents a stat, use custom_stat and put each condition in filters. Fill args with team codes (DET, CHI) or full player names from the question; "we/our" means the followed team. The app runs them on real data:\n${tools}` : ''}\n\nFollowed team (what "our", "we", "us" mean): ${clean(body.team, 20) || 'unknown'}\n\nHow fans talk, and the answer you should give:\n${pairs || '(none)'}\n\nExample questions the app reads well:\n${shots || '(none)'}`;
   const user = `${earlier ? `Earlier questions, oldest first:\n${earlier}\n\n` : ''}Question to rewrite: ${clean(body.question, 300)}`;
   return { system, user };
@@ -101,7 +101,7 @@ export default {
     if (hits.size > 500) hits.clear();
 
     let body;
-    try { body = JSON.parse((await request.text()).slice(0, 24_000)); } catch { return new Response('Bad request', { status: 400, headers: cors }); }
+    try { body = JSON.parse((await request.text()).slice(0, 40_000)); } catch { return new Response('Bad request', { status: 400, headers: cors }); }
     if (!clean(body.question, 300)) return new Response('Bad request', { status: 400, headers: cors });
 
     try {
@@ -110,6 +110,6 @@ export default {
       const text = env.ANTHROPIC_API_KEY ? await viaClaude(env, prompt) : await viaWorkersAI(env, prompt);
       const out = narrate ? { text: clean(text, 400) } : { ...parsePlan(text), text: parsePlan(text).queries[0] || 'NONE' };
       return new Response(JSON.stringify(out), { headers: { ...cors, 'Content-Type': 'application/json' } });
-    } catch { return new Response('Model unavailable', { status: 502, headers: cors }); }
+    } catch (e) { return new Response('Model unavailable: ' + clean(e && e.message ? e.message : e, 200), { status: 502, headers: cors }); }
   },
 };
