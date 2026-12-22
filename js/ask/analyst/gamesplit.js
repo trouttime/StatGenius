@@ -56,8 +56,8 @@ export function runGameSplit(args, { teamCode, plays, followed }) {
 }
 
 const WORDS = [
-  ['turnover_win', /\b(win|won|winning|ahead in|edge in|come out ahead in) the (turnover|takeaway|giveaway) (battle|margin|game)\b|\bplus (in )?(the )?turnovers?\b|\bpositive turnover (margin|differential)\b|\bwhen we (force|create|get) more turnovers\b/],
-  ['turnover_lose', /\b(lose|lost|losing) the (turnover|takeaway|giveaway) (battle|margin|game)\b|\bnegative turnover (margin|differential)\b|\bminus (in )?(the )?turnovers?\b/],
+  ['turnover_win', /\bfewer turnovers than\b|\bmore (takeaways|takeaway) than\b|\b(win|won|winning|ahead in|edge in|come out ahead in) the (turnover|takeaway|giveaway) (battle|margin|game)\b|\bplus (in )?(the )?turnovers?\b|\bpositive turnover (margin|differential)\b|\bwhen we (force|create|get) more turnovers\b/],
+  ['turnover_lose', /\bmore turnovers than\b|\bturn(ed)? it over more than\b|\bgive(away)? it away more than\b|\b(lose|lost|losing) the (turnover|takeaway|giveaway) (battle|margin|game)\b|\bnegative turnover (margin|differential)\b|\bminus (in )?(the )?turnovers?\b/],
   ['no_turnovers', /\bwithout (a |any )?turnovers?\b|\b(don.?t|do not|never|doesn.?t) turn (it|the ball) over\b|\bno turnovers?\b|\bturnover.?free\b|\bprotect the ball\b/],
   ['score_first', /\b(score|scores|scored|get|gets|got) (the )?first\b|\bscoring first\b|\bfirst to score\b|\bopen the scoring\b|\bget on the board first\b/],
   ['opp_first', /\b(they|opponents?|other team) (score|scores|scored) first\b|\bgive up the first score\b|\bfall behind early\b/],
@@ -132,4 +132,32 @@ export function parseGameMargin(lc) {
   const m = lc.match(/\bby (\d{1,2})( points?)?( or (more|less|fewer)|\+)?\b/); if (!m) return null;
   const n = Number(m[1]); const more = /more|\+/.test(m[3] || ''); const less = /less|fewer/.test(m[3] || '');
   return less ? { result, min: 1, max: n } : more ? { result, min: n } : { result, min: n, max: n };
+}
+
+// "Which team has the best record on the road / at home / in one-score games": every team's finished games, ranked by win rate.
+export function runLeagueRecord(args, { plays, teams }) {
+  const g = new Map();
+  for (const p of plays) {
+    if (p.margin == null || p.isHome == null) continue;
+    for (const t of [p.offense, p.defense]) {
+      if (!t || p.margin[t] == null) continue; const k = `${p.gameId}|${t}`;
+      if (!g.has(k)) g.set(k, { team: t, m: p.margin[t], home: p.offense === t ? !!p.isHome : !p.isHome });
+    }
+  }
+  const per = new Map();
+  for (const e of g.values()) {
+    if (args.venue === 'home' && !e.home) continue; if (args.venue === 'away' && e.home) continue; if (args.close && Math.abs(e.m) > 8) continue;
+    const r = per.get(e.team) || { team: e.team, w: 0, l: 0, t: 0, pd: 0 }; if (e.m > 0) r.w += 1; else if (e.m < 0) r.l += 1; else r.t += 1; r.pd += e.m; per.set(e.team, r);
+  }
+  const rows = [...per.values()].filter((r) => r.w + r.l + r.t >= 3).map((r) => ({ ...r, pct: (r.w + r.t / 2) / (r.w + r.l + r.t) }));
+  if (rows.length < 8) return { headline: 'I don’t have enough finished games for that.', notes: [], plays: [], empty: true };
+  rows.sort((a, b) => (args.worst ? a.pct - b.pct || a.pd - b.pd : b.pct - a.pct || b.pd - a.pd));
+  const where = args.venue === 'home' ? ' at home' : args.venue === 'away' ? ' on the road' : args.close ? ' in one-score games' : '';
+  const f = (r) => `${r.w}-${r.l}${r.t ? `-${r.t}` : ''}`; const top = rows[0];
+  return { headline: `${teamName(top.team)} have the ${args.worst ? 'worst' : 'best'} record${where}: ${f(top)}.`, line: `Next: ${rows.slice(1, 4).map((r) => `${teamName(r.team)} ${f(r)}`).join(', ')}.`,
+    table: { head: ['#', 'Team', 'Record', 'Point diff'], rows: rows.slice(0, 8).map((r, i) => [i + 1, teamName(r.team), f(r), `${r.pd >= 0 ? '+' : ''}${r.pd}`]) }, notes: ['Ties in win rate are broken by point differential.'], plays: [] };
+}
+export function parseLeagueRecord(lc) {
+  if (!/\bwhich teams? (has|have|is|are|got|owns)\b.*\b(best|worst|top|better)\b.*\b(record|win(ning)? (percentage|rate))\b/.test(lc) && !/\b(best|worst) (road|home) (record|team)\b/.test(lc)) return null;
+  return { worst: /\bworst\b/.test(lc) || undefined, venue: /\b(road|away)\b/.test(lc) ? 'away' : /\bhome\b/.test(lc) ? 'home' : undefined, close: /\b(one.score|close)\b/.test(lc) || undefined };
 }

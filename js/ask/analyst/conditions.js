@@ -42,7 +42,11 @@ Object.assign(FILTERS, {
   drivestart: ['on the first play of a drive', (p) => p.__ds === true], shortrest: ['on short rest', () => true], hot: ['in the heat (80°F or above)', (p) => p.tempF != null && p.tempF >= 80],
 });
 const DIST_WORDS = [];
+for (let n = 2; n <= 20; n++) { FILTERS['togoge_' + n] = [`needing ${n}+ yards`, (p) => p.toGo != null && p.toGo >= n]; }
+FILTERS.oppterr = ['in opponent territory', (p) => p.yardline100 != null && p.yardline100 <= 50];
 const NUMW = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+for (let n = 2; n <= 20; n++) DIST_WORDS.push(['togoge_' + n, new RegExp(`\\b(${n} or more|${n} ?\\+|at least ${n}|more than ${n - 1}) yards? (to go|to gain|needed)\\b|\\b(needing|needs|need|with) (${n} or more|${n} ?\\+|at least ${n}) yards?\\b`)]);
+DIST_WORDS.push(['oppterr', /\bopponent.?s? (territory|half|side)\b|\bopposing (territory|half)\b|\benemy territory\b|\bplus territory\b/]);
 for (let n = 1; n <= 15; n++) DIST_WORDS.push(['togo_' + n, new RegExp(`\\b(1st|first|2nd|second|3rd|third|4th|fourth) and (${n}${NUMW[n] ? `|${NUMW[n]}` : ''})\\b(?!\\d| ?(yards?)? or)`)]);
 for (const n of [10, 15, 25, 30, 35, 40, 45]) DIST_WORDS.push(['inside_' + n, new RegExp(`\\binside (the |their |our |the opponent.?s? )?${n}\\b(?! ?(yards? )?line (of|in) our)(?!.*\\bown\\b)`)]);
 
@@ -51,6 +55,7 @@ for (let n = 2; n <= 21; n++) { FILTERS['upge_' + n] = [`when up by ${n}+`, () =
 for (let n = 1; n <= 8; n++) { FILTERS['upby_' + n] = [`when up by ${n}`, () => true]; FILTERS['downby_' + n] = [`when down by ${n}`, () => true]; }
 for (const n of [3, 4, 7, 10]) FILTERS['within_' + n] = [`within ${n} points`, (p) => p.scoreDiff != null && Math.abs(p.scoreDiff) <= n];
 const MARGIN_WORDS = [];
+MARGIN_WORDS.push(['downge_8', /\b(down|behind|trailing|losing) by more than (a|one) (touchdown|td|score)\b/], ['upge_8', /\b(up|ahead|leading|winning) by more than (a|one) (touchdown|td|score)\b/]);
 for (let n = 2; n <= 21; n++) { const ge = `(${n} or more|${n} ?\\+|${n} or higher|at least ${n}|(more than|over|greater than) ${n - 1})\\b`; MARGIN_WORDS.push(['upge_' + n, new RegExp(`\\b(up|ahead|leading|winning) by ${ge}`)]); MARGIN_WORDS.push(['downge_' + n, new RegExp(`\\b(down|behind|trailing|losing) by ${ge}`)]); }
 for (let n = 1; n <= 8; n++) { MARGIN_WORDS.push(['upby_' + n, new RegExp(`\\b(up|ahead|leading|winning) by (exactly )?${n}\\b(?!\\d)(?! or (more|higher)| ?\\+)`)]); MARGIN_WORDS.push(['downby_' + n, new RegExp(`\\b(down|behind|trailing|losing) by (exactly )?${n}\\b(?!\\d)(?! or (more|higher)| ?\\+)`)]); }
 for (const n of [3, 4, 7, 10]) MARGIN_WORDS.push(['within_' + n, new RegExp(`\\bwithin ${n}( points?)?\\b(?!\\d)${n === 3 ? '|\\bwithin a (field goal|fg)\\b' : n === 7 ? '|\\bwithin a (touchdown|score)\\b' : ''}`)]);

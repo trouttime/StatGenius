@@ -26,6 +26,7 @@ const MISSING = [
     'Pressure isn’t marked play by play. Season and game totals are: try “Goff times pressured”.'],
   [/\b(do|does|did) (we|they|he|[a-z]+) blitz\b|\bblitz(es|ing)? (a lot|often|much|rate|percentage|more)\b|\bhow (often|much) (do|does|did) (we|they) blitz\b/, 'blitz rate', 'Blitzes aren’t marked in the data. The nearest things are sacks and pressures: try “how is our pass rush” or “who leads the league in pressures”.'],
   [/\b(man|zone) coverage\b|\bcover [0-4]\b/, 'coverage schemes', 'Coverage schemes aren’t in the data.'],
+  [/\byards per route\b|\broutes? run\b|\bsnap share\b/, 'routes run', 'Routes run and snap shares aren’t in the data. Targets, catches and yards after the catch are.'],
   [/\b(formation|personnel|pre ?snap motion|in motion|route tree|routes?)\b/, 'formations or routes', 'Formations and routes aren’t in the data.'],
   [/\b(time to throw|separation|expected completion)\b/, 'tracking data', 'Player-tracking numbers aren’t in the data.'],
   [/\b(double[- ]?team\w*|doubled|chipped|chip block\w*)\b/, 'double teams', 'Double teams and chip blocks aren’t marked play by play. Sacks, QB hits and pressures are.'],

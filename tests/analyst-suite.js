@@ -362,6 +362,14 @@ export async function runAnalyst() {
   t('route: rushing yards second half', r('how many yards did we gain on the ground in the second half')?.[0].args.measure, 'rushyards');
   t('route: sacked on third', r('how many times have we been sacked on third down')?.[0].args.side, 'offense');
   t('route: one score games', r('how many games have we won by one score')?.[0].name, 'game_margin');
+  t('route: 7+ to go', r('what is our third down conversion rate when we have 7 or more yards to go')?.[0].args.filters, 'togoge_7,third');
+  t('route: opp territory', r('what is our fourth down conversion rate in opponent territory')?.[0].args.side, 'offense');
+  t('route: league road record', r('which team has the best record on the road')?.[0].name, 'league_record');
+  t('route: fg from 50', r('how many field goals have we made from 50 plus')?.[0].args.minYards, 50);
+  t('route: go for it count', r('how many fourth downs have we gone for in the second half')?.[0].args.measure, 'goforit');
+  t('route: our defenders tfl', r('which of our defenders has the most tackles for loss')?.[0].name, 'defender_leaders');
+  t('route: qb leaderboard epa', r('top 5 quarterbacks in epa per play')?.[0].name, 'custom_player_stat');
+  t('route: rating allowed is team', r('what is our passer rating allowed on third down')?.[0].name, 'custom_stat');
   t('route: percent share question', r('what percent of our third downs are third and long')?.[0].name, 'share_stat');
   t('route: league count', r('which team has the most explosive plays')?.[0].args.league, true);
   t('route: league runs most', r('which team runs the most on first down')?.[0].args.measure, 'runs');
