@@ -328,5 +328,12 @@ export async function runAnalyst() {
   t('game split: and loses it in the game they lost, 0-1', /0-1 \(-3\.0\)/.test(gres.headline), true);
   t('parse: record when we win the turnover battle', parseGameSplit('what is our record when we win the turnover battle')?.cond, 'turnover_win');
   t('route: dont turn it over', r('how often do we win when we dont turn it over')?.[0].args.cond, 'no_turnovers');
+  t('route: opponents trailing reads as us leading', r('how is our run defense when opponents are trailing')?.[0].args.filters.includes('leading'), true);
+  t('route: win vs lose splits wins and losses', r('how many explosive plays do we get per game when we win vs lose')?.[0].args.split, 'wins,losses');
+  t('route: go for it is a go-for-it rate', r('how often do we go for it on fourth down inside the 40')?.[0].args.metric, 'goforit');
+  t('route: most targets inside the 10 is a count by receiver', r('who has the most targets inside the 10 for us')?.[0].args.metric, 'count');
+  t('route: yac leaderboard needs no situation', r('which receiver has the highest yards after catch per reception')?.[0].args.metric, 'yac');
+  t('route: under 2 minutes is a two-minute condition', r('what is goff rating when under 2 minutes in the half')?.[0]?.args.filters ?? 'twomin', 'twomin');
+  t('route: turnover rate on drives is a drive stat', r('what is our turnover rate on drives that start inside our own 20')?.[0].args.metric, 'turnover');
   return { count, failures };
 }

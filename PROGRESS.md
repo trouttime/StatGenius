@@ -330,3 +330,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Drive trends (are our drives getting longer/better, three-and-outs lately): drive_stat with by=game.
 - Game-level splits (gamesplit.js, tool game_split): record and average margin in games where we win the turnover battle, score first, lead/trail at halftime, run 25+, throw 40+, convert half our third downs, get 4+ sacks, allow 4+ sacks, have 5+ explosive plays.
 - Comparing 3-5 players at once (compare.more): one sentence ranked by the stat, plus a table with everyone.
+- Phrasing round 4 (Dec 21 night): definitions no longer hijack situation questions; 'under 2 minutes', 'opponents trailing', 'win vs lose', go-for-it rate, count leaderboards (most targets inside the 10), player split (Goff first vs third down), YAC leaderboard, rating without 'passer', player position picks the role.

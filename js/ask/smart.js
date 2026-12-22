@@ -94,7 +94,7 @@ export function detectSmart(t, { first, second, teams, text }) {
   if (seasonRec) return { kind: 'seasonRec', ...seasonRec, said: t };
   const alltime = readAllTime(t, { first, teams });
   if (alltime) return { kind: 'allTime', ...alltime, said: t };
-  if (!first && !teams && DEFINE.test(t) && !/\bas\b/.test(t)) {
+  if (!first && !teams && DEFINE.test(t) && !/\bas\b/.test(t) && !/\b(our|we|us|lions)\b|\b(first|second|third|fourth|1st|2nd|3rd|4th) down\b|\b(when|after|inside|trailing|leading|per game)\b/.test(t)) {
     const hit = GLOSSARY.find(([re]) => re.test(t));
     if (hit) return { kind: 'define', title: hit[1], text: hit[2] };
   }

@@ -24,10 +24,11 @@ const VALS = {
   adot: { label: 'average depth of target', unit: 'yds', val: (p) => p.airYards, ok: (p) => p.playType === 'pass' && p.airYards != null },
   yac: { label: 'yards after the catch', unit: 'yds', val: (p) => p.yac, ok: (p) => p.playType === 'pass' && p.complete && p.yac != null },
   rating: { label: 'passer rating', unit: 'rating', val: () => 0, ok: (p) => p.playType === 'pass', agg: (a) => { const [att, comp, yds, td, ints] = a; const c = (x) => Math.max(0, Math.min(2.375, x)); return ((c((comp / att - 0.3) * 5) + c((yds / att - 3) * 0.25) + c((td / att) * 20) + c(2.375 - (ints / att) * 25)) / 6) * 100; } },
+  count: { label: 'plays', unit: 'count', val: () => 1, ok: () => true },
   conversion: { label: 'conversion rate', unit: '%', val: (p) => (p.firstDown || p.touchdown ? 100 : 0), ok: (p) => p.down === 3 || p.down === 4 },
 };
 const MAP = { rush: 'epa', pass: 'epa', sacks: 'epa', passrate: 'success', interceptions: 'turnovers' };
-const fmt = (m, v) => (m.unit === 'rating' ? v.toFixed(1) : m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
+const fmt = (m, v) => (m.unit === 'count' ? String(Math.round(v)) : m.unit === 'rating' ? v.toFixed(1) : m.unit === 'EPA' ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}` : m.unit === 'yds' ? `${v.toFixed(2)} yards` : `${v.toFixed(1)}%`);
 const ord = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const none = (headline) => ({ headline, notes: [], plays: [], empty: true });
 const thin = (headline) => ({ headline, notes: ['Too few plays fit to say anything reliable. Try fewer conditions or the whole season.'], plays: [] });
@@ -35,6 +36,15 @@ const thin = (headline) => ({ headline, notes: ['Too few plays fit to say anythi
 export const roleFor = (lc) => (/\b(quarterbacks?|qbs?|passers?|throwers?|signal.?callers?)\b/.test(lc) ? 'passer' : /\b(receivers?|wideouts?|wrs?|tight ends?|tes?|targets?|pass.?catchers?)\b/.test(lc) ? 'receiver' : /\b(running ?backs?|backs|rbs?|rushers?|runners?|ball.?carriers?)\b/.test(lc) ? 'rusher' : null);
 
 export function runPlayerBuilder(args, { plays: all, teams, meta, followed, teamCode }) {
+  if (args.split && args.player && !args._raw) {
+    const parts = args.split.split(',').map((k) => runPlayerBuilder({ ...args, split: undefined, _raw: true, filters: [args.filters, k].filter(Boolean).join(',') }, { plays: all, teams, meta, followed, teamCode }));
+    if (parts.some((x) => !x.me)) return none(`${args.player} doesn’t have enough plays in both situations to compare.`);
+    const [a, b] = parts; const lab = (x, k) => FILTERS[k][0];
+    const ks = args.split.split(',');
+    return { headline: `${a.me.name} ${a.V.label}: ${fmt(a.V, a.me.value)} ${lab(a, ks[0])} over ${a.me.n} ${a.R.unit}, against ${fmt(b.V, b.me.value)} ${lab(b, ks[1])} over ${b.me.n}.`,
+      line: `Ranks ${ord(a.me.rank)} of ${a.rows.length} ${a.R.who} ${lab(a, ks[0])} and ${ord(b.me.rank)} of ${b.rows.length} ${lab(b, ks[1])}.`,
+      table: { head: ['Situation', a.V.label, a.R.unit, 'Rank'], rows: [[lab(a, ks[0]), fmt(a.V, a.me.value), a.me.n, ord(a.me.rank)], [lab(b, ks[1]), fmt(b.V, b.me.value), b.me.n, ord(b.me.rank)]] }, notes: a.notes, plays: [] };
+  }
   const plays = restrict(all, args);
   const role = ROLES[args.role] ? args.role : 'rusher'; const R = ROLES[role];
   const metricKey = VALS[args.metric] ? args.metric : MAP[args.metric] || 'epa'; const V = VALS[metricKey];
@@ -50,23 +60,26 @@ export function runPlayerBuilder(args, { plays: all, teams, meta, followed, team
     if (V.agg) { e.a = e.a || [0, 0, 0, 0, 0]; e.a[0] += 1; e.a[1] += p.complete ? 1 : 0; e.a[2] += p.yards || 0; e.a[3] += p.touchdown ? 1 : 0; e.a[4] += p.interception ? 1 : 0; }
   }
   const byId = new Map(meta.players.map((p) => [p.id, p]));
-  const min = keys.length ? (role === 'passer' ? 25 : 15) : 60;
-  const rows = [...acc.values()].filter((e) => e.n >= min && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : e.s / e.n }));
+  const min = V.unit === 'count' ? 1 : keys.length ? (role === 'passer' ? 25 : 15) : 60;
+  const rows = [...acc.values()].filter((e) => e.n >= min && (!R.pos || R.pos(byId.get(e.id)?.pos))).map((e) => ({ ...e, name: byId.get(e.id)?.name || e.name, team: byId.get(e.id)?.team || e.team, value: V.agg ? V.agg(e.a) : V.unit === 'count' ? e.n : e.s / e.n }));
   rows.sort((a, b) => ((!!V.lowGood !== !!args.worst) ? a.value - b.value : b.value - a.value)); rows.forEach((r, i) => { r.rank = i + 1; });
   const cond = keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : '';
-  const stat = `${V.label}${cond}`;
+  const stat = `${V.unit === 'count' ? R.unit : V.label}${cond}`;
   const notes = [`Built from this season’s regular-season plays; ${R.who} need at least ${min} ${R.unit}${keys.length ? ' in that situation' : ''} to be ranked. ${V.lowGood ? 'Rank 1 is the lowest.' : 'Rank 1 is the highest.'}`, ...(V.unit === 'EPA' ? ['EPA (expected points added) measures how much each play changed the team’s chance to score.'] : [])];
   if (!rows.length) return none(`No ${R.who} have ${min}+ ${R.unit}${cond ? ` ${cond.trim()}` : ''} yet, so I can’t rank them.`);
 
   if (args.player) {
     const nm = String(args.player).toLowerCase(); const last = nm.split(' ').at(-1);
     const me = rows.find((r) => r.name.toLowerCase() === nm) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === last);
+    if (!me && args._raw) return { me: null };
     if (!me) {
       const raw = [...acc.values()].find((e) => (byId.get(e.id)?.name || e.name || '').toLowerCase().split(' ').at(-1) === last);
       return raw ? thin(`${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit}${cond ? ` ${cond.trim()}` : ''}${raw.n >= 3 ? ` (${fmt(V, raw.s / raw.n)})` : ''}, which is too few to rank.`) : none(`I don’t see any ${R.unit} for that player${cond ? ` ${cond.trim()}` : ''}.`);
     }
+    if (args._raw) return { me, V, R, rows, notes };
     const find = (n) => { const q = String(n || '').toLowerCase(); const l = q.split(' ').at(-1); return rows.find((r) => r.name.toLowerCase() === q) || rows.find((r) => r.name.toLowerCase().split(' ').at(-1) === l); };
     const two = args.other ? find(args.other) : null;
+    if (args.other && !two) { const raw = [...acc.values()].find((e) => (byId.get(e.id)?.name || e.name || '').toLowerCase().split(' ').at(-1) === String(args.other).toLowerCase().split(' ').at(-1)); return thin(`${me.name} ${stat}: ${fmt(V, me.value)} over ${me.n} ${R.unit} (${ord(me.rank)} of ${rows.length}). ${raw ? `${byId.get(raw.id)?.name || raw.name} only has ${raw.n} ${R.unit} in that spot, too few to compare` : `I don’t see ${args.other} in that spot`}.`); }
     if (args.other && two && two.id !== me.id) {
       const hi = V.lowGood ? me.value < two.value : me.value > two.value;
       return { headline: `${me.name} ${stat}: ${fmt(V, me.value)} over ${me.n} ${R.unit} (${ord(me.rank)} of ${rows.length}); ${two.name}: ${fmt(V, two.value)} over ${two.n} (${ord(two.rank)}).`,

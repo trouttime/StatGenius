@@ -75,6 +75,7 @@ const DWORDS = [
 ];
 export function parseDrive(lc) {
   let metric = (DWORDS.find(([, re]) => re.test(lc)) || [])[0];
+  if (!metric && /\b(drives?|possessions?|series)\b/.test(lc) && /\bturnover (rate|percentage)\b|\bturn(s|ing)? it over\b/.test(lc)) metric = 'turnover';
   if (!metric && /\bdrives? (are |is )?(getting|got|gotten) (longer|shorter)\b/.test(lc)) metric = 'plays';
   if (!metric && /\bdrives? (that |which )?(start|begin|started|began)\b|\bon drives\b|\bdrives (after|following)\b/.test(lc)) metric = 'points';
   if (!metric) return null;

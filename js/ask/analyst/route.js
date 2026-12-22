@@ -1,6 +1,6 @@
 // Plain-rules routing from a question to an analysis tool, so the common analyst questions work without the remote model.
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
-import { parseBuild, parseIndex, parseDefender } from './builder.js';
+import { parseBuild, parseIndex, parseDefender, metricOf } from './builder.js';
 import { parseDrive } from './drives.js';
 import { parseGameSplit } from './gamesplit.js';
 import { roleFor } from './pbuilder.js';
@@ -38,20 +38,27 @@ function measure(lc) {
 // Group questions (all backs, every quarterback, the whole league) are never about one player, even when a word looks like a name.
 const GROUP = /\b(match ?ups?|matches up|stack up|power rank\w*|havoc|wopr|(running ?backs?|backs|rbs?|quarterbacks?|qbs?|receivers?|wideouts?|targets?) (get|are|have|is|rank)|(best|top|worst|most \w+|least \w+) (running ?backs?|backs|rbs?|quarterbacks?|qbs?|receivers?|wideouts?)|rank the (quarterbacks?|qbs?|backs|receivers?)|who gets the (targets|carries)|(reliable|top|main|go.?to|best|primary|favorite|underrated|overrated) (target|receiver|wideout|weapon)s?|who (does|do) \w+ (throw|look) to|schedule|opponents?.adjusted|account for (who|the (schedule|opponents?))|secretly|underrated|overrated)\b/;
 const GROUPQ = /\b(which|who|top|best|worst|leaders?|rank\w*|all|every|most|least)\b.*\b(running ?backs|backs|rbs|receivers|wideouts|quarterbacks|qbs)\b/;
-export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName } = {}) {
+export function route(question, { followed, subjectTeam, hasPlayer, playerName, otherName, playerPos } = {}) {
   const lc = String(question || '').toLowerCase();
   const gs = parseGameSplit(lc);
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const dv = parseDrive(lc);
   if (dv && !/\b(odds|record|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'drive_stat', args: { ...dv, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
-  const pb = parseBuild(lc);
+  const pb = parseBuild(lc, { hasPlayer });
   const pd = parseDefender(lc);
+  // A leaderboard on a measure with no situation ("which receiver has the most yards after the catch per reception").
+  const mo = !pb && /\b(who|which)\b/.test(lc) && (roleFor(lc) || /\b(on our team|for us|we have)\b/.test(lc)) ? metricOf(lc) : null;
+  if (mo && ['yac', 'adot', 'ypa', 'ypc', 'comp', 'rating', 'negative', 'stuff'].includes(mo)) {
+    const role = roleFor(lc) || ({ yac: 'receiver', adot: 'receiver', ypa: 'passer', comp: 'passer', rating: 'passer', ypc: 'rusher', stuff: 'rusher', negative: 'rusher' }[mo]);
+    return [{ name: 'custom_player_stat', args: { role, metric: mo, filters: '', worst: /\b(worst|lowest|least|fewest)\b/.test(lc) || undefined, team: OURS.test(lc) || /\bon our team\b/.test(lc) ? followed : undefined } }];
+  }
   if (pd && !/\b(odds|record|salary|contract)\b/.test(lc) && (!hasPlayer || GROUPQ.test(lc) || /\b(who|which|most|leaders?|leads?)\b/.test(lc))) return [{ name: 'defender_leaders', args: { ...pd, team: OURS.test(lc) ? followed : undefined } }];
   // One named player on a stacked-condition stat ("Gibbs success rate on 3rd down when trailing"), or every back/QB/receiver.
   if (lc && pb && !/\b(odds|record|salary|contract)\b/.test(lc) && (GROUPQ.test(lc) || pb.metric === 'rating' || (hasPlayer ? playerName : roleFor(lc)))) {
     const grp = GROUPQ.test(lc);
-    const role = (pb.metric === 'rating' ? 'passer' : null) || roleFor(lc) || (/\b(sacks?|interceptions?|passer rating)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*)\b/.test(lc) ? 'receiver' : 'rusher');
-    return [{ name: 'custom_player_stat', args: { player: hasPlayer && !grp ? playerName : undefined, other: hasPlayer && !grp ? otherName || undefined : undefined, last: pb.last, since: pb.since, role, metric: pb.metric, worst: pb.worst, filters: pb.filters, team: (!hasPlayer || grp) && OURS.test(lc) ? followed : undefined } }];
+    const posRole = hasPlayer && !grp ? ({ QB: 'passer', WR: 'receiver', TE: 'receiver', RB: 'rusher', FB: 'rusher' }[playerPos] || null) : null;
+    const role = (pb.metric === 'rating' ? 'passer' : null) || posRole || roleFor(lc) || (/\b(sacks?|interceptions?|passer rating|attempts|dropbacks)\b/.test(lc) ? 'passer' : /\b(catch\w*|target\w*|receiv\w*)\b/.test(lc) ? 'receiver' : 'rusher');
+    return [{ name: 'custom_player_stat', args: { player: hasPlayer && !grp ? playerName : undefined, other: hasPlayer && !grp ? otherName || undefined : undefined, last: pb.last, since: pb.since, role, metric: pb.metric, worst: pb.worst, filters: pb.filters, split: hasPlayer && !grp ? pb.split : undefined, team: (!hasPlayer || grp) && OURS.test(lc) ? followed : undefined } }];
   }
   if (!lc || (hasPlayer && !GROUP.test(lc))) return null;
   const isNfl = (c) => TEAMS.some((t) => toCode(t.abbr) === c);
