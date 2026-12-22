@@ -123,6 +123,8 @@ export async function runAnalyst() {
   t('tendency: pass rate 70% vs league 40%', tn.table.rows.some((x) => x[1] === '70%' && x[2] === '40%'), true);
   t('route: usage', r('whose carries are going up for us lately')?.[0].name, 'usage_shift');
   t('route: tendencies', r('how often do we pass or run overall')?.[0].name, 'tendencies');
+  t('route: fourth down doing', r('how are the lions doing on fourth down')?.[0].args.filters, 'fourth');
+  t('route: overall pass rate', r('how often do we pass')?.[0].args.metric, 'passrate');
   t('route: situational pass rate', r('how often do we pass on first down')?.[0].args.metric, 'passrate');
   t('route: defense interceptions', r('how many interceptions does our defense have')?.[0].args.side, 'defense');
   t('route: player share of rushing', r('what is gibbs share of our rushing yards', { hasPlayer: true, playerName: 'Jahmyr Gibbs', playerPos: 'RB' })?.[0].args.op, 'pshare');
