@@ -64,6 +64,8 @@ export async function runTool(name, args, ctx) {
   const { teams, values, plays } = await base(env, meta, season);
   if (name === 'custom_index') return runIndex(args, { teamCode: (x) => teamCode(x, teams), plays, teams, followed: env.followed() });
   if (name === 'defender_leaders') return runDefenderBuilder(args, { plays, teams, followed: env.followed(), teamCode: (x) => teamCode(x, teams) });
+  if (name === 'versus') { const rs = []; for (const t of [args.a, args.b]) { const r = await runTool(args.inner.name, { ...args.inner.args, team: t }, ctx); if (!r || r.empty) return none('I couldn’t compare those two on that stat.'); rs.push(r); }
+    return { headline: `${rs[0].headline}`, line: `${rs[1].headline}`, table: { head: ['Team', 'Result'], rows: rs.map((r, i) => [teamName([args.a, args.b][i]), r.headline]) }, notes: [...new Set([...(rs[0].notes || []), ...(rs[1].notes || [])])].slice(0, 2), plays: [] }; }
   if (name === 'compose') return runCompose(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'player_q') return runPlayerQ(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
   if (name === 'game_q') return runGameQ(args, { teamCode: (x) => teamCode(x, teams), plays, followed: env.followed() });
