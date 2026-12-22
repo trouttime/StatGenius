@@ -310,7 +310,8 @@ export function makeAsk(env) {
         return { query, answer, readAs: null };
       }
       if (!isCollege(env.followed())) {
-        const plan = analystRoute(question, { followed: env.followed(), subjectTeam: query.subject?.kind === 'team' && !query.guessedSubject ? query.subject.id : null, hasPlayer: query.subject?.kind === 'player', playerName: query.subject?.kind === 'player' ? query.subject.name : null, playerPos: query.subject?.kind === 'player' ? query.subject.pos : null, moreNames: (query.compare?.more || []).map((x) => x.name), otherName: (query.compare?.subject || query.other)?.kind === 'player' ? (query.compare?.subject || query.other).name : null });
+        const pOk = query.subject?.kind === 'player' && !(/\b(we|our|us|the (lions|team))\b/i.test(question) && !query.subject.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && question.toLowerCase().includes(w.replace(/[^a-z]/g, ''))));
+        const plan = analystRoute(question, { followed: env.followed(), subjectTeam: query.subject?.kind === 'team' && !query.guessedSubject ? query.subject.id : null, hasPlayer: pOk, playerName: pOk ? query.subject.name : null, playerPos: pOk ? query.subject.pos : null, moreNames: (query.compare?.more || []).map((x) => x.name), otherName: (query.compare?.subject || query.other)?.kind === 'player' ? (query.compare?.subject || query.other).name : null });
         if (plan) {
           const { meta, season } = await context(false);
           const answer = await runTool(plan[0].name, plan[0].args, { env, meta, season }).catch(() => null);

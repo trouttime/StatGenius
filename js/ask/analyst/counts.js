@@ -45,14 +45,14 @@ export function runCount(args, { teamCode, plays: all, teams, followed }) {
   rows.sort((a, b) => b.per - a.per); rows.forEach((r, i) => { r.rank = i + 1; });
   if (args.league) {
     if (args.fewest) rows.reverse(); rows.forEach((r, i) => { r.rank = i + 1; });
-    const top = rows[0]; const lw = `${min ? `${min}+ yard ` : ''}${c.name}${side === 'defense' && c.on === 'offense' ? ' allowed' : ''}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}`;
+    const top = rows[0]; const lw = `${min ? `${min}+ yard ` : ''}${c.name}${side === 'defense' && c.on === 'offense' ? (['turnovers', 'fumbles'].includes(args.measure) ? ' forced' : ' allowed') : ''}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}`;
     return { headline: `${teamName(top.team)}${side === 'defense' && c.on === 'offense' ? ' defense' : ''} ${args.fewest ? 'have the fewest' : 'have the most'} ${lw}: ${top.n} in ${top.g} games (${top.per.toFixed(2)} per game).`, line: `Next: ${rows.slice(1, 4).map((r) => `${teamName(r.team)} ${r.per.toFixed(2)}`).join(', ')}.`,
       table: { head: ['#', 'Team', 'Total', 'Per game'], rows: rows.slice(0, 8).map((r) => [r.rank, teamName(r.team), r.n, r.per.toFixed(2)]) }, notes: ['Built from this season’s regular-season plays, per game.'], plays: [] };
   }
   const me = rows.find((r) => r.team === team); if (!me) return none('Which team? Try a team name.');
   const avg = rows.reduce((a, r) => a + r.per, 0) / rows.length;
   const cond = [min ? `${min}+ yard` : '', keys.length ? keys.map((k) => FILTERS[k][0]).join(', ') : ''].filter(Boolean);
-  const verb = side === 'defense' && c.on === 'offense' ? 'allowed' : '';
+  const verb = side === 'defense' && c.on === 'offense' ? (['turnovers', 'fumbles'].includes(args.measure) ? 'forced' : 'allowed') : '';
   const what = `${min ? `${min}+ yard ` : ''}${c.name}${verb ? ` ${verb}` : ''}${keys.length ? ` ${keys.map((k) => FILTERS[k][0]).join(', ')}` : ''}`;
   return { headline: `${teamName(team)}${side === 'defense' && c.on === 'offense' ? ' defense' : ''}: ${me.n} ${what}, ${me.per.toFixed(2)} per game over ${me.g} games.`,
     line: `That is ${ord(me.rank)} most of ${rows.length} teams per game; the league average is ${avg.toFixed(2)} per game.`,

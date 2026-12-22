@@ -244,7 +244,7 @@ export function parseIndex(lc) {
 // Defender leaderboards: "who has the most sacks on third down when we trail", counted from the defenders listed on each play.
 const DEF_STATS = [['sacks', /\bsacks?\b/], ['pressures', /\bpass rush(er|ers|ing)?\b|\bpressures?\b|\bqb hits?\b|\bhits? on the (qb|quarterback)\b/], ['tfl', /\btackles? for (a )?loss\b|\btfls?\b/], ['ints', /\binterceptions?\b|\bpicks?\b/], ['pd', /\bpasses defended\b|\bpass breakups?\b|\bpass deflections?\b/], ['ff', /\bforced fumbles?\b|\bstrip sacks?\b/], ['tackles', /\btackles?\b/]];
 export function parseDefender(lc) {
-  if (!/\b(who|which|most|leaders?|leads?|top|best|rank\w*|all)\b/.test(lc)) return null;
+  if (!/\b(who|which|most|leaders?|leads?|top|best|rank\w*|all)\b/.test(lc) && !/\bhow many (forced fumbles?|pass breakups?|passes defended|tackles for (a )?loss|qb hits|pressures)\b/.test(lc)) return null;
   const stat = (DEF_STATS.find(([, re]) => re.test(lc)) || [])[0] || (/\b(ball\w*|balling|cooking|going off|eating|dominat\w*|wrecking|making plays|playing (the )?best)\b/.test(lc) && /\b(defen[sc]e|defender|defensive|d.?line|linebacker|secondary)\b/.test(lc) ? 'pressures' : undefined);
   const filters = FILTER_WORDS.filter(([k, re]) => re.test(lc) && !['run', 'pass'].includes(k)).map(([k]) => k);
   if (!stat || (!filters.length && !/\b(our|we|us|lions|league|nfl|defenders?|defensive players?|linebackers?|corner\w*|safet\w+|d.?line\w*)\b/.test(lc))) return null;
