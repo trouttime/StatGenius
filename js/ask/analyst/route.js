@@ -2,11 +2,13 @@
 // The model path (Worker) covers the rest. Returns [{ name, args }] or null.
 import { parseBuild, parseIndex, parseDefender, metricOf } from './builder.js';
 import { parseDrive } from './drives.js';
-import { parseGameSplit } from './gamesplit.js';
+import { parseGameSplit, parseGameRank } from './gamesplit.js';
+import { parseCount } from './counts.js';
 import { roleFor } from './pbuilder.js';
 import { TEAMS } from '../../data/teams.js';
 import { toCode } from '../../data/liveadapter.js';
 
+const WHICHTEAM = /\bwhich teams?\b|\b(best|worst|top|bottom) (team|teams|offense|defense|offenses|defenses)\b|\bwho (leads|has) the (best|worst|most)\b.*\b(league|nfl)\b|\bin the (league|nfl)\b/;
 const OURS = /\b(our|we|us|lions)\b/;
 const EVAL = /\b(best|worst|better|ranked?|ranking|how good|how bad|elite|legit|struggl\w*|strong\w*|weak\w*|good at|bad at|top|bottom|stack up|compare|versus|vs)\b/;
 
@@ -44,9 +46,13 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   const lc = String(question || '').toLowerCase();
   const gs = parseGameSplit(lc);
   if (gs && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_split', args: { ...gs, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
+  const gr = !hasPlayer ? parseGameRank(lc) : null;
+  if (gr && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'game_rank', args: { ...gr, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
+  const ct = !hasPlayer ? parseCount(lc) : null;
+  if (ct && !/\b(odds|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'count_stat', args: { ...ct, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
   const dv = parseDrive(lc);
   if (dv && !/\b(odds|record|salary|contract)\b/.test(lc)) { const nm = teamsIn(lc); return [{ name: 'drive_stat', args: { ...dv, team: OURS.test(lc) ? followed : nm.length === 1 ? nm[0] : undefined } }]; }
-  const pb = parseBuild(lc, { hasPlayer });
+  const pb = parseBuild(lc, { hasPlayer, force: WHICHTEAM.test(lc) });
   const pd = parseDefender(lc);
   // A leaderboard on a measure with no situation ("which receiver has the most yards after the catch per reception").
   const mo = !pb && /\b(who|which)\b/.test(lc) && (roleFor(lc) || /\b(on our team|for us|we have)\b/.test(lc)) ? metricOf(lc) : null;
@@ -73,7 +79,7 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   const ixp = parseIndex(lc);
   if (ixp && !hasPlayer) return [{ name: 'custom_index', args: { ...ixp, team: you0 ? team : undefined } }];
   // A new stat built from the question itself: one measure under stacked conditions.
-  const built = parseBuild(lc);
+  const built = parseBuild(lc, { force: WHICHTEAM.test(lc), hasTeam: named.length > 0 });
   if (built && !/\b(odds|record|salary|contract)\b/.test(lc)) return [{ name: 'custom_stat', args: { ...built, team: built.scope === 'live' ? undefined : (you0 ? team : undefined), other: you0 && opp ? opp : undefined, league: !you0 } }];
   // Advanced, combined stats.
   const you = OURS.test(lc) || named.length > 0;

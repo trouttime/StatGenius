@@ -352,5 +352,14 @@ export async function runAnalyst() {
   t('route: throw deeper is average depth of target', r('do we throw deeper when we are trailing than when leading')?.[0].args.metric, 'adot');
   t('route: rushing attempts picks the rusher role', r('who has the most rushing attempts for us on first down when leading')?.[0].args.role, 'rusher');
   t('route: after a defensive turnover is a condition, not the turnovers metric', r('how does our offense do after a defensive turnover')?.[0].args.metric, 'epa');
+  t('route: how many 20 yard plays is a count', r('how many 20 yard plays do we have in the second half')?.[0].args.minYards, 20);
+  t('route: how many sacks on third down is a count by team', r('how many sacks do we have on third down')?.[0].name, 'count_stat');
+  t('route: which games were best ranks games', r('which games have been our best offensive games')?.[0].name, 'game_rank');
+  t('route: worst loss is a worst-margin game', r('what was our worst loss and why')?.[0].args.worst, true);
+  t('route: average starting field position is a drive stat', r('what is our average starting field position')?.[0].args.metric, 'start');
+  t('route: which team is best at fourth downs ranks the league', r('which team is the best at converting fourth downs')?.[0].args.league, true);
+  t('route: lions and packers on third down compares teams', r('compare the lions and packers on third down')?.[0].args.other, 'GB');
+  t('route: third and medium reads as medium distance', r('how do we do on third and medium when the game is tied')?.[0].args.filters.includes('medium'), true);
+  t('route: the game is tied is a tied condition', r('how do we do on third and medium when the game is tied')?.[0].args.filters.includes('tied'), true);
   return { count, failures };
 }

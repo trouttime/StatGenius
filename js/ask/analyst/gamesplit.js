@@ -77,3 +77,35 @@ export function parseGameSplit(lc) {
   const cond = (WORDS.find(([, re]) => re.test(lc)) || [])[0];
   return cond ? { cond } : null;
 }
+
+// Best and worst games: by margin (biggest win, worst loss), offense EPA per play, or defense EPA per play allowed.
+export function runGameRank(args, { teamCode, plays, followed }) {
+  const team = teamCode(args.team) || followed; const by = ['margin', 'epa', 'defepa'].includes(args.by) ? args.by : 'margin';
+  const g = new Map();
+  for (const p of plays) {
+    if (p.offense !== team && p.defense !== team) continue;
+    const e = g.get(p.gameId) || { week: p.week, opp: p.offense === team ? p.defense : p.offense, m: null, so: 0, no: 0, sd: 0, nd: 0 };
+    if (e.m == null && p.margin?.[team] != null) e.m = p.margin[team];
+    if (p.epa != null && SCRIM.has(p.playType)) { if (p.offense === team) { e.so += p.epa; e.no += 1; } else { e.sd += p.epa; e.nd += 1; } }
+    g.set(p.gameId, e);
+  }
+  const rows = [...g.values()].filter((e) => e.m != null && e.no >= 20).map((e) => ({ ...e, epa: e.so / e.no, defepa: e.sd / Math.max(1, e.nd) }));
+  if (rows.length < 3) return { headline: 'I don’t have enough finished games for that.', notes: [], plays: [], empty: true };
+  const good = by === 'defepa' ? (a, b) => a.defepa - b.defepa : (a, b) => b[by] - a[by];
+  rows.sort(args.worst ? (a, b) => good(b, a) : good);
+  const f = (r) => (by === 'margin' ? `${r.m > 0 ? 'W' : r.m < 0 ? 'L' : 'T'} by ${Math.abs(r.m)}` : `${r[by] >= 0 ? '+' : ''}${r[by].toFixed(2)} EPA per play`);
+  const top = rows[0]; const label = by === 'margin' ? (args.worst ? 'worst result' : 'best result') : by === 'epa' ? (args.worst ? 'worst offensive game' : 'best offensive game') : (args.worst ? 'worst defensive game' : 'best defensive game');
+  return { headline: `${teamName(team)}’s ${label} this season: Week ${top.week} against ${top.opp}, ${f(top)}.`, line: `Next: ${rows.slice(1, 3).map((r) => `Week ${r.week} vs ${r.opp} (${f(r)})`).join('; ')}.`,
+    table: { head: ['Week', 'Opponent', 'Result', 'Offense EPA/play', 'Defense EPA/play allowed'], rows: rows.slice(0, 5).map((r) => [r.week, r.opp, `${r.m > 0 ? 'W' : r.m < 0 ? 'L' : 'T'} ${Math.abs(r.m)}`, `${r.epa >= 0 ? '+' : ''}${r.epa.toFixed(2)}`, `${r.defepa >= 0 ? '+' : ''}${r.defepa.toFixed(2)}`]) },
+    notes: ['EPA per play counts runs, passes and sacks. Margin is the final score difference.'], plays: [] };
+}
+export function parseGameRank(lc) {
+  if (!/\b(games?|loss(es)?|win(s)?|performances?|outings?|defeats?|blowouts?)\b/.test(lc)) return null;
+  if (/\b(record|streak|when we|if we|odds|chance|how many|schedule|next|upcoming)\b/.test(lc)) return null;
+  const worst = /\b(worst|lowest|ugliest|biggest loss|toughest|bad|terrible|awful)\b/.test(lc);
+  const best = /\b(best|biggest win|greatest|top|most dominant|highest|dominant|great)\b/.test(lc);
+  if (!worst && !best) return null;
+  if (!/\b(game|games|loss|win|performance|outing|defeat|blowout)\b/.test(lc)) return null;
+  const by = /\b(loss|win|defeat|blowout|result|score)\b/.test(lc) ? 'margin' : /\b(defen[sc]e|defensive)\b/.test(lc) ? 'defepa' : /\b(offen[sc]e|offensive|scoring)\b/.test(lc) ? 'epa' : 'margin';
+  return { by, worst: worst && !best ? true : undefined };
+}

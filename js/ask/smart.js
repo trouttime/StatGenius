@@ -30,7 +30,7 @@ const MISSING = [
   [/\b(time to throw|separation|expected completion)\b/, 'tracking data', 'Player-tracking numbers aren’t in the data.'],
   [/\b(double[- ]?team\w*|doubled|chipped|chip block\w*)\b/, 'double teams', 'Double teams and chip blocks aren’t marked play by play. Sacks, QB hits and pressures are.'],
   [/\b(screen (pass|passes|plays?)|screens|tunnel screen|rpo|rpos|read option|bootleg|naked boot)\b/, 'play types like screens and RPOs', 'Screens, RPOs and bootlegs aren’t marked in the data. Pass and run direction and length are.'],
-  [/\b(starting field position|field position at the start|average start(ing)? (spot|position))\b/, 'starting field position', 'Where drives start isn’t computed here yet.'],
+  [/\b(pass rush win rate|prwr|pass block win rate|pbwr|run stop win rate|win rate)\b/, 'win rates', 'Pass-rush and pass-block win rates are tracked by ESPN with its own cameras, not in this data. Sacks, QB hits and pressure rate are: try “our pressure rate” or “who leads the league in pressures”.'],
   [/\b(wins? (do|does) .* need|need to (make|clinch)|clinch\w*|playoff (picture|odds|chances|scenarios?)|magic number|tiebreakers?)\b/, 'playoff scenarios', 'Scenarios and tiebreakers aren’t worked out. The standings and the record are.'],
   [/\b(vs|against|beat|beats) (teams )?(over|above|under|below) \.?500\b|\b(winning|losing) (teams|records?)\b/, 'records against winning or losing teams', 'Opponent records at the time of each game aren’t worked out here yet.'],
   [/\b(against the spread|ats|covers?|cover the spread|point spread|over under|parlay|snake draft|dfs|fantasy)\b/, 'fantasy or betting records', 'Past betting records and fantasy advice aren’t covered. For this week’s odds, ask “Lions win probability this week”.'],
