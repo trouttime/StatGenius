@@ -36,7 +36,7 @@ function field(game, mine) {
   return svg;
 }
 
-const teamColor = (game, id) => hex(id === game.home.id ? game.home.color : game.away.color, '#0076B6');
+const teamColor = (game, id) => (id === game.home.id ? '#0076B6' : '#FFCB05'); // palette only: home honolulu, away maize
 
 function marker(x, y, color, name) {
   const g = node('g', { transform: `translate(${x} ${y})` });
