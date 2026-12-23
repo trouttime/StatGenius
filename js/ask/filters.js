@@ -217,7 +217,7 @@ export function parseFilters(text, { season, runContext }) {
 
   on(/\b(left|right) (end|tackle|guard)\b/, (m) => { dir = m[1]; gap = m[2]; });
   on(/\b(up the middle|to the middle|over the middle|the middle|middle)\b/, () => { dir = 'middle'; });
-  on(/\b(to (the |his )?)?(left|right)( side)?\b/, (m) => { dir = m[3]; });
+  on(/\b(to (the |his )?)?(left|right)(?! now)( side)?\b/, (m) => { dir = m[3]; });
 
   // "inside" and "outside" mean the gap next to run words and the roof otherwise.
   on(/\b(outdoors?|outside stadiums?|open air|in the elements)\b/, () => { filters.roof = 'outdoor'; });
