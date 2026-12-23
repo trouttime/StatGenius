@@ -365,3 +365,9 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Regression: compared analyst routes old (97668da) vs new over 8.5k golden questions; tightened game_q/compose guards (prime time, weather, player names, 'last time') until only intended routes changed.
 - Round 15: defense/offense-strength conditions, explosive-play leader, target share, quarter points, pace.
 - Round 16: player share of team totals, 'which games' lists, defense own counts, situational pass/run rate via builder, 'how are we doing on Nth down'.
+
+## Dec 23 restyle
+- Palette limited to Honolulu blue, silver, maize, Michigan blue (team chips and field colors included).
+- Splash intro lighter: no blur filters, batched canvas strokes, adaptive quality.
+- 3D depth layer in css/depth.css (slab cards, raised buttons, floating nav, turf plane).
+- Board tab removed (Live already shows it); Tracked kept. Nav is Live / Tracked / Ask.

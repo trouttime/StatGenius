@@ -17,7 +17,7 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let animated = null; // id of the play already shown moving
 
 function field(game, mine) {
-  const awayCol = hex(game.away.color, '#444'); const homeCol = hex(game.home.color, '#444');
+  const awayCol = '#FFCB05'; const homeCol = '#0076B6';
   const svg = node('svg', { viewBox: '0 0 120 53.3', class: 'field', role: 'img', 'aria-label': 'Field' });
   svg.append(
     node('rect', { x: 0, y: 0, width: 120, height: 53.3, fill: '#003a6e' }),
