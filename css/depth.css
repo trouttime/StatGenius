@@ -97,3 +97,5 @@ h2::before { background: linear-gradient(90deg, #0076B6, #FFCB05); box-shadow: 0
 @media (prefers-reduced-motion: reduce) { body::after { transform: perspective(520px) rotateX(64deg); } .view.enter .card { animation: none; } }
 .fav { --team: #0076B6 !important; }
 .fav.final { --team: #B0B7BC !important; }
+.trackedfeed .card { position: relative; } .cardx { position: absolute; top: 6px; right: 6px; }
+.archbtns { display: flex; align-items: center; gap: 6px; }

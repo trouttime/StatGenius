@@ -48,7 +48,22 @@ export function addTracked(title, query) {
   if (!read().some((t) => t.id === id)) write([...read(), { id, title, query: liveVersion(query) }]);
   changed();
 }
-export function removeTracked(id) { write(read().filter((t) => t.id !== id)); changed(); }
+// Removing a saved stat moves it to the archive (restorable); only stats that were saved ever land there.
+const AKEY = 'film-room-tracked-archive';
+const readA = () => { try { return JSON.parse(localStorage.getItem(AKEY) || '[]'); } catch { return []; } };
+const writeA = (list) => { try { localStorage.setItem(AKEY, JSON.stringify(list.slice(-60))); } catch { /* private mode */ } };
+export const archivedList = () => readA();
+export function removeTracked(id) {
+  const t = read().find((x) => x.id === id);
+  if (t) writeA([...readA().filter((x) => x.id !== id), { ...t, archivedAt: Date.now() }]);
+  write(read().filter((x) => x.id !== id)); changed();
+}
+export function restoreTracked(id) {
+  const t = readA().find((x) => x.id === id);
+  if (t) { const { archivedAt, ...rest } = t; if (!read().some((x) => x.id === id)) write([...read(), rest]); }
+  writeA(readA().filter((x) => x.id !== id)); changed();
+}
+export function deleteArchived(id) { writeA(readA().filter((x) => x.id !== id)); changed(); }
 
 // Only stats that can be worked out from this game's plays are accepted.
 export const LIVE_NOTE = /doesn’t include the game in progress|only arrives after|isn’t built|removed to save space/;

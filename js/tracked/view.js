@@ -2,6 +2,13 @@
 // real plays (see js/ask/analyst), and each one can be pinned to the Live page when it makes sense during a game.
 import { el, card, table, fold } from '../live/dom.js';
 import { teamByKey } from '../ask/livegame.js';
+import { renderMine } from './mine.js';
+
+// Suggestions you dismiss stay gone (they were never saved, so they don't go to the archive).
+const DKEY = 'sg-dismissed-cards';
+const dismissed = () => { try { return JSON.parse(localStorage.getItem(DKEY) || '[]'); } catch { return []; } };
+const dismiss = (t) => { try { localStorage.setItem(DKEY, JSON.stringify([...new Set([...dismissed(), t])])); } catch { /* private mode */ } };
+let stopMine = null;
 
 // What to show, in order. `args.team` is filled with your followed team.
 const CARDS = [
@@ -35,10 +42,14 @@ export function renderTracked(root, { teamKey, onScreen }) {
   const team = teamByKey(teamKey()).code;
   if (root.dataset.team === team && root.childElementCount) return;
   root.dataset.team = team;
-  const head = el('div', 'card', el('h2', null, `Tracked for ${teamByKey(teamKey()).name || team}`), el('p', 'muted', 'Worked out from this season’s plays and the live injury report. Tap a card for the numbers behind it.'));
+  const head = el('div', 'card', el('h2', null, `Tracked for ${teamByKey(teamKey()).name || team}`), el('p', 'muted', 'Your saved stats are first, then anything you removed. Below that are suggestions the app works out on its own; tap × to dismiss one.'));
+  const mine = el('div', 'mine');
   const feed = el('div', 'trackedfeed');
-  root.replaceChildren(head, feed);
-  const slots = CARDS.map((c) => { const body = el('div', null, el('p', 'muted', 'Working it out…')); const node = card(c.title, body); feed.append(node); return { c, body, node }; });
+  root.replaceChildren(head, mine, feed);
+  if (stopMine) stopMine();
+  stopMine = renderMine(mine, async (q) => { const { getAsk } = await import('../ask/instance.js'); const a = getAsk({ teamKey, onScreen }).ask; return q.analyst ? { answer: await a.analyze(q.name, { ...q.args, team }) } : a.rerun(q, { quiet: true }); });
+  const gone = dismissed();
+  const slots = CARDS.filter((c) => !gone.includes(c.title)).map((c) => { const body = el('div', null, el('p', 'muted', 'Working it out…')); const node = card(c.title, body); const x = el('button', 'tdel cardx', '×'); x.type = 'button'; x.setAttribute('aria-label', `Dismiss ${c.title}`); x.onclick = () => { dismiss(c.title); node.remove(); }; node.append(x); feed.append(node); return { c, body, node }; });
   (async () => {
     const { getAsk } = await import('../ask/instance.js');
     const ask = getAsk({ teamKey, onScreen }).ask;
