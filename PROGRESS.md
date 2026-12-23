@@ -372,3 +372,4 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - 3D depth layer in css/depth.css (slab cards, raised buttons, floating nav, turf plane).
 - Board tab removed (Live already shows it); Tracked kept. Nav is Live / Tracked / Ask.
 - Tracked tab: "Your tracked stats" (saved ones) on top, "Archived stats" below it (removing a saved stat archives it, with Restore / delete), and the auto suggestion cards now have × to dismiss (dismissed ones are not archived, since they were never saved).
+- Smarter wording row now reads 'on (automatic)' whenever the cloud model is reachable; the 880 MB on-device model stays opt-in.
