@@ -2,7 +2,7 @@
 // Used by the opening, the Ask "brain" and anywhere else that wants to spin it. Plain canvas, no libraries.
 // Also loaded as a classic script by the opening, so it attaches to window as well as exporting.
 (function (root) {
-  const TEAM = ['#1a9bff', '#c8102e', '#FFCB05', '#B0B7BC', '#EEEDEB'];
+  const TEAM = ['#4aa8de', '#B0B7BC', '#FFCB05', '#E3E7EA', '#0076B6'];
 
   // Points over a prolate spheroid (long axis x), plus the lace stitches along the top.
   function makeBall(n = 260) {
@@ -21,7 +21,7 @@
     const edges = [];
     const seam0 = pts.length;
     for (let i = -6; i <= 6; i++) { pts.push({ x: i * 0.085, y: -0.745, z: 0, c: '#ffffff', lace: true }); if (i > -6) edges.push([pts.length - 2, pts.length - 1]); }
-    for (let s = -3; s <= 3; s++) { pts.push({ x: s * 0.11, y: -0.735, z: -0.12, c: '#EEEDEB', lace: true }); pts.push({ x: s * 0.11, y: -0.735, z: 0.12, c: '#EEEDEB', lace: true }); edges.push([pts.length - 2, pts.length - 1]); }
+    for (let s = -3; s <= 3; s++) { pts.push({ x: s * 0.11, y: -0.735, z: -0.12, c: '#E3E7EA', lace: true }); pts.push({ x: s * 0.11, y: -0.735, z: 0.12, c: '#E3E7EA', lace: true }); edges.push([pts.length - 2, pts.length - 1]); }
     // Threads between near neighbours on the ball itself, found once.
     for (let i = 0; i < seam0; i++) {
       for (let j = i + 1; j < seam0; j++) {
@@ -56,14 +56,25 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const edgeAlpha = Math.max(0, ((st.morph ?? 1) - 0.55) / 0.45);
+    const lowQ = (st.q ?? 1) < 1;
     if (edgeAlpha > 0) {
       ctx.lineWidth = Math.max(0.6, st.scale / 260);
-      for (const [i, j] of edges) {
-        const a = proj[i]; const b = proj[j];
+      // Edges are batched into a handful of paths (colour x depth) instead of one stroke each.
+      const buckets = new Map();
+      for (let e = 0; e < edges.length; e += lowQ ? 2 : 1) {
+        const [i, j] = edges[e]; const a = proj[i]; const b = proj[j];
         if (!a.f || !b.f) continue;
-        const depth = (2 - (a.z + b.z) / 2) / 3;
-        ctx.strokeStyle = a.p.lace && b.p.lace ? `rgba(255,255,255,${0.9 * edgeAlpha})` : hexA(a.p.c, 0.28 * depth * edgeAlpha * (0.7 + (st.glow || 0) * 0.6));
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const lace = a.p.lace && b.p.lace;
+        const depth = Math.min(3, Math.max(0, Math.floor(((2 - (a.z + b.z) / 2) / 3) * 4)));
+        const key = lace ? 'lace' : `${a.p.c}|${depth}`;
+        let g = buckets.get(key); if (!g) { g = { lace, c: a.p.c, depth, segs: [] }; buckets.set(key, g); }
+        g.segs.push(a.x, a.y, b.x, b.y);
+      }
+      for (const g of buckets.values()) {
+        ctx.strokeStyle = g.lace ? `rgba(255,255,255,${0.9 * edgeAlpha})` : hexA(g.c, 0.28 * ((g.depth + 0.5) / 4) * edgeAlpha * (0.7 + (st.glow || 0) * 0.6));
+        ctx.beginPath();
+        for (let k = 0; k < g.segs.length; k += 4) { ctx.moveTo(g.segs[k], g.segs[k + 1]); ctx.lineTo(g.segs[k + 2], g.segs[k + 3]); }
+        ctx.stroke();
       }
     }
     for (const q of proj.filter((x) => x.f > 0).sort((u, v) => v.z - u.z)) {
@@ -71,7 +82,7 @@
       const size = (q.p.lace ? 2.4 : 1.7) * q.f * Math.max(1, st.scale / 120) * (1 + (st.pulse || 0) * 0.8);
       ctx.fillStyle = hexA(q.p.c, Math.min(1, depth * (q.p.lace ? 1.2 : 0.95)));
       ctx.beginPath(); ctx.arc(q.x, q.y, size, 0, Math.PI * 2); ctx.fill();
-      if (st.glow && !q.p.lace && depth > 0.7) { ctx.fillStyle = hexA(q.p.c, 0.12 * st.glow); ctx.beginPath(); ctx.arc(q.x, q.y, size * 4, 0, Math.PI * 2); ctx.fill(); }
+      if (st.glow && !lowQ && !q.p.lace && depth > 0.7) { ctx.fillStyle = hexA(q.p.c, 0.12 * st.glow); ctx.beginPath(); ctx.arc(q.x, q.y, size * 4, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.restore();
   }
@@ -81,8 +92,8 @@
     const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
   }
-  function fit(canvas) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+  function fit(canvas, cap = 2) {
+    const dpr = Math.min(cap, window.devicePixelRatio || 1);
     const w = canvas.clientWidth; const h = canvas.clientHeight;
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

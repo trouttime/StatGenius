@@ -22,7 +22,7 @@ let layer = null;
 export function celebrate(kind, { color, abbr, text: words } = {}) {
   if (document.hidden) return;
   layer?.remove();
-  const tint = color ? `#${String(color).replace('#', '')}` : '#1aa3ff';
+  const tint = color ? `#${String(color).replace('#', '')}` : '#4aa8de';
   layer = document.createElement('div');
   layer.className = `fx fx-${kind}${reduce() ? ' calm' : ''}`;
   layer.style.setProperty('--team', tint);
@@ -41,7 +41,7 @@ export function celebrate(kind, { color, abbr, text: words } = {}) {
       bit.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 40)}vw`);
       bit.style.setProperty('--d', `${(0.9 + Math.random() * 1.2).toFixed(2)}s`);
       bit.style.setProperty('--r', `${Math.round(Math.random() * 720)}deg`);
-      bit.style.background = i % 3 ? tint : i % 2 ? '#fff' : '#ffd400';
+      bit.style.background = i % 3 ? tint : i % 2 ? '#fff' : '#FFCB05';
       layer.append(bit);
     }
   }

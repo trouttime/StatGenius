@@ -20,7 +20,7 @@ function field(game, mine) {
   const awayCol = hex(game.away.color, '#444'); const homeCol = hex(game.home.color, '#444');
   const svg = node('svg', { viewBox: '0 0 120 53.3', class: 'field', role: 'img', 'aria-label': 'Field' });
   svg.append(
-    node('rect', { x: 0, y: 0, width: 120, height: 53.3, fill: '#1c4a2b' }),
+    node('rect', { x: 0, y: 0, width: 120, height: 53.3, fill: '#003a6e' }),
     node('rect', { x: 0, y: 0, width: 10, height: 53.3, fill: awayCol, opacity: 0.7 }),
     node('rect', { x: 110, y: 0, width: 10, height: 53.3, fill: homeCol, opacity: 0.7 }));
   for (let i = 0; i <= 20; i += 1) {
@@ -61,13 +61,13 @@ function tween(ms, step) {
 function paint(svg, game, p, mv, snap, go) {
   const Y = 26.6; const col = teamColor(game, mv.team || p.offense);
   if (snap) {
-    svg.append(node('line', { x1: snap.los, x2: snap.los, y1: 0, y2: 53.3, stroke: '#4aa3ff', 'stroke-width': 0.7 }));
-    if (snap.first != null) svg.append(node('line', { x1: snap.first, x2: snap.first, y1: 0, y2: 53.3, stroke: '#ffd400', 'stroke-width': 0.7 }));
+    svg.append(node('line', { x1: snap.los, x2: snap.los, y1: 0, y2: 53.3, stroke: '#4aa8de', 'stroke-width': 0.7 }));
+    if (snap.first != null) svg.append(node('line', { x1: snap.first, x2: snap.first, y1: 0, y2: 53.3, stroke: '#FFCB05', 'stroke-width': 0.7 }));
   }
   const mover = ['carry', 'sack', 'catch'].includes(mv.kind);
   if (mv.kind === 'kick') {
     const trail = node('line', { x1: mv.x0, x2: mv.x1, y1: Y, y2: Y, stroke: '#fff', 'stroke-width': 0.6, 'stroke-dasharray': '1.6 1.2', 'stroke-opacity': 0.8 });
-    const ball = marker(go ? mv.x0 : mv.x1, Y, '#8b5a2b');
+    const ball = marker(go ? mv.x0 : mv.x1, Y, '#FFCB05');
     svg.append(trail, ball);
     if (go) tween(1500, (t) => ball.setAttribute('transform', `translate(${mv.x0 + (mv.x1 - mv.x0) * t} ${Y - Math.sin(Math.PI * t) * 10})`));
     return;

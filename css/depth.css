@@ -1,0 +1,97 @@
+/* Depth: a Michigan-blue stage, a turf plane that recedes to the horizon, and raised, extruded slabs lit from above.
+   Palette: Honolulu blue #0076B6, silver #B0B7BC, maize #FFCB05, Michigan blue #00274C. Loaded last. */
+:root { --tabs: 3; --edge: #001a35; --lift: 0 1px 0 rgba(255,255,255,.10) inset, 0 -3px 0 rgba(0,0,0,.30) inset; }
+html, body { background: #00152b; }
+body {
+  background:
+    radial-gradient(120% 60% at 50% -8%, #00396e 0%, transparent 60%),
+    linear-gradient(180deg, #00274C 0%, #00182f 55%, #000f20 100%);
+  background-attachment: fixed;
+}
+/* The aurora becomes Honolulu light from the upper left and a maize kicker low right. */
+body::before {
+  background:
+    radial-gradient(40% 30% at 18% 14%, rgba(0,118,182,.50), transparent 70%),
+    radial-gradient(34% 26% at 88% 34%, rgba(176,183,188,.16), transparent 70%),
+    radial-gradient(36% 28% at 62% 94%, rgba(255,203,5,.14), transparent 70%);
+}
+/* Turf plane: lines laid flat and tipped away from you, fading into the horizon. */
+body::after {
+  content: ''; position: fixed; left: -60%; right: -60%; bottom: -6vh; height: 62vh; inset-inline: -60%; top: auto; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(176,183,188,.20) 0 2px, transparent 2px 120px),
+    repeating-linear-gradient(0deg, rgba(176,183,188,.20) 0 2px, transparent 2px 90px),
+    linear-gradient(0deg, rgba(0,118,182,.18), transparent 80%);
+  transform-origin: 50% 100%; transform: perspective(520px) rotateX(64deg) translateY(calc(var(--sy, 0) * -.12px));
+  -webkit-mask: linear-gradient(0deg, #000 10%, transparent 92%); mask: linear-gradient(0deg, #000 10%, transparent 92%);
+  will-change: transform;
+}
+
+/* Header: a lit bar with a bevel */
+header { background: linear-gradient(180deg, rgba(0,39,76,.96), rgba(0,24,47,.88)); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 8px 18px -6px rgba(0,0,0,.6); }
+header::after { background: linear-gradient(90deg, #0076B6, #4aa8de, #B0B7BC, #FFCB05); }
+
+/* Cards are slabs: bright top edge, dark underside, a visible thickness, a long soft shadow. */
+main { perspective: 1100px; perspective-origin: 50% 20%; }
+.card {
+  background:
+    linear-gradient(165deg, rgba(0,60,112,.82), rgba(0,30,60,.94)) padding-box,
+    linear-gradient(150deg, rgba(74,168,222,.85), rgba(255,255,255,.10) 38%, rgba(176,183,188,.30) 70%, rgba(255,203,5,.55)) border-box;
+  box-shadow:
+    var(--lift),
+    0 5px 0 -1px #001f3d, 0 6px 0 -1px rgba(0,0,0,.5),
+    0 22px 34px -10px rgba(0,0,0,.65), 0 40px 60px -24px rgba(0,118,182,.28);
+  transform-style: preserve-3d; margin-bottom: 18px;
+}
+.card::before { background: radial-gradient(420px circle at var(--mx, 30%) var(--my, 0%), rgba(255,255,255,.14), transparent 46%); }
+.card.tilt { box-shadow: var(--lift), 0 3px 0 -1px #001f3d, 0 14px 22px -10px rgba(0,0,0,.7); }
+.card h2, .card .score, .card .headline { transform: translateZ(22px); }
+.view.enter .card { animation: slabIn .55s var(--ease) both; transform-origin: 50% 100%; }
+@keyframes slabIn { from { opacity: 0; transform: perspective(900px) rotateX(16deg) translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* Buttons and chips are keys that press down */
+.btn {
+  background: linear-gradient(180deg, #2b9fdc 0%, #0076B6 55%, #00588a 100%); color: #fff;
+  border: 0; border-radius: 14px; text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 -2px 0 rgba(0,0,0,.25) inset, 0 5px 0 #003c63, 0 12px 18px -4px rgba(0,0,0,.55);
+  transform: translateY(0);
+}
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(255,255,255,.3) inset, 0 -2px 0 rgba(0,0,0,.25) inset, 0 1px 0 #003c63, 0 4px 8px -2px rgba(0,0,0,.5); background-position: 0 0; }
+.chip { background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03)); border-color: rgba(176,183,188,.28); box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 3px 0 rgba(0,0,0,.35); }
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 1px 0 rgba(0,0,0,.35); }
+.chip.on { background: linear-gradient(180deg, #FFDD4D, #FFCB05 60%, #d9aa00); color: #00274C; text-shadow: none; border-color: #b58f00; box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 3px 0 #7a6000; }
+.iconbtn { box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 3px 0 rgba(0,0,0,.4); }
+.fav { box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 4px 0 rgba(0,0,0,.4), 0 10px 14px -6px rgba(0,0,0,.5); }
+.fav:active { transform: translateY(3px); }
+.fav.add { color: var(--maize); }
+
+/* Nav: a floating slab with a raised key for the current tab */
+nav {
+  background: linear-gradient(180deg, rgba(0,50,94,.92), rgba(0,26,51,.96)); border: 1px solid rgba(176,183,188,.22);
+  box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 5px 0 #001a35, 0 22px 30px -8px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.4);
+  transform: translateX(-50%) perspective(700px) rotateX(6deg);
+}
+nav .pill {
+  background: linear-gradient(180deg, #4aa8de 0%, #0076B6 55%, #005a8c 100%); animation: none;
+  box-shadow: 0 1px 0 rgba(255,255,255,.45) inset, 0 -2px 0 rgba(0,0,0,.25) inset, 0 3px 0 #003c63, 0 8px 14px -2px rgba(0,118,182,.55);
+}
+nav button { color: rgba(227,231,234,.78); }
+nav button[aria-selected="true"] { color: #fff; }
+nav button[aria-selected="true"] svg { transform: scale(1.12) translateZ(0); filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+
+/* Scoreboard and score: maize underline on the home number, chrome digits stay */
+.scoreboard { background: linear-gradient(160deg, rgba(0,118,182,.35), rgba(0,30,60,.9)) padding-box, linear-gradient(150deg, #4aa8de, rgba(255,255,255,.1) 40%, #FFCB05) border-box; }
+.score { filter: drop-shadow(0 4px 0 #00182f) drop-shadow(0 10px 12px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(74,168,222,.4)); }
+.fav .poss, .ball { background-color: var(--maize); color: var(--maize); }
+.fav.live::after { background: var(--maize); }
+.fav.rz { border-color: var(--maize); }
+.askbox:focus { border-color: var(--maize); box-shadow: 0 0 0 3px rgba(255,203,5,.22); }
+.askbox, .picker { box-shadow: 0 2px 6px rgba(0,0,0,.45) inset; background: rgba(0,15,32,.6); }
+h2 { color: #fff; }
+h2::before { background: linear-gradient(90deg, #0076B6, #FFCB05); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+.clarify { background: linear-gradient(140deg, rgba(255,203,5,.14), rgba(0,118,182,.14)); border-color: rgba(255,203,5,.4); }
+.chip.refresh.done { background: #0076B6; border-color: #0076B6; } .chip.refresh.failed { background: #8a6d00; border-color: #8a6d00; }
+.tag.bad { background: #8a6d00; color: #fff; }
+.field-wrap, svg.field { transform: perspective(900px) rotateX(18deg) scale(1.02); box-shadow: 0 34px 40px -18px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.1), 0 8px 0 #001a35; }
+
+@media (prefers-reduced-motion: reduce) { body::after { transform: perspective(520px) rotateX(64deg); } .view.enter .card { animation: none; } }

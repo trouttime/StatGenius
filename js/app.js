@@ -1,14 +1,13 @@
 import { CONFIG } from './config.js';
 import { renderLive, openSettings, teamKey, onScreen, openTeam, goHome } from './live/tracker.js';
 import { renderAsk } from './ask/view.js';
-import { renderBoard } from './live/board.js';
 import { renderTracked } from './tracked/view.js';
 import { favoritesBar } from './live/favs.js';
 
 document.title = CONFIG.APP_NAME;
 const title = document.querySelector('#title');
 
-let askReady = false; let boardReady = false;
+let askReady = false;
 const tabs = [...document.querySelectorAll('[data-tab]')];
 const pill = document.querySelector('nav .pill');
 let current = null;
@@ -26,7 +25,6 @@ function show(name) {
   }
   if (name === 'ask' && !askReady) { askReady = true; renderAsk(document.querySelector('#ask'), { teamKey, onScreen }); }
   if (name === 'tracked') renderTracked(document.querySelector('#tracked'), { teamKey, onScreen });
-  if (name === 'board' && !boardReady) { boardReady = true; renderBoard(document.querySelector('#board'), { goLive: () => show('live') }); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 for (const t of tabs) t.onclick = () => show(t.dataset.tab);
@@ -70,5 +68,9 @@ function lean(e) {
   tilted.style.transform = `rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 6).toFixed(2)}deg) scale(.99)`;
   tilted.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`); tilted.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`); tilted.style.setProperty('--shine', '1');
 }
+
+// The turf plane under everything drifts a little as the page scrolls: cheap parallax, one transform.
+let sy = 0; let sRaf = 0;
+addEventListener('scroll', () => { sy = scrollY; if (!sRaf) sRaf = requestAnimationFrame(() => { sRaf = 0; document.documentElement.style.setProperty('--sy', String(Math.min(sy, 1600))); }); }, { passive: true });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');

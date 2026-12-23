@@ -2,10 +2,12 @@
    Lions blue/silver/white · Indiana crimson/cream · Michigan maize/blue. Loaded last. */
 @font-face { font-family: 'Anton'; src: url('../fonts/anton.woff2') format('woff2'); font-display: swap; }
 :root {
-  --lions: #0076B6; --silver: #B0B7BC; --crimson: #c8102e; --cream: #EEEDEB; --maize: #FFCB05; --navy: #00274C;
-  --tri: linear-gradient(90deg, #1a9bff 0%, #0076B6 22%, #c8102e 52%, #ff8a00 76%, #FFCB05 100%);
+  /* The four colours: Honolulu blue, silver, maize, Michigan blue. Everything else is a tint of these or white and black. */
+  --hon: #0076B6; --hon-lt: #4aa8de; --silver: #B0B7BC; --silver-lt: #E3E7EA; --maize: #FFCB05; --mich: #00274C; --mich-dk: #00152b;
+  --lions: #0076B6; --cream: #E3E7EA; --navy: #00274C; --crimson: #B0B7BC;
+  --tri: linear-gradient(90deg, #0076B6 0%, #4aa8de 28%, #B0B7BC 56%, #FFCB05 100%);
   --display: 'Anton', 'Impact', 'Arial Narrow Bold', sans-serif;
-  --bg: #000a18;
+  --bg: #00152b;
 }
 html, body { background: var(--bg); }
 body { background: var(--bg); }
@@ -15,15 +17,17 @@ body::before, body::after { content: ''; position: fixed; inset: -20%; z-index: 
 body::before {
   background:
     radial-gradient(38% 30% at 20% 18%, rgba(0,118,182,.42), transparent 70%),
-    radial-gradient(34% 28% at 85% 30%, rgba(200,16,46,.30), transparent 70%),
+    radial-gradient(34% 28% at 85% 30%, rgba(176,183,188,.30), transparent 70%),
     radial-gradient(40% 32% at 60% 92%, rgba(255,203,5,.16), transparent 70%);
-  filter: blur(30px); animation: aurora 22s ease-in-out infinite alternate;
+  will-change: transform; animation: aurora 26s ease-in-out infinite alternate;
 }
 body::after { inset: 0; background: repeating-linear-gradient(0deg, rgba(176,183,188,.05) 0 1px, transparent 1px 64px); mask: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
+body:has(#splash) { --still: 1; }
+body:has(#splash)::before, body:has(#splash) header::after, body:has(#splash) nav .pill { animation-play-state: paused; }
 @keyframes aurora { 0% { transform: translate(0,0) rotate(0); } 50% { transform: translate(4%, -3%) rotate(8deg); } 100% { transform: translate(-3%, 4%) rotate(-6deg); } }
 
 /* Header */
-header { background: linear-gradient(180deg, rgba(0,10,24,.97), rgba(0,10,24,.78)); }
+header { background: linear-gradient(180deg, rgba(0,21,43,.97), rgba(0,21,43,.78)); }
 header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--tri); background-size: 200% 100%; animation: triFlow 6s linear infinite; opacity: .9; }
 @keyframes triFlow { to { background-position: 200% 0; } }
 h1 { font-family: var(--display); font-weight: 400; font-style: normal; font-size: 26px; letter-spacing: .02em; gap: 10px; }
@@ -31,7 +35,7 @@ h1 img.mark { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 0 0 1
 h1 .word b { font-weight: 400; background: var(--tri); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: triFlow 5s linear infinite; }
 
 /* Favorites: score in the display face */
-.fav { border-radius: 14px; background: linear-gradient(140deg, color-mix(in srgb, var(--team) 55%, #000a18), rgba(0,10,24,.6)); border: 1px solid color-mix(in srgb, var(--team) 60%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.fav { border-radius: 14px; background: linear-gradient(140deg, color-mix(in srgb, var(--team) 55%, #00152b), rgba(0,21,43,.6)); border: 1px solid color-mix(in srgb, var(--team) 60%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
 .fav b, .fav-score { font-family: var(--display); font-weight: 400; font-style: normal; font-size: 18px; letter-spacing: .03em; }
 .fav.live { box-shadow: 0 0 0 1px color-mix(in srgb, var(--team) 70%, transparent), 0 0 22px color-mix(in srgb, var(--team) 45%, transparent); }
 .fav.add { font-family: var(--display); font-weight: 400; font-size: 16px; letter-spacing: .05em; color: var(--maize); background: rgba(255,203,5,.08); border-color: rgba(255,203,5,.35); }
@@ -49,8 +53,8 @@ td { font-variant-numeric: tabular-nums; font-weight: 600; }
 /* Cards: glass with a gradient edge */
 .card {
   border: 1px solid transparent; border-radius: 20px;
-  background: linear-gradient(160deg, rgba(14,24,40,.92), rgba(6,12,24,.92)) padding-box,
-              linear-gradient(140deg, rgba(26,155,255,.55), rgba(255,255,255,.06) 40%, rgba(200,16,46,.35) 75%, rgba(255,203,5,.45)) border-box;
+  background: linear-gradient(160deg, rgba(0,39,76,.92), rgba(0,26,51,.92)) padding-box,
+              linear-gradient(140deg, rgba(74,168,222,.55), rgba(255,255,255,.06) 40%, rgba(176,183,188,.35) 75%, rgba(255,203,5,.45)) border-box;
   box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
 }
 .scoreboard { position: relative; overflow: hidden; }
@@ -58,7 +62,7 @@ td { font-variant-numeric: tabular-nums; font-weight: 600; }
 @keyframes sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
 
 /* Buttons: bold gradient, tap ripple */
-.btn { font-family: var(--display); font-weight: 400; letter-spacing: .06em; font-size: 17px; background: var(--tri); background-size: 180% 100%; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); border-radius: 14px; box-shadow: 0 8px 24px rgba(200,16,46,.25), 0 6px 18px rgba(0,118,182,.3); }
+.btn { font-family: var(--display); font-weight: 400; letter-spacing: .06em; font-size: 17px; background: var(--tri); background-size: 180% 100%; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); border-radius: 14px; box-shadow: 0 8px 24px rgba(176,183,188,.25), 0 6px 18px rgba(0,118,182,.3); }
 .btn:active { background-position: 100% 0; }
 button, .chip, .fav { position: relative; overflow: hidden; }
 .ripple { position: absolute; border-radius: 50%; pointer-events: none; background: rgba(255,255,255,.35); transform: scale(0); animation: ripple .55s ease-out forwards; }
@@ -66,15 +70,15 @@ button, .chip, .fav { position: relative; overflow: hidden; }
 .chip.on { background: var(--tri); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
 
 /* Nav: the pill is the brand stripe, alive */
-nav { background: rgba(4,10,22,.88); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 16px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07); }
+nav { background: rgba(0,21,43,.88); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 16px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07); }
 nav .pill { background: var(--tri); background-size: 220% 100%; animation: triFlow 4s linear infinite; box-shadow: 0 0 24px rgba(255,203,5,.25), 0 0 24px rgba(0,118,182,.35); }
 nav button { font-family: var(--display); font-weight: 400; font-size: 13px; letter-spacing: .1em; }
 nav button[aria-selected="true"] { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
 
 /* Clarifying question */
-.clarify { margin: 12px 0 4px; padding: 12px; border-radius: 16px; background: linear-gradient(140deg, rgba(255,203,5,.12), rgba(200,16,46,.08)); border: 1px solid rgba(255,203,5,.35); animation: pop .45s var(--ease) both; }
+.clarify { margin: 12px 0 4px; padding: 12px; border-radius: 16px; background: linear-gradient(140deg, rgba(255,203,5,.12), rgba(176,183,188,.08)); border: 1px solid rgba(255,203,5,.35); animation: pop .45s var(--ease) both; }
 .clarify-q { font-weight: 800; margin-bottom: 8px; color: var(--maize); }
-.clarify-opt { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,10,24,.55); color: var(--text); font: inherit; }
+.clarify-opt { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,21,43,.55); color: var(--text); font: inherit; }
 .clarify-opt b { display: block; font-size: 15px; }
 .clarify-opt span { display: block; font-size: 13px; color: rgba(255,255,255,.7); margin-top: 2px; }
 
