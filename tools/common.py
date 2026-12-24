@@ -11,7 +11,15 @@ def fetch(url, cache, name=None):
     path = os.path.join(cache, name or url.rsplit("/", 1)[-1])
     if not os.path.exists(path):
         print("download", url, flush=True)
-        urllib.request.urlretrieve(url, path + ".part")
+        for attempt in range(5):  # a rate limit (429) or a hiccup waits and tries again instead of failing the deploy
+            try:
+                urllib.request.urlretrieve(url, path + ".part")
+                break
+            except Exception as e:
+                if attempt == 4:
+                    raise
+                print("retry", url, e, flush=True)
+                time.sleep(20 * (attempt + 1))
         os.replace(path + ".part", path)
     return path
 
