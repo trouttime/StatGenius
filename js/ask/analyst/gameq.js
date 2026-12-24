@@ -62,6 +62,7 @@ export function parseGameQ(lc) {
   if (/\b(career|since 20\d\d|all.time|ever|history|playoffs?|super bowl|last year|vs the|against the)\b/.test(lc) && !/\bagainst the (winning|good|playoff)\b/.test(lc)) return null;
   if (!opq0 && /\b(who|which player)\b|\b(he|his|goff|gibbs|st\.? brown|laporta)\b/.test(lc)) return null;
   let conds = CONDS.filter((c) => c[3].test(lc)).map((c) => c[0]); if (conds.includes('shut1h')) conds = conds.filter((c) => c !== 'shutout' && c !== 'hlead' && c !== 'htrail'); const th = thresholds(lc);
+  if (conds.includes('home') && conds.includes('away')) conds = conds.filter((c) => c !== 'away'); // "home vs away" is one split: home games against the rest
   if (/\bhow many wins\b|\bmargin of victory\b|\bwon\b.*\bby\b/.test(lc) && !conds.includes('won')) conds.push('won'); if (/\bhow many (losses|defeats)\b/.test(lc) && !conds.includes('lost')) conds.push('lost');
   const opq = lc.match(/\b(toughest|hardest|strongest|best|worst|weakest|easiest)\b.*\b(opponent|team)s?\b.*\b(faced|played|beat|beaten|lost to)\b|\b(best|worst) (team|opponent) we (have )?(beat|beaten|lost to|faced|played)\b|\bstrength of (our )?schedule\b/);
   if (opq) return { op: 'opp', kind: /\bbeat|beaten\b/.test(lc) ? 'beat' : /\blost to\b/.test(lc) ? 'lostto' : /\b(worst|weakest|easiest)\b/.test(lc) ? 'easiest' : 'toughest' };
