@@ -1,5 +1,5 @@
 """Helpers shared by the build scripts."""
-import json, math, os, urllib.request
+import json, math, os, time, urllib.request
 import pandas as pd
 
 REL = "https://github.com/nflverse/nflverse-data/releases/download"
