@@ -17,7 +17,7 @@ const MW = [
 ];
 const CONDS = [
   ['won', 'we win', (r) => r.win, /\bwhen we (win|won)\b|\bin (our )?wins\b|\b(and|but) (still |then )?won\b|\bwe win\b/], ['lost', 'we lose', (r) => !r.win, /\bwhen we (lose|lost)\b|\bin (our )?(losses|defeats)\b|\b(and|but) (still |then )?lost\b/],
-  ['home', 'we play at home', (r) => r.home, /\bat home\b|\bhome games?\b/], ['away', 'we are on the road', (r) => !r.home, /\bon the road\b|\baway games?\b|\broad games?\b/],
+  ['home', 'we play at home', (r) => r.home, /\bat home\b|\bhome games?\b|\bhome (?:vs\.?|versus|or|and)\b|\b(?:vs\.?|versus|or|and|than) home\b/], ['away', 'we are on the road', (r) => !r.home, /\bon the road\b|\baway games?\b|\broad games?\b|\b(?:vs\.?|versus|or|and|than) away\b/],
   ['good', 'we face a winning team', (r) => r.oppwin != null && r.oppwin > 0.5, /\bagainst (teams|opponents) (over|above) \.?500\b|\bagainst (winning|good|playoff|top) (teams|opponents)\b|\bvs\.? (winning|good|playoff) teams\b|\bwinning records?\b/],
   ['bad', 'we face a losing team', (r) => r.oppwin != null && r.oppwin < 0.5, /\bagainst (teams|opponents) (under|below) \.?500\b|\bagainst (losing|bad|weak) (teams|opponents)\b|\blosing records?\b/],
   ['goodD', 'we face an above-average defense', (r) => r.oppdef != null && r.oppdef < r.lgpa, /\b(above.average|good|top|elite|strong|better than average|best) defenses?\b/],
@@ -53,7 +53,7 @@ export function parseGameQ(lc) {
   if (wl) { const ms = (MW.find(([, re]) => re.test(lc.replace(/\bwins?\b|\blosses\b/g, ''))) || [])[0]; if (ms && /\b(we|our|us|lions|team)\b/.test(lc)) return { op: 'wl', measure: ms }; }
   const ex = lc.match(/\bwhich (?:of our )?games?\b.*\b(most|fewest|highest|lowest|least|biggest|smallest|best|worst)\b/);
   if (ex && !/\bgame_rank\b/.test(lc)) { const ms = (MW.find(([, re]) => re.test(lc.replace(/\bwhich (of our )?games?\b/, ''))) || [])[0]; if (ms && ms !== 'pf' && ms !== 'pa' && /\b(we|our|us|lions|team|of our)\b/.test(lc)) return { op: 'extreme', measure: ms, low: /\b(fewest|lowest|least|smallest|worst)\b/.test(lc) }; }
-  if (/\b(vs\.?|versus|compare\w*)\b/.test(lc)) return null;
+  if (/\b(vs\.?|versus|compare\w*)\b/.test(lc) && !/\b(home|away|road)\b/.test(lc)) return null;
   if (/\b(prime ?time|night|sunday|monday|thursday|saturday|1pm|4pm|cold|hot|warm|dome|domes|indoors?|outdoors?|grass|turf|wind\w*|rain\w*|snow\w*|weather|late in the sea\w*|early in the sea\w*|early season|late season|after (a|the) bye|rest|divisional|division|conference|primetime|in (january|december|november|october|september)|(19|20)\d\d)\b/.test(lc)) return null;
   if (!/\b(we|our|us|we've|lions|team|offense|offensive|defense|defensive|opponents?)\b/.test(lc)) return null;
   if (/\bwhen (was|did|is)\b|\blast time\b|\bhow many games (did|does|do|has|had) (?!we\b|our\b|the\b|us\b)\w+/.test(lc)) return null;

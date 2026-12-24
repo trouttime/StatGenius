@@ -64,6 +64,8 @@ export function route(question, { followed, subjectTeam, hasPlayer, playerName, 
   if (lr) return [{ name: 'league_record', args: lr }];
   const gm = !hasPlayer ? parseGameMargin(lc) : null;
   if (gm) return [{ name: 'game_margin', args: { ...gm, team: OURS.test(lc) ? followed : teamsIn(lc).length === 1 ? teamsIn(lc)[0] : followed } }];
+  // "Better running or passing?" compares efficiency (EPA per play) on run vs pass plays.
+  if (!hasPlayer && !(teamsIn(lc) || []).some((t) => t !== followed) && /\b(running|rushing|run|ground)\b.{0,12}\b(or|vs\.?|versus|and)\b.{0,12}\b(passing|pass|throwing|air)\b|\b(passing|throwing|pass)\b.{0,12}\b(or|vs\.?|versus)\b.{0,12}\b(running|rushing|run)\b/.test(lc) && /\b(better|best|worse|efficien\w*|stronger|good|bad|more)\b/.test(lc)) return [{ name: 'custom_stat', args: { metric: 'epa', filters: '', split: 'run,pass', side: /\b(defen[sc]e|allow\w*)\b/.test(lc) ? 'defense' : 'offense', scope: 'season', team: followed, league: false } }];
   const cp = !hasPlayer && !(teamsIn(lc) || []).some((t) => t !== followed) ? parseCompose(lc) : null;
   if (cp) return [{ name: 'compose', args: { ...cp, team: followed } }];
   const gq0 = !hasPlayer && !(teamsIn(lc) || []).some((t) => t !== followed) ? parseGameQ(lc) : null; const gq = gq0 && (gq0.op === 'opp' || !WHICHTEAM.test(lc)) ? gq0 : null;
