@@ -9,9 +9,11 @@ import { runAnalyst } from './analyst-suite.js';
 import { run as runOdds } from './odds-suite.js';
 import { run as runLiveMerge } from './livemerge-suite.js';
 
+import { run as runCoach } from './coach-suite.js';
+
 const load = async (f) => JSON.parse(await readFile(new URL(f, import.meta.url)));
 let failed = 0;
-for (const [name, run] of [['Plays and stats', runSuite], ['Questions', runAskSuite], ['Made-up stats', runCustomSuite], ['Model rewrites', runLlmSuite], ['Remote model', runRemote], ['Remote in engine', runEngine], ['Smart plans', runSmart], ['Injury impact', runAnalyst], ['Field positions', runPlayModel], ['Win probability', runOdds], ['Fast live plays', runLiveMerge]]) {
+for (const [name, run] of [['Plays and stats', runSuite], ['Questions', runAskSuite], ['Made-up stats', runCustomSuite], ['Model rewrites', runLlmSuite], ['Remote model', runRemote], ['Remote in engine', runEngine], ['Smart plans', runSmart], ['Injury impact', runAnalyst], ['Field positions', runPlayModel], ['Win probability', runOdds], ['Fast live plays', runLiveMerge], ['Coach salaries', runCoach]]) {
   const { count, failures } = await run(load);
   for (const f of failures) console.log(`FAIL ${f}`);
   console.log(`${name}: ${count - failures.length}/${count} passed`);

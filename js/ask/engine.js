@@ -25,6 +25,7 @@ import { COLLEGE_TEAMS } from '../data/teams.js';
 import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
 import * as remoteLlm from './remote.js';
+import { coachAnswer } from './coaches.js';
 
 const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
 
@@ -50,6 +51,7 @@ export function makeAsk(env) {
   const llm = env.llm || null;
   const remote = env.remote || remoteLlm;
   const recent = [];
+  let coachAsked = null; // the last coach question, while it is the latest thing asked
 
   // Without the built stats files, live questions still work.
   async function context(college = false) {
@@ -293,6 +295,12 @@ export function makeAsk(env) {
     async ask(question) {
       const managed = manageDefs(question, defs);
       if (managed) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: managed };
+      const coach = coachAnswer(question, { followed: env.followed(), prev: coachAsked });
+      if (coach) {
+        if (!/^\W*(and|what about|how about)\b/i.test(question)) coachAsked = ` ${question.toLowerCase()} `;
+        return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: coach };
+      }
+      coachAsked = null;
       if (FUTURES.test(question.toLowerCase())) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: { headline: 'I don’t predict titles or seasons, only the next game.', notes: ['Try “what are the Lions’ chances this week” for the betting market’s and ESPN’s numbers.'], plays: [], empty: true } };
       // Win-chance questions: the betting market and ESPN's FPI for the next game, when ESPN can be reached.
       if (isOutlookQuestion(question.toLowerCase())) {
@@ -377,7 +385,7 @@ export function makeAsk(env) {
     },
     // Run one analysis tool directly (used by tracked stats on the Live tab).
     async analyze(name, args) { const { meta, season } = await context(false); return runTool(name, args, { env, meta, season }); },
-    reset() { last = null; recent.length = 0; },
+    reset() { last = null; coachAsked = null; recent.length = 0; },
     context,
   };
 }

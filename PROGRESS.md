@@ -375,3 +375,7 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 - Smarter wording row now reads 'on (automatic)' whenever the cloud model is reachable; the 880 MB on-device model stays opt-in.
 - FIXED: sw.js activate deleted every cache but its own, including WebLLM's model cache (webllm/*), so each update forced an 880 MB re-download. Now webllm caches are kept.
 - Dec 24: 'better running or passing' routes to run-vs-pass EPA; 'home vs away' record questions now return both splits.
+
+## Head coach salaries (Dec 25)
+- Ask answers head coach pay: one coach, a team's, comparisons, division/conference, league top/bottom/average, "who is the Lions head coach". `js/ask/coaches.js`, tests in `tests/coach-suite.js`. Cache v119.
+- Data is hand-kept in `js/data/coaches.js` (press estimates, 20 of 32 reported, dated December 2026). Update it after the coaching changes in January.
