@@ -189,6 +189,31 @@ export function makeEntities(players, collegeNames = null) {
       if (teamHit) for (const w of teamWords[team].split('|')) rest = rest.replace(` ${w} `, ' | ');
     }
 
+    // A player worth guessing from part of a name: in this game, on the followed team, or a current regular.
+    const relevant = (p) => !!ctx.liveIds?.has(p.id) || (p.last >= ctx.season - 1 && (p.team === ctx.followed || (p.vol || 0) >= 100 || defVol(p, ctx.season) >= 50));
+
+    // A full name slightly off ("Jordan Loves"): the first name is exact and the surname is one edit away.
+    // Without this the first name alone is read as someone else's surname (Johar Jordan).
+    const nearFull = () => {
+      const words = rest.trim().split(' ');
+      for (let i = 0; i + 1 < words.length; i++) {
+        const [first, last] = [words[i], words[i + 1]];
+        if (first === '|' || last === '|' || STOPWORDS.has(first) || STOPWORDS.has(last) || last.length < 3 || !maps.first.has(first)) continue;
+        const list = maps.first.get(first).filter((p) => {
+          const key = nameKey(p.lname);
+          return relevant(p) && key.length >= 3 && key[0] === last[0] && distance(last, key) <= 1;
+        });
+        if (list.length) add(list, `${first} ${last}`, true);
+      }
+    };
+
+    // A lone word that is a minor player's surname but a well-known player's first name means the well-known one.
+    const likelier = (word, list) => {
+      if (list.some(relevant)) return list;
+      const stars = (maps.first.get(word) || []).filter((p) => relevant(p) && p.last >= ctx.season && (p.vol || 0) >= 300);
+      return stars.length ? stars : list;
+    };
+
     const scan = (size, map) => {
       for (;;) {
         const words = rest.trim().split(' ');
@@ -200,11 +225,12 @@ export function makeEntities(players, collegeNames = null) {
           if (map.has(phrase)) hit = phrase;
         }
         if (!hit) return;
-        add(map.get(hit), hit);
+        add(size === 1 && map === maps.last ? likelier(hit, map.get(hit)) : map.get(hit), hit);
       }
     };
     scan(3, maps.full);
     scan(2, maps.full);
+    nearFull();
     // Nicknames after full names, so "Demetrius Knight" is never Montgomery's "Knight".
     for (const [nick, full] of Object.entries(NICKNAMES)) {
       // A nickname that is also an active player's surname is that player ("Knight" is Bam Knight now, not Montgomery).
