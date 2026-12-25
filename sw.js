@@ -1,5 +1,5 @@
 // Stale-while-revalidate for our own files. Cross-origin (ESPN) requests are never intercepted or cached.
-const CACHE = 'statgenius-v117';
+const CACHE = 'statgenius-v118';
 const DATA = 'film-room-data';
 const SHELL = [
   './',
@@ -152,7 +152,7 @@ async function data(request, url) {
 }
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 // Never touch the on-device model's saved files (WebLLM keeps them in caches named webllm/...): clearing them made every app update re-download it.
 self.addEventListener('activate', (e) => {
@@ -174,7 +174,8 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.includes('/data/') && url.searchParams.has('v')) { e.respondWith(data(e.request, url)); return; }
   e.respondWith(caches.open(CACHE).then(async (cache) => {
     const hit = await cache.match(e.request);
-    const fresh = fetch(e.request).then((res) => {
+    // no-cache: check with the server, so the browser's own 10-minute copy can't bring back old files.
+    const fresh = fetch(e.request.url, { cache: 'no-cache' }).then((res) => {
       if (res.ok) cache.put(e.request, res.clone());
       return res;
     });
