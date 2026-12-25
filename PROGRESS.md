@@ -379,3 +379,6 @@ Indiana vs Purdue 2026 carries, yards and pass attempts match ESPN's box score a
 ## Head coach salaries (Dec 25)
 - Ask answers head coach pay: one coach, a team's, comparisons, division/conference, league top/bottom/average, "who is the Lions head coach". `js/ask/coaches.js`, tests in `tests/coach-suite.js`. Cache v119.
 - Data is hand-kept in `js/data/coaches.js` (press estimates, 20 of 32 reported, dated December 2026). Update it after the coaching changes in January.
+
+## Onside kicks (Dec 25)
+- Ask answers onside kick success: league, all teams, one team by season, "against us". `js/ask/onside.js`, data from `tools/build_onside.py` -> `data/meta/onside.json`, tests in `tests/onside-suite.js`. Cache v120.

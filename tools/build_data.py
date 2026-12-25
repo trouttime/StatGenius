@@ -10,6 +10,7 @@ from common import REL, TEAM, fetch, clean, write
 from build_extra import build_extra
 import build_team
 import build_defense
+import build_onside
 from build_cfb import build_cfb
 from build_history import build_history
 from build_history_players import build_history_players
@@ -205,6 +206,7 @@ def main():
     shutil.rmtree(a.out, ignore_errors=True)
     seasons = list(range(a.first, a.to + 1))
     by_player, ep_frames, done, latest, situations, defq = {}, [], [], {}, {}, {}
+    onside = []
     for s in seasons:
         try:
             path = fetch(f"{REL}/pbp/play_by_play_{s}.parquet", a.cache)
@@ -213,7 +215,8 @@ def main():
                 print("season", s, "not published yet:", e)
                 continue
             raise
-        df = pd.read_parquet(path, columns=list(dict.fromkeys(PBP_COLS + build_team.COLS + build_defense.COLS)))
+        df = pd.read_parquet(path, columns=list(dict.fromkeys(PBP_COLS + build_team.COLS + build_defense.COLS + build_onside.COLS)))
+        onside.extend(build_onside.onside_rows(df))
         situations.update(build_team.team_games(df))
         defq.update(build_defense.defense_quarters(df))
         if s >= a.to - 6:
@@ -232,6 +235,7 @@ def main():
         print(s, len(entries), "plays", flush=True)
     for pid, list_ in by_player.items():
         write(f"{a.out}/players/{pid}.json", shard(list_))
+    write(f"{a.out}/meta/onside.json", {"cols": build_onside.OUT_COLS, "rows": onside})
     write(f"{a.out}/meta/games.json", games_file(a.cache, seasons))
     build_history(a.out, a.cache)
     build_history_players(a.out, a.cache)

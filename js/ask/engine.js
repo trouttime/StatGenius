@@ -26,6 +26,7 @@ import { conferenceNamed, namedLeague } from './league.js';
 import { isOutlookQuestion, oddsAnswer } from './odds.js';
 import * as remoteLlm from './remote.js';
 import { coachAnswer } from './coaches.js';
+import { isOnside, onsideAnswer } from './onside.js';
 
 const isCollege = (code) => COLLEGE_TEAMS.some((t) => t.abbr === code);
 
@@ -301,6 +302,11 @@ export function makeAsk(env) {
         return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: coach };
       }
       coachAsked = null;
+      // Onside kicks are NFL only and kept in their own file; the player parser has no stat for them.
+      if (isOnside(question)) {
+        const data = await env.store.file('meta/onside').catch(() => null);
+        return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: onsideAnswer(question, data, { followed: env.followed() }) };
+      }
       if (FUTURES.test(question.toLowerCase())) return { query: { intent: 'define', confidence: 1, filters: {}, scope: { kind: 'season' }, alternatives: [] }, answer: { headline: 'I don’t predict titles or seasons, only the next game.', notes: ['Try “what are the Lions’ chances this week” for the betting market’s and ESPN’s numbers.'], plays: [], empty: true } };
       // Win-chance questions: the betting market and ESPN's FPI for the next game, when ESPN can be reached.
       if (isOutlookQuestion(question.toLowerCase())) {
