@@ -1,0 +1,200 @@
+download https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet
+2026 30650 plays
+download https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+download https://raw.githubusercontent.com/thebigez8/NFLelo/master/data/nfl_results_1920-1969.csv
+download https://raw.githubusercontent.com/thebigez8/NFLelo/master/data/nfl_results_1970-2001.csv
+history 13872 games
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_1999.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2000.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2001.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2002.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2003.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2004.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2005.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2006.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2007.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2008.csv
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2009.csv
+history players 19052
+download https://github.com/nflverse/nflverse-data/releases/download/players/players.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2010.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2010.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2011.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2011.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2012.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2012.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2013.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2013.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2014.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2014.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2015.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2015.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2016.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2016.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2017.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2017.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/rosters/roster_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_reg_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2010.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2010.parquet
+2010 totals 1815 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2011.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2011.parquet
+2011 totals 1800 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2012.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2012.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2012.parquet
+2012 totals 1807 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2013.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2013.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2013.parquet
+2013 totals 1788 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2014.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2014.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2014.parquet
+2014 totals 1845 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2015.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2015.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2015.parquet
+2015 totals 1841 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2016.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2016.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2016.parquet
+2016 totals 1852 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2017.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2017.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2017.parquet
+2017 totals 1867 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2018.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2018.parquet
+2018 totals 1879 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2019.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2019.parquet
+2019 totals 1884 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2020.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2020.parquet
+2020 totals 1982 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2021.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2021.parquet
+2021 totals 2076 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2022.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2022.parquet
+2022 totals 1998 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2023.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2023.parquet
+2023 totals 1937 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2024.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2024.parquet
+2024 totals 1989 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2025.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2025.parquet
+2025 totals 2015 players
+download https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/stats_team/stats_team_week_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/snap_counts/snap_counts_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rush_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_rec_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2026.parquet
+download https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_def_2026.parquet
+2026 totals 1943 players
+download https://github.com/nflverse/nflverse-data/releases/download/contracts/historical_contracts.parquet
+contracts 2563
+download https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_pbp/play_by_play_2021.parquet
+college 2021 519 games so far
+download https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_pbp/play_by_play_2022.parquet
+college 2022 1040 games so far
+download https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_pbp/play_by_play_2023.parquet
+college 2023 1566 games so far
+download https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_pbp/play_by_play_2024.parquet
+college 2024 2084 games so far
+download https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_pbp/play_by_play_2025.parquet
+college 2025 2606 games so far
+download https://github.com/sportsdataverse/sportsdataverse-data/releases/download/espn_cfb_pbp/play_by_play_2026.parquet
+college 2026 3095 games so far
+college players 13464
++ ls -la
+total 156
+drwxr-xr-x 13 runner runner  4096 Dec 25 21:11 .
+drwxr-xr-x  3 runner runner  4096 Dec 25 21:11 ..
+drwxr-xr-x  7 runner runner  4096 Dec 25 21:11 .git
+drwxr-xr-x  3 runner runner  4096 Dec 25 21:11 .github
+-rw-r--r--  1 runner runner    27 Dec 25 21:11 .gitignore
+-rw-r--r--  1 runner runner 14867 Dec 25 21:11 HANDOFF.md
+-rw-r--r--  1 runner runner 57459 Dec 25 21:11 PROGRESS.md
+-rw-r--r--  1 runner runner  2106 Dec 25 21:11 SETUP.md
+drwxr-xr-x  2 runner runner  4096 Dec 25 21:11 css
+drwxr-xr-x  9 runner runner  4096 Dec 25 21:14 data
+drwxr-xr-x  2 runner runner  4096 Dec 25 21:11 fonts
+drwxr-xr-x  2 runner runner  4096 Dec 25 21:11 icons
+-rw-r--r--  1 runner runner  2428 Dec 25 21:11 index.html
+drwxr-xr-x  8 runner runner  4096 Dec 25 21:11 js
+-rw-r--r--  1 runner runner   532 Dec 25 21:11 manifest.webmanifest
+-rw-r--r--  1 runner runner    83 Dec 25 21:11 package.json
+drwxr-xr-x  2 runner runner  4096 Dec 25 21:11 seed
+-rw-r--r--  1 runner runner  5725 Dec 25 21:11 sw.js
+drwxr-xr-x  3 runner runner  4096 Dec 25 21:11 tests
+drwxr-xr-x  4 runner runner  4096 Dec 25 21:11 tools
+drwxr-xr-x  2 runner runner  4096 Dec 25 21:11 worker
++ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   61G   84G  42% /
++ mkdir site
++ cp -r index.html manifest.webmanifest sw.js css js icons fonts data tests package.json site/
++ du -sh site
+831M	site
