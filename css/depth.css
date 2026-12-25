@@ -93,13 +93,8 @@ h2::before { background: linear-gradient(90deg, #0076B6, #FFCB05); box-shadow: 0
 .chip.refresh.done { background: #0076B6; border-color: #0076B6; } .chip.refresh.failed { background: #8a6d00; border-color: #8a6d00; }
 .tag.bad { background: #8a6d00; color: #fff; }
 .field-wrap, svg.field { transform: perspective(900px) rotateX(18deg) scale(1.02); box-shadow: 0 34px 40px -18px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.1), 0 8px 0 #001a35; }
-/* Hinge the field at its top edge so no part of it can sit behind the card face, however a browser layers 3D. */
-svg.field, .card:active svg.field { transform-origin: 50% 0; }
-svg.field { transform: perspective(900px) rotateX(18deg) scale(.98); }
-
-@media (prefers-reduced-motion: reduce) { body::after { transform: perspective(520px) rotateX(64deg); } .view.enter .card { animation: none; } }
-.fav { --team: #0076B6 !important; }
-.fav.final { --team: #B0B7BC !important; }
-.trackedfeed .card { position: relative; } .cardx { position: absolute; top: 6px; right: 6px; }
-.archbtns { display: flex; align-items: center; gap: 6px; }
-.card:has(svg.field) { transform-style: flat; }
+/* The play card is completely flat. Tilting the field or its card let phones paint the card over the field. */
+main .card:has(svg.field) { transform: none !important; transform-style: flat; will-change: auto; animation: none; }
+.card:has(svg.field)::before { display: none; }
+.card:has(svg.field) h2 { transform: none; }
+svg.field, .card:active svg.field { transform: none; }
